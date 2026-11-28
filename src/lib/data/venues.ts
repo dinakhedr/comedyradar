@@ -10,6 +10,7 @@ type Raw = {
   slug: string;
   area: string | null;
   logo_url: string | null;
+  on_homepage: boolean | null;
   cities: { name: string; slug: string; countries: { name: string; code: string } };
 };
 
@@ -23,7 +24,7 @@ export async function getVenuesListing(): Promise<VenueListItem[]> {
   const [venues, shows] = await Promise.all([
     db
       .from("venues")
-      .select("id, name, slug, area, logo_url, cities!inner(name, slug, countries!inner(name, code))")
+      .select("id, name, slug, area, logo_url, on_homepage, cities!inner(name, slug, countries!inner(name, code))")
       .eq("status", "published")
       .limit(1000),
     db.from("v_upcoming_shows").select("venue_slug").limit(5000),
@@ -45,6 +46,7 @@ export async function getVenuesListing(): Promise<VenueListItem[]> {
       country_name: r.cities.countries.name,
       country_code: r.cities.countries.code,
       upcoming: counts.get(r.slug) ?? 0,
+      on_homepage: r.on_homepage !== false,
     })),
   );
 }

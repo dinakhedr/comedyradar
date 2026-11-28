@@ -242,3 +242,11 @@ export async function updateVenue(form: FormData): Promise<void> {
     true,
   );
 }
+
+/** House icon in Admin > Venues: show the venue in the homepage Venues section, or hide it there. Returns true when saved. */
+export async function setVenueHomepage(id: string, on: boolean): Promise<boolean> {
+  await requireSuperAdmin();
+  if (!UUID.test(id) || typeof on !== "boolean") return false;
+  const r = await run("admin_set_venue_homepage", { p_id: id, p_on: on });
+  return Number(r) > 0;
+}

@@ -293,6 +293,8 @@ export type AdminVenueRow = {
   facebook_url: string | null;
   area: string | null;
   logo_url: string | null;
+  /** Shown in the homepage Venues section (house icon). */
+  on_homepage: boolean;
   slug: string;
   upcoming: number;
   added_by: string | null;
