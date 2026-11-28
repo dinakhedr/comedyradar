@@ -47,6 +47,10 @@ export async function updateProfile(_prev: EditState, form: FormData): Promise<E
   const supabase = await createClient();
   const table = p.kind === "group" ? "comedy_groups" : "comedians";
   const update: Record<string, unknown> = { ...values };
+  // "This is a comedy club": only on the super admin's form; the database ignores it from anyone else.
+  if (p.kind === "group" && form.get("club_field") === "1" && (await isSuperAdminNow())) {
+    update.is_club = form.get("is_club") === "on";
+  }
   if (file) {
     const url = await uploadImage(supabase, p.kind === "group" ? "groups" : "comedians", p.id, "photo", file);
     if (!url) return { errors: { photo: "We couldn't upload the photo. Please try again." }, message: "Please check the highlighted fields." };

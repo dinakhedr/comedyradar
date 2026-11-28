@@ -29,6 +29,7 @@ Brand reference for building the website. Full source: *Comedy Radar — Brand G
 | Stage Black | #121212 | Alternative dark background, admin sidebar |
 | Lavender | #F1EAFB | Light background (creator dashboard) |
 | Lavender Text | #CDBEE6 | Secondary text on purple |
+| Club Teal | #2EC4B6 | CLUB tag and ring for comedy clubs (Radar Purple text). Only for clubs. |
 | White | #FFFFFF | Text on dark, cards on light |
 
 Rules: never yellow text on white; never white text on yellow. Proportions about 60% purple, 25% white/lavender, 10% yellow, 5% pink.

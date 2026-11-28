@@ -145,7 +145,7 @@ export async function getTrackItems(limit: number): Promise<TrackItem[]> {
   const [comedians, groups, shows, tours] = await Promise.all([
     db.from("comedians").select("id, name, slug, photo_url, created_at").eq("status", "published")
       .order("created_at", { ascending: false }).limit(60),
-    db.from("comedy_groups").select("id, name, slug, photo_url, created_at, group_members(comedian_id, left_on, link_status)")
+    db.from("comedy_groups").select("id, name, slug, photo_url, created_at, is_club, group_members(comedian_id, left_on, link_status)")
       .eq("status", "published").order("created_at", { ascending: false }).limit(30),
     db.from("v_upcoming_shows").select("comedian_ids, group_ids").limit(500),
     db.from("v_tours").select("owner_type, owner_id").limit(100),
@@ -167,6 +167,7 @@ export async function getTrackItems(limit: number): Promise<TrackItem[]> {
       slug: c.slug,
       photo_url: c.photo_url,
       member_count: 0,
+      is_club: false,
       upcoming_count: counts.get(c.id) ?? 0,
       on_tour: touring.has(c.id),
       created_at: c.created_at,
@@ -180,6 +181,7 @@ export async function getTrackItems(limit: number): Promise<TrackItem[]> {
         slug: g.slug,
         photo_url: g.photo_url,
         member_count: members.filter((m) => !m.left_on && m.link_status === "accepted").length,
+        is_club: g.is_club === true,
         upcoming_count: counts.get(g.id) ?? 0,
         on_tour: touring.has(g.id),
         created_at: g.created_at,

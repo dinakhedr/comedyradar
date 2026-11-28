@@ -26,6 +26,8 @@ export type EditableProfile = {
   website_url: string | null;
   styles: GroupStyle[];
   performing_language: GroupLanguage | null;
+  /** Groups only: a comedy club (CLUB tag). */
+  is_club: boolean;
   status: "draft" | "pending" | "published" | "archived";
   verified: boolean;
   archive_requested_at: string | null;
@@ -69,7 +71,7 @@ async function loadEditable(picked: { kind: ProfileKind; id: string; role: Profi
   const table = picked.kind === "group" ? "comedy_groups" : "comedians";
   const cols =
     "id, slug, name, name_ar, bio, photo_url, cover_url, home_country_id, instagram_url, tiktok_url, youtube_url, facebook_url, website_url, status, verified, archive_requested_at" +
-    (picked.kind === "group" ? ", styles, performing_language" : "");
+    (picked.kind === "group" ? ", styles, performing_language, is_club" : "");
   const column = picked.kind === "group" ? "group_id" : "comedian_id";
   const [row, names, panel] = await Promise.all([
     supabase.from(table).select(cols).eq("id", picked.id).maybeSingle(),
@@ -88,6 +90,7 @@ async function loadEditable(picked: { kind: ProfileKind; id: string; role: Profi
   return {
     ...p,
     styles: p.styles ?? [],
+    is_club: p.is_club === true,
     performing_language: p.performing_language ?? null,
     website_url: p.website_url ?? null,
     kind: picked.kind,

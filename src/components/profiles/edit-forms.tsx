@@ -12,7 +12,7 @@ import {
 import { errorCls, FormMessage, inputCls, labelCls } from "@/components/auth/fields";
 import { card, yellowBtn } from "@/components/dashboard/ui";
 import { CoverImage } from "@/components/placeholder-image";
-import { MemberPicker, TextField } from "@/components/profiles/create-form";
+import { ClubField, MemberPicker, TextField } from "@/components/profiles/create-form";
 import { PhotoCropField } from "@/components/profiles/photo-crop-field";
 import { GROUP_LANGUAGES, GROUP_STYLES } from "@/lib/group-styles";
 import { PODCAST_LINKS, SOCIAL_FIELDS, type ProfileKind } from "@/lib/profile-forms";
@@ -36,6 +36,8 @@ export type EditValues = {
   website_url?: string | null;
   styles: string[];
   performing_language: string | null;
+  /** Groups only. */
+  is_club?: boolean;
   verified: boolean;
 };
 
@@ -126,7 +128,7 @@ function ImageField({
 }
 
 /** Photo, names, bio, country, links (and styles and language for groups). */
-export function ProfileEditForm({ p, countries }: { p: EditValues; countries: Country[] }) {
+export function ProfileEditForm({ p, countries, admin = false }: { p: EditValues; countries: Country[]; admin?: boolean }) {
   const [state, action, pending] = useActionState<EditState, FormData>(updateProfile, {});
   const e = state.errors ?? {};
   const group = p.kind === "group";
@@ -146,6 +148,7 @@ export function ProfileEditForm({ p, countries }: { p: EditValues; countries: Co
         <PhotoCropField hint="JPG, PNG or WebP, up to 10 MB. You can pick the square to show after choosing it." current={p.photo_url} removable error={e.photo} />
         <TextField label={group ? "Group name in English" : "Name in English"} name="name" required error={e.name} defaultValue={p.name} />
         <TextField label={group ? "Group name in Arabic" : "Name in Arabic"} name="name_ar" lang="ar" dir="rtl" error={e.name_ar} defaultValue={p.name_ar ?? ""} />
+        {group && admin && <ClubField key={String(p.is_club)} defaultChecked={p.is_club === true} />}
         {p.verified && <p className="-mt-2 text-sm text-radar-purple/80">This profile is verified, so a new name shows once Comedy Radar approves it.</p>}
         <TextArea label="Short bio" name="bio" rows={5} maxLength={1500} defaultValue={p.bio} error={e.bio} />
         {countries.length > 0 && (

@@ -49,6 +49,8 @@ export type TrackItem = {
   slug: string;
   photo_url: string | null;
   member_count: number;
+  /** Groups only: a comedy club, shown with a CLUB tag instead of GROUP. */
+  is_club: boolean;
   upcoming_count: number;
   on_tour: boolean;
   created_at: string;

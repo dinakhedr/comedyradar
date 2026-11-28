@@ -62,7 +62,7 @@ export type CreateState = {
 
 function echo(form: FormData): NonNullable<CreateState["input"]> {
   const fields: Record<string, string> = {};
-  for (const k of ["name", "name_ar", "bio", "country", "instagram", "tiktok", "youtube", "facebook", "website", "language", "new_members", "status"]) {
+  for (const k of ["name", "name_ar", "bio", "country", "instagram", "tiktok", "youtube", "facebook", "website", "language", "new_members", "status", "is_club"]) {
     fields[k] = text(form.get(k)).slice(0, 2000);
   }
   const ids = form.getAll("member_ids").map(String);
@@ -134,7 +134,7 @@ async function makeProfile(form: FormData, accountId: string, admin: boolean): P
   for (let attempt = 0; attempt < 3 && !id; attempt++) {
     const { data, error } = await supabase
       .from(table)
-      .insert({ ...values, slug, status, ...(admin ? { seeded: true } : {}) })
+      .insert({ ...values, slug, status, ...(admin ? { seeded: true } : {}), ...(admin && kind === "group" ? { is_club: form.get("is_club") === "on" } : {}) })
       .select("id")
       .single();
     if (data) id = (data as { id: string }).id;

@@ -178,6 +178,25 @@ export function MemberPicker({
 }
 
 /** Create a comedian or group profile (spec 11.3 and 11.4 item 2). */
+/**
+ * "This is a comedy club" tickbox (super admin only, Dina 2026-11-28). A club shows a teal CLUB
+ * tag instead of the yellow GROUP tag. `club_field` tells the server the box was on the form.
+ */
+export function ClubField({ defaultChecked }: { defaultChecked: boolean }) {
+  return (
+    <label className="flex items-start gap-3">
+      <input type="hidden" name="club_field" value="1" />
+      <input type="checkbox" name="is_club" defaultChecked={defaultChecked} className="mt-0.5 h-5 w-5 shrink-0 accent-radar-purple" />
+      <span className="flex flex-col gap-0.5">
+        <span className={labelCls}>This is a comedy club</span>
+        <span className="text-sm text-radar-purple/80">
+          Shows a CLUB tag instead of GROUP on the homepage, the Groups page, search and its own page.
+        </span>
+      </span>
+    </label>
+  );
+}
+
 export function CreateProfileForm({ kind, countries, admin = false }: { kind: ProfileKind; countries: Country[]; admin?: boolean }) {
   const [state, action, pending] = useActionState<CreateState, FormData>(admin ? adminCreateProfile : createProfile, {});
   const e = state.errors ?? {};
@@ -234,6 +253,7 @@ export function CreateProfileForm({ kind, countries, admin = false }: { kind: Pr
         </h2>
         <TextField label={group ? "Group name in English" : "Name in English"} name="name" required error={e.name} defaultValue={v.name} />
         <TextField label={group ? "Group name in Arabic" : "Name in Arabic"} name="name_ar" lang="ar" dir="rtl" error={e.name_ar} defaultValue={v.name_ar} />
+        {group && admin && <ClubField defaultChecked={v.is_club === "on"} />}
         <div className="flex flex-col gap-1.5">
           <label htmlFor={ids.bio} className={labelCls}>
             Short bio <span className="font-bold text-radar-purple/70">(optional)</span>

@@ -32,7 +32,7 @@ export function GroupResult({ group, best = false }: { group: SearchGroup; best?
       />
       <div className="flex min-w-0 flex-1 flex-col gap-1 md:gap-2">
         <div className="flex gap-1.5">
-          <Badge tone="yellow">Group</Badge>
+          {group.is_club ? <Badge tone="teal">Club</Badge> : <Badge tone="yellow">Group</Badge>}
           {group.tour_count > 0 && <Badge tone="pink">On tour</Badge>}
         </div>
         <span className="truncate font-display text-[22px] leading-tight group-hover:text-spotlight-yellow md:text-[34px]">

@@ -34,7 +34,7 @@ function GroupCard({ g }: { g: GroupListItem }) {
       <CoverImage src={g.photo_url} alt="" tone="deep" iconSize={48} className="h-[160px] w-full md:h-[200px]" />
       <div className="flex flex-1 flex-col gap-2 px-4 pt-3.5 pb-4 md:gap-2.5 md:px-5 md:pt-[18px] md:pb-5">
         <div className="flex flex-wrap gap-1.5">
-          <Badge tone="yellow">Group</Badge>
+          {g.is_club ? <Badge tone="teal">Club</Badge> : <Badge tone="yellow">Group</Badge>}
           {g.on_tour && <Badge tone="pink">On tour</Badge>}
           {g.styles.slice(0, 2).map((s) => (
             <Badge key={s} tone="purple">
