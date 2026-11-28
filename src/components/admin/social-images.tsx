@@ -84,7 +84,7 @@ export function SocialImages({ comedians, initialSlug }: { comedians: SocialCome
   }
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,460px)] xl:items-start">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[280px_minmax(0,1fr)] lg:items-start xl:grid-cols-[280px_minmax(0,440px)_minmax(0,1fr)]">
       <section aria-labelledby="pick" className={`${card} flex min-w-0 flex-col gap-4`}>
         <h2 id="pick" className="text-heading font-extrabold">
           1. Pick a comedian
@@ -100,7 +100,7 @@ export function SocialImages({ comedians, initialSlug }: { comedians: SocialCome
         ) : matches.length === 0 ? (
           <p className="text-radar-purple/80">No comedians match &ldquo;{q}&rdquo;.</p>
         ) : (
-          <ul aria-label="Comedians" className="-mx-2 flex max-h-[420px] flex-col overflow-y-auto">
+          <ul aria-label="Comedians" className="-mx-2 flex max-h-[360px] flex-col overflow-y-auto xl:max-h-[640px]">
             {matches.map((c) => {
               const on = c.slug === slug;
               return (
@@ -136,71 +136,69 @@ export function SocialImages({ comedians, initialSlug }: { comedians: SocialCome
         )}
       </section>
 
-      <div className="flex min-w-0 flex-col gap-6">
-        <section aria-labelledby="make" className={`${card} flex min-w-0 flex-col gap-4`}>
-          <h2 id="make" className="text-heading font-extrabold">
-            2. Comedian Feature image
-          </h2>
-          {!picked ? (
-            <p className="text-radar-purple/80">Pick a comedian to see the image.</p>
-          ) : (
-            <>
-              <div className="flex flex-col gap-1">
-                <label htmlFor="social-first" className={labelCls}>
-                  First name for the CTA
-                </label>
-                <input
-                  id="social-first"
-                  value={firstName}
-                  onChange={(e) => setFirstName(e.target.value)}
-                  maxLength={40}
-                  autoComplete="off"
-                  className={`${inputCls} min-h-11`}
-                />
-                <p className="text-xs text-radar-purple/70">
-                  Shown big on the image and in &ldquo;Find &hellip;&rsquo;s shows&rdquo;. The last name stays &ldquo;{splitName(picked.name).last || "none"}&rdquo;.
-                </p>
-              </div>
+      <section aria-labelledby="make" className={`${card} flex min-w-0 flex-col gap-4`}>
+        <h2 id="make" className="text-heading font-extrabold">
+          2. Comedian Feature image
+        </h2>
+        {!picked ? (
+          <p className="text-radar-purple/80">Pick a comedian to see the image.</p>
+        ) : (
+          <>
+            <div className="flex flex-col gap-1">
+              <label htmlFor="social-first" className={labelCls}>
+                First name for the CTA
+              </label>
+              <input
+                id="social-first"
+                value={firstName}
+                onChange={(e) => setFirstName(e.target.value)}
+                maxLength={40}
+                autoComplete="off"
+                className={`${inputCls} min-h-11`}
+              />
+              <p className="text-xs text-radar-purple/70">
+                Shown big on the image and in &ldquo;Find &hellip;&rsquo;s shows&rdquo;. The last name stays &ldquo;{splitName(picked.name).last || "none"}&rdquo;.
+              </p>
+            </div>
 
-              <div className="relative mx-auto aspect-[1080/1350] w-full max-w-[400px] overflow-hidden rounded-button bg-radar-purple">
-                {/* eslint-disable-next-line @next/next/no-img-element -- the generated PNG */}
-                <img
-                  key={preview}
-                  src={preview}
-                  alt={`Comedian Feature image for ${picked.name}`}
-                  width={1080}
-                  height={1350}
-                  onLoad={() => setLoadedSrc(preview)}
-                  onError={() => setFailedSrc(preview)}
-                  className="h-full w-full"
-                />
-                {loading && (
-                  <div className="absolute inset-0 flex items-center justify-center bg-radar-purple/70 text-sm font-bold text-white" aria-live="polite">
-                    Making the image&hellip;
-                  </div>
-                )}
-              </div>
-              {failed && <ErrorNote>The image could not be made. Please try again.</ErrorNote>}
-              {picked.photo_url && <PhotoControls frame={frame} onChange={setFrame} />}
-              {!picked.photo_url && <p className="text-sm text-radar-purple/75">This comedian has no photo yet, so the circle shows a placeholder.</p>}
+            <div className="relative mx-auto aspect-[1080/1350] w-full max-w-[400px] overflow-hidden rounded-button bg-radar-purple">
+              {/* eslint-disable-next-line @next/next/no-img-element -- the generated PNG */}
+              <img
+                key={preview}
+                src={preview}
+                alt={`Comedian Feature image for ${picked.name}`}
+                width={1080}
+                height={1350}
+                onLoad={() => setLoadedSrc(preview)}
+                onError={() => setFailedSrc(preview)}
+                className="h-full w-full"
+              />
+              {loading && (
+                <div className="absolute inset-0 flex items-center justify-center bg-radar-purple/70 text-sm font-bold text-white" aria-live="polite">
+                  Making the image&hellip;
+                </div>
+              )}
+            </div>
+            {failed && <ErrorNote>The image could not be made. Please try again.</ErrorNote>}
+            {picked.photo_url && <PhotoControls frame={frame} onChange={setFrame} />}
+            {!picked.photo_url && <p className="text-sm text-radar-purple/75">This comedian has no photo yet, so the circle shows a placeholder.</p>}
 
-              <div className="flex flex-wrap items-center gap-2">
-                <a href={download} className={yellowBtn}>
-                  <DownloadIcon />
-                  Download PNG
-                </a>
-                <button type="button" onClick={copyLink} className={outlineBtn}>
-                  <CopyIcon />
-                  Copy image link
-                </button>
-              </div>
-              {copied > 0 && <SuccessNote key={copied}>Link copied. It opens only for you (super admin, signed in).</SuccessNote>}
-              {copyFailed && <ErrorNote>Could not copy. Open the image and copy the address instead.</ErrorNote>}
-            </>
-          )}
-        </section>
-        {picked && <CaptionBox key={picked.id} comedian={picked} firstName={firstName} />}
-      </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <a href={download} className={yellowBtn}>
+                <DownloadIcon />
+                Download PNG
+              </a>
+              <button type="button" onClick={copyLink} className={outlineBtn}>
+                <CopyIcon />
+                Copy image link
+              </button>
+            </div>
+            {copied > 0 && <SuccessNote key={copied}>Link copied. It opens only for you (super admin, signed in).</SuccessNote>}
+            {copyFailed && <ErrorNote>Could not copy. Open the image and copy the address instead.</ErrorNote>}
+          </>
+        )}
+      </section>
+      {picked && <CaptionBox key={picked.id} comedian={picked} firstName={firstName} />}
     </div>
   );
 }
@@ -265,7 +263,7 @@ function CaptionBox({ comedian, firstName }: { comedian: SocialComedian; firstNa
   }
 
   return (
-    <section aria-labelledby="caption" className={`${card} flex min-w-0 flex-col gap-4`}>
+    <section aria-labelledby="caption" className={`${card} flex min-w-0 flex-col gap-4 lg:col-span-2 xl:col-span-1`}>
       <h2 id="caption" className="text-heading font-extrabold">
         3. Instagram caption
       </h2>
@@ -277,7 +275,7 @@ function CaptionBox({ comedian, firstName }: { comedian: SocialComedian; firstNa
           id="caption-text"
           value={text}
           onChange={(e) => setEdited({ base: auto, text: e.target.value })}
-          rows={10}
+          rows={12}
           maxLength={2200}
           className="w-full rounded-button border-2 border-radar-purple/25 bg-white px-4 py-3 text-base text-radar-purple focus:border-radar-purple"
         />
