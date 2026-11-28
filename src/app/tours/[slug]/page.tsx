@@ -158,7 +158,7 @@ async function TourContent({ params }: { params: PageProps<"/tours/[slug]">["par
                   </Badge>
                 )}
               </div>
-              <h1 className="font-display text-[36px] leading-[1.02] md:text-[56px] md:leading-none">{tour.name}</h1>
+              <h1 className="font-display text-[36px] leading-[1.02] md:text-[56px] md:leading-none"><bdi>{tour.name}</bdi></h1>
               <div className="flex items-center gap-3">
                 <Avatar person={owner} ring={owner.kind === "group" ? "yellow" : "pink"} size="h-11 w-11 md:h-[52px] md:w-[52px]" />
                 <div className="flex min-w-0 flex-col">

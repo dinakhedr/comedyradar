@@ -438,7 +438,7 @@ async function ShowContent({ params }: { params: PageProps<"/shows/[slug]">["par
               cancelled ? "text-lavender-text line-through decoration-laugh-pink" : ""
             }`}
           >
-            {show.title}
+            <bdi>{show.title}</bdi>
           </h1>
           <PerformerRow show={show} />
           {show.tour && (

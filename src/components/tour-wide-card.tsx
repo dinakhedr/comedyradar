@@ -33,7 +33,7 @@ export function TourWideCard({ tour, label }: { tour: TourRow; label: string }) 
         </div>
         <h3 className="font-display text-[24px] leading-tight md:text-[32px]">
           <Link href={`/tours/${tour.slug}`} className="hover:text-spotlight-yellow">
-            {tour.name}
+            <bdi>{tour.name}</bdi>
           </Link>
         </h3>
         <p className="text-small text-lavender-text md:text-[15px]">{counts.join(" · ")}</p>

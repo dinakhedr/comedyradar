@@ -269,7 +269,7 @@ async function GroupContent({ params }: { params: PageProps<"/groups/[slug]">["p
                       </Link>
                     </h3>
                     <span className="truncate text-xs text-lavender-text">
-                      {show.title} · {show.city_name}
+                      <bdi>{show.title}</bdi> · {show.city_name}
                     </span>
                     {show.status === "sold_out" ? (
                       <span className="text-[13px] font-extrabold text-lavender-text">Sold out</span>

@@ -29,8 +29,8 @@
   --color-lavender-text: var(--lavender-text);
   --color-club-teal: var(--club-teal);
 
-  --font-display: var(--font-luckiest-guy), "Luckiest Guy", system-ui, sans-serif;
-  --font-sans: var(--font-nunito), "Nunito", system-ui, sans-serif;
+  --font-display: var(--font-lalezar), var(--font-luckiest-guy), "Luckiest Guy", system-ui, sans-serif;
+  --font-sans: var(--font-lalezar), var(--font-nunito), "Nunito", system-ui, sans-serif;
 
   /* Type scale (px): display-xl 64 · display-lg 48 · display-md 32 · heading 22 · body 16 · small 14 · label 13 */
   --text-display-xl: 4rem;
@@ -51,6 +51,8 @@
 }
 
 html {
+  /* Lalezar (Arabic) has one weight: never let the browser fake a bold version of it. */
+  font-synthesis-weight: none;
   background: var(--radar-purple);
   color: var(--white);
 }
