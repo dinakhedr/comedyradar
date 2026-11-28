@@ -104,14 +104,14 @@ async function GroupContent({ params }: { params: PageProps<"/groups/[slug]">["p
       <section className={`${container} pb-6 md:pb-8`}>
         {/* No cover photo any more (Dina, 2026-11-27): the group's square photo sits beside the details. */}
         <div className="flex flex-col items-center gap-5 rounded-[22px] bg-radar-plum p-5 md:grid md:grid-cols-[300px_minmax(0,1fr)] md:items-center md:gap-10 md:rounded-[28px] md:p-9">
-          <span className="block h-[200px] w-[200px] shrink-0 overflow-hidden rounded-[22px] border-[5px] border-spotlight-yellow md:h-[300px] md:w-[300px] md:rounded-[28px] md:border-[6px]">
+          <span className={`block h-[200px] w-[200px] shrink-0 overflow-hidden rounded-[22px] border-[5px] ${g.is_club ? "border-club-teal" : "border-spotlight-yellow"} md:h-[300px] md:w-[300px] md:rounded-[28px] md:border-[6px]`}>
             <CoverImage src={g.photo_url} alt={g.name} iconSize={80} tone="deep" className="h-full w-full" />
           </span>
           <div className="flex w-full flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start lg:gap-9">
             <div className="flex flex-col gap-3.5">
               <div className="flex flex-wrap gap-1.5 md:gap-2">
-                <Badge tone="yellow" size="md">
-                  Comedy group
+                <Badge tone={g.is_club ? "teal" : "yellow"} size="md">
+                  {g.is_club ? "Comedy club" : "Comedy group"}
                 </Badge>
                 {g.country_name && (
                   <Badge tone="purple" size="md">

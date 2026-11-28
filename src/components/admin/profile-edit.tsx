@@ -90,7 +90,7 @@ async function Content({ kind, params, searchParams }: { kind: "comedian" | "gro
         </p>
       </div>
       <div className="flex max-w-4xl min-w-0 flex-col gap-6">
-        <ProfileEditForm p={p} countries={countries} />
+        <ProfileEditForm p={p} countries={countries} admin />
         {p.kind === "group" ? <Members p={p} /> : <Podcasts p={p} />}
         <DeleteSection kind={p.kind} id={p.id} msg={msg} />
       </div>

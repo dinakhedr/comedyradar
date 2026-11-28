@@ -11,6 +11,8 @@ export type GroupListItem = ListedGroup & {
   id: string;
   slug: string;
   photo_url: string | null;
+  /** A comedy club: CLUB tag instead of GROUP. */
+  is_club: boolean;
   members: Person[];
   next_city_name: string | null;
   /** The group's current tour, when it is on tour. */
@@ -32,7 +34,7 @@ export async function getGroupsListing(): Promise<GroupsListing> {
     db
       .from("comedy_groups")
       .select(
-        "id, name, slug, photo_url, created_at, styles, performing_language, " +
+        "id, name, slug, photo_url, created_at, is_club, styles, performing_language, " +
           "group_members(display_order, left_on, link_status, comedians(id, name, slug, photo_url, status))",
       )
       .eq("status", "published")
@@ -53,6 +55,7 @@ export async function getGroupsListing(): Promise<GroupsListing> {
     slug: string;
     photo_url: string | null;
     created_at: string;
+    is_club: boolean | null;
     styles: string[] | null;
     performing_language: string | null;
     group_members: {
@@ -75,6 +78,7 @@ export async function getGroupsListing(): Promise<GroupsListing> {
       name: g.name,
       slug: g.slug,
       photo_url: g.photo_url,
+      is_club: g.is_club === true,
       created_at: g.created_at,
       styles: cleanStyles(g.styles),
       performing_language: isGroupLanguage(g.performing_language) ? g.performing_language : null,

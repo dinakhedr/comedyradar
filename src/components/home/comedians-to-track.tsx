@@ -44,14 +44,18 @@ export async function ComediansToTrack() {
               <span className="relative block">
                 <span
                   className={`block h-[92px] w-[92px] overflow-hidden rounded-full border-[3px] md:h-28 md:w-28 ${
-                    item.kind === "group" ? "border-spotlight-yellow" : "border-laugh-pink"
+                    item.kind === "comedian" ? "border-laugh-pink" : item.is_club ? "border-club-teal" : "border-spotlight-yellow"
                   }`}
                 >
                   <CoverImage src={item.photo_url} alt="" iconSize={44} className="h-full w-full" tone="deep" />
                 </span>
                 {item.kind === "group" && (
-                  <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 rounded-md bg-spotlight-yellow px-2 py-[3px] text-[11px] font-extrabold tracking-wider text-radar-purple">
-                    GROUP
+                  <span
+                    className={`absolute -bottom-1.5 left-1/2 -translate-x-1/2 rounded-md px-2 py-[3px] text-[11px] font-extrabold tracking-wider text-radar-purple ${
+                      item.is_club ? "bg-club-teal" : "bg-spotlight-yellow"
+                    }`}
+                  >
+                    {item.is_club ? "CLUB" : "GROUP"}
                   </span>
                 )}
               </span>
