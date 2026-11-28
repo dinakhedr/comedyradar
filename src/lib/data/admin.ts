@@ -505,6 +505,29 @@ export async function getSpotlightShowOptions(
   return (data ?? []) as SpotlightShowOption[];
 }
 
+/**
+ * One upcoming published show for the Spotlight form, by id. Used when a show
+ * is chosen from search results or from the star in Shows and tours, which can
+ * be later than the first 20 shows the picker lists.
+ */
+export async function getSpotlightShow(
+  id: string,
+): Promise<SpotlightShowOption | null> {
+  await requireSuperAdmin();
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("v_upcoming_shows")
+    .select("id, title, starts_at, city_name")
+    .eq("id", id)
+    .eq("status", "published")
+    .gt("starts_at", new Date().toISOString())
+    .maybeSingle();
+  if (error) console.error("getSpotlightShow", error.message);
+  if (!data) return null;
+  const row = data as { id: string; title: string; starts_at: string; city_name: string | null };
+  return { id: row.id, title: row.title, starts_at: row.starts_at, city: row.city_name ?? "" };
+}
+
 export type AdminActivity = {
   rows: import("@/lib/admin-activity").ActivityEntry[];
   people: { id: string; name: string }[];
