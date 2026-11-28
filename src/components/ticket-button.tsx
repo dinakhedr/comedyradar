@@ -11,7 +11,7 @@ const sizes = {
 };
 
 /**
- * Yellow "Get tickets" (or outline "Join waitlist" when sold out).
+ * Yellow "Get tickets" (or outline "Join waitlist" when sold out); `shortLabels` gives "Tickets" / "Waitlist" (phone cards).
  * Ticket links open the official seller in a new tab and send `get_tickets_click`.
  */
 export function TicketButton({
@@ -58,13 +58,13 @@ export function TicketButton({
           ticketUrl: show.ticket_url,
         })}
       >
-        Get tickets
+        {shortLabels ? "Tickets" : "Get tickets"}
       </TrackedLink>
     );
   }
   return (
     <Link href={link.href} className={cls} aria-label={`Get tickets for ${show.title}`}>
-      Get tickets
+      {shortLabels ? "Tickets" : "Get tickets"}
     </Link>
   );
 }
