@@ -68,7 +68,7 @@ function TourGridCard({ tour }: { tour: TourListItem }) {
         </h2>
         <p className="text-sm font-bold text-spotlight-yellow md:text-[15px]">
           <Link href={`/tours/${tour.slug}`} className="hover:underline">
-            {tour.name}
+            <bdi>{tour.name}</bdi>
           </Link>
         </p>
         <p className="text-[13px] text-lavender-text md:text-small">

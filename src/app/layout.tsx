@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Luckiest_Guy, Nunito } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import Script from "next/script";
 import { Analytics } from "@/components/analytics/analytics";
@@ -20,6 +21,27 @@ const nunito = Nunito({
   weight: ["400", "700", "800"],
   subsets: ["latin"],
   display: "swap",
+});
+
+// Arabic letters (show titles, names) use Lalezar everywhere. This file is Google Fonts'
+// Arabic part of Lalezar (open font licence), limited to Arabic letters with unicode-range
+// and with no fallback font, so it can go first in the font stacks: English text still
+// falls through to Nunito / Luckiest Guy, and Arabic no longer lands in their thin
+// Arial fallback.
+const lalezar = localFont({
+  src: "./fonts/lalezar-arabic.woff2",
+  variable: "--font-lalezar",
+  weight: "400",
+  display: "swap",
+  preload: false,
+  adjustFontFallback: false,
+  declarations: [
+    {
+      prop: "unicode-range",
+      value:
+        "U+0600-06FF, U+0750-077F, U+0870-089F, U+08A0-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFF",
+    },
+  ],
 });
 
 export const metadata: Metadata = {
@@ -44,7 +66,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${luckiestGuy.variable} ${nunito.variable} antialiased`}>
+    <html lang="en" className={`${luckiestGuy.variable} ${nunito.variable} ${lalezar.variable} antialiased`}>
       <body className="min-h-screen bg-radar-purple text-white">
         {/* Google Consent Mode v2: everything denied until the visitor accepts. Runs before GA loads. */}
         {analyticsEnabled && (

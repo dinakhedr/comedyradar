@@ -35,7 +35,7 @@ export function TourCard({ tour }: { tour: TourRow }) {
             {tour.owner_name}
           </Link>
         </h3>
-        <p className="text-small font-bold text-spotlight-yellow md:text-[15px]">{tour.name}</p>
+        <p className="text-small font-bold text-spotlight-yellow md:text-[15px]"><bdi>{tour.name}</bdi></p>
         <p className="text-[13px] text-lavender-text md:text-small">
           {tour.show_count} {tour.show_count === 1 ? "show" : "shows"} · {range}
         </p>
