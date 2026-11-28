@@ -33,6 +33,7 @@ import {
 } from "@/lib/admin-spotlight";
 import {
   getAdminSpotlight,
+  getSpotlightShow,
   getSpotlightShowOptions,
   type AdminPlacement,
 } from "@/lib/data/admin";
@@ -230,7 +231,8 @@ async function PlacementForm({
   placements: AdminPlacement[];
 }) {
   const chosenId = edit?.show_id ?? showId;
-  const options = await getSpotlightShowOptions(chosenId && !find ? "" : find);
+  // A chosen show is looked up by id: it can be later than the first 20
+  // shows the picker lists (search results, or the star in Shows and tours).
   const chosen = edit
     ? {
         id: edit.show_id,
@@ -238,7 +240,10 @@ async function PlacementForm({
         starts_at: edit.show_at,
         city: edit.city,
       }
-    : (options.find((o) => o.id === chosenId) ?? null);
+    : chosenId
+      ? await getSpotlightShow(chosenId)
+      : null;
+  const options = chosen ? [] : await getSpotlightShowOptions(find);
   const already = chosen
     ? placements.filter(
         (p) =>
@@ -270,6 +275,12 @@ async function PlacementForm({
 
       {!chosen ? (
         <div className="flex flex-col gap-3">
+          {chosenId && (
+            <ErrorNote>
+              That show can&apos;t go in the Spotlight: it has started or
+              isn&apos;t published.
+            </ErrorNote>
+          )}
           <form
             method="get"
             action="/admin/spotlight#new"
@@ -316,8 +327,8 @@ async function PlacementForm({
             </ul>
           )}
           <p className="text-xs text-radar-purple/70">
-            Only upcoming published shows can go in the Spotlight. The next 20
-            are listed.
+            Only upcoming published shows can go in the Spotlight. All of them
+            are listed, soonest first.
           </p>
         </div>
       ) : (
