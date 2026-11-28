@@ -6,14 +6,17 @@ import { card, outlineBtn, yellowBtn } from "@/components/dashboard/ui";
 import { CopyIcon, DownloadIcon, MicLineIcon } from "@/components/icons";
 import { ErrorNote, SuccessNote } from "@/components/status-note";
 import type { SocialComedian } from "@/lib/data/admin";
-import { cleanFirstName, splitName } from "@/lib/social/text";
+import { cleanFirstName, DEFAULT_FRAME, splitName, type PhotoFrame } from "@/lib/social/text";
 
 const norm = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[ً-ٰٟ]/g, "").replace(/\s+/g, " ").trim();
 
-function imageUrl(slug: string, firstName: string, defaultFirst: string, download = false) {
+function imageUrl(slug: string, firstName: string, defaultFirst: string, frame: PhotoFrame, download = false) {
   const u = new URLSearchParams();
   const f = cleanFirstName(firstName);
   if (f && f !== defaultFirst) u.set("firstName", f);
+  if (frame.zoom !== DEFAULT_FRAME.zoom) u.set("zoom", String(frame.zoom));
+  if (frame.x !== DEFAULT_FRAME.x) u.set("x", String(frame.x));
+  if (frame.y !== DEFAULT_FRAME.y) u.set("y", String(frame.y));
   if (download) u.set("download", "1");
   const qs = u.toString();
   return `/api/admin/social/comedian-feature/${encodeURIComponent(slug)}${qs ? `?${qs}` : ""}`;
@@ -29,6 +32,8 @@ export function SocialImages({ comedians, initialSlug }: { comedians: SocialCome
   const defaultFirst = picked ? splitName(picked.name).first : "";
   const [firstName, setFirstName] = useState(defaultFirst);
   const [debounced, setDebounced] = useState(defaultFirst);
+  const [frame, setFrame] = useState<PhotoFrame>(DEFAULT_FRAME);
+  const [debouncedFrame, setDebouncedFrame] = useState<PhotoFrame>(DEFAULT_FRAME);
   const [q, setQ] = useState("");
   const [loadedSrc, setLoadedSrc] = useState("");
   const [failedSrc, setFailedSrc] = useState("");
@@ -36,9 +41,12 @@ export function SocialImages({ comedians, initialSlug }: { comedians: SocialCome
   const [copyFailed, setCopyFailed] = useState(false);
 
   useEffect(() => {
-    const t = setTimeout(() => setDebounced(firstName), 400);
+    const t = setTimeout(() => {
+      setDebounced(firstName);
+      setDebouncedFrame(frame);
+    }, 400);
     return () => clearTimeout(t);
-  }, [firstName]);
+  }, [firstName, frame]);
 
   const matches = useMemo(() => {
     const n = norm(q);
@@ -46,8 +54,8 @@ export function SocialImages({ comedians, initialSlug }: { comedians: SocialCome
     return comedians.filter((c) => norm(c.name).includes(n) || (c.name_ar ? norm(c.name_ar).includes(n) : false));
   }, [q, comedians]);
 
-  const preview = picked ? imageUrl(picked.slug, debounced, defaultFirst) : "";
-  const download = picked ? imageUrl(picked.slug, firstName, defaultFirst, true) : "";
+  const preview = picked ? imageUrl(picked.slug, debounced, defaultFirst, debouncedFrame) : "";
+  const download = picked ? imageUrl(picked.slug, firstName, defaultFirst, frame, true) : "";
 
   const failed = Boolean(preview) && failedSrc === preview;
   const loading = Boolean(preview) && loadedSrc !== preview && !failed;
@@ -57,6 +65,8 @@ export function SocialImages({ comedians, initialSlug }: { comedians: SocialCome
     setSlug(c.slug);
     setFirstName(first);
     setDebounced(first);
+    setFrame(DEFAULT_FRAME);
+    setDebouncedFrame(DEFAULT_FRAME);
     setCopied(0);
     setCopyFailed(false);
     window.history.replaceState(window.history.state, "", `/admin/social?slug=${encodeURIComponent(c.slug)}`);
@@ -65,7 +75,7 @@ export function SocialImages({ comedians, initialSlug }: { comedians: SocialCome
   async function copyLink() {
     if (!picked) return;
     try {
-      await navigator.clipboard.writeText(new URL(imageUrl(picked.slug, firstName, defaultFirst), window.location.origin).toString());
+      await navigator.clipboard.writeText(new URL(imageUrl(picked.slug, firstName, defaultFirst, frame), window.location.origin).toString());
       setCopyFailed(false);
       setCopied((n) => n + 1);
     } catch {
@@ -170,6 +180,7 @@ export function SocialImages({ comedians, initialSlug }: { comedians: SocialCome
               )}
             </div>
             {failed && <ErrorNote>The image could not be made. Please try again.</ErrorNote>}
+            {picked.photo_url && <PhotoControls frame={frame} onChange={setFrame} />}
             {!picked.photo_url && <p className="text-sm text-radar-purple/75">This comedian has no photo yet, so the circle shows a placeholder.</p>}
 
             <div className="flex flex-wrap items-center gap-2">
@@ -188,5 +199,46 @@ export function SocialImages({ comedians, initialSlug }: { comedians: SocialCome
         )}
       </section>
     </div>
+  );
+}
+
+const SLIDERS: { key: keyof PhotoFrame; label: string; min: number; max: number; step: number; show: (v: number) => string }[] = [
+  { key: "zoom", label: "Zoom", min: 1, max: 3, step: 0.05, show: (v) => `${v.toFixed(2)}×` },
+  { key: "x", label: "Left ↔ right", min: 0, max: 100, step: 1, show: (v) => `${v}%` },
+  { key: "y", label: "Up ↕ down", min: 0, max: 100, step: 1, show: (v) => `${v}%` },
+];
+
+/** Sliders to zoom into the photo and choose which part shows in the circle. */
+function PhotoControls({ frame, onChange }: { frame: PhotoFrame; onChange: (f: PhotoFrame) => void }) {
+  const changed = SLIDERS.some((s) => frame[s.key] !== DEFAULT_FRAME[s.key]);
+  return (
+    <fieldset className="flex flex-col gap-3 rounded-button bg-lavender p-3">
+      <legend className="sr-only">Photo in the circle</legend>
+      <p className="text-[15px] font-extrabold">Photo in the circle</p>
+      {SLIDERS.map((s) => (
+        <div key={s.key} className="flex flex-col gap-1">
+          <label htmlFor={`frame-${s.key}`} className="flex items-center justify-between text-sm font-bold">
+            {s.label}
+            <span className="font-extrabold">{s.show(frame[s.key])}</span>
+          </label>
+          <input
+            id={`frame-${s.key}`}
+            type="range"
+            min={s.min}
+            max={s.max}
+            step={s.step}
+            value={frame[s.key]}
+            onChange={(e) => onChange({ ...frame, [s.key]: Number(e.target.value) })}
+            className="min-h-11 w-full accent-radar-purple"
+          />
+        </div>
+      ))}
+      <p className="text-xs text-radar-purple/70">Zoom in, then move up or down to keep the face and shoulders in the circle. The preview updates by itself.</p>
+      {changed && (
+        <button type="button" onClick={() => onChange(DEFAULT_FRAME)} className="self-start text-sm font-extrabold underline">
+          Back to the standard framing
+        </button>
+      )}
+    </fieldset>
   );
 }

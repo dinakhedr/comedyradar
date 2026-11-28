@@ -1,12 +1,13 @@
 import { ImageResponse } from "next/og";
 import { ComedianFeature, FEATURE_SIZE } from "@/lib/social/comedian-feature";
 import { photoDataUrl, socialAssets, superAdminClient } from "@/lib/social/server";
-import { cleanFirstName, featureFileName } from "@/lib/social/text";
+import { cleanFirstName, featureFileName, photoFrameOf } from "@/lib/social/text";
 
 /**
  * Comedian Feature Instagram image (docs/social-templates.md), 1080 × 1350 PNG.
  * Super admin only (with 2-step): everyone else gets 403.
- * ?firstName= changes the first name; ?download=1 saves it as a file and logs it.
+ * ?firstName= changes the first name; ?zoom=, ?x=, ?y= move the photo in the circle;
+ * ?download=1 saves it as a file and logs it.
  */
 export async function GET(request: Request, ctx: RouteContext<"/api/admin/social/comedian-feature/[slug]">) {
   const supabase = await superAdminClient();
@@ -16,6 +17,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/admin/social
   const sp = new URL(request.url).searchParams;
   const firstName = cleanFirstName(sp.get("firstName"));
   const download = sp.get("download") === "1";
+  const frame = photoFrameOf(sp);
 
   const { data: comedian, error } = await supabase
     .from("comedians")
@@ -40,7 +42,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/admin/social
   const headers: Record<string, string> = { "cache-control": "private, no-store" };
   if (download) headers["content-disposition"] = `attachment; filename="${featureFileName(comedian.slug)}"`;
 
-  return new ImageResponse(<ComedianFeature name={comedian.name} firstName={firstName} photo={photo} logo={logo} />, {
+  return new ImageResponse(<ComedianFeature name={comedian.name} firstName={firstName} photo={photo} logo={logo} frame={frame} />, {
     ...FEATURE_SIZE,
     fonts,
     headers,
