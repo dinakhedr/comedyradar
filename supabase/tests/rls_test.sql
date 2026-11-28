@@ -235,6 +235,24 @@ select pg_temp.check((select bool_or(c ->> 'name' = 'Comic A') from jsonb_array_
 select pg_temp.check((select (c ->> 'country') = 'Egypt' from jsonb_array_elements(
                         public.admin_shows('', '', '', null, null, 'all', '') -> 'cities') c limit 1),
                      'the cities menu knows each city''s country');
+reset role;
+insert into public.comedy_groups (id, name, slug) values ('60000000-0000-0000-0000-0000000000c1', 'Club Test', 'club-test');
+insert into public.show_performers (show_id, group_id, billing_order)
+values ('40000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-0000000000c1', 9);
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
+set local request.jwt.claim.aal = 'aal2';
+select pg_temp.check((select bool_or(c ->> 'name' = 'Club Test' and c ->> 'kind' = 'group') from jsonb_array_elements(
+                        public.admin_shows('', '', '', null, null, 'all', '') -> 'comedians') c),
+                     'the comedians menu also lists groups');
+select pg_temp.check(jsonb_array_length(public.admin_shows('', '', '', null, '60000000-0000-0000-0000-0000000000c1', 'all', '') -> 'rows') = 1,
+                     'the admin list filters by group');
+reset role;
+delete from public.show_performers where group_id = '60000000-0000-0000-0000-0000000000c1';
+delete from public.comedy_groups where id = '60000000-0000-0000-0000-0000000000c1';
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
+set local request.jwt.claim.aal = 'aal2';
 select public.admin_set_show_homepage('40000000-0000-0000-0000-000000000001', true);
 set local request.jwt.claim.aal = '';
 reset role;
