@@ -69,3 +69,22 @@ padding 48px 72px 220px.
      `on our radar`. A first name ending in "s" gets only an apostrophe (`Find Abbas' shows`).
      Auto-shrink (down to 44px) if line 1 is wider than 760px.
    - Right: 112 × 112 circle, #2B0B4F, yellow arrow (`M5 12h14M13 6l6 6-6 6`, 44 × 44, stroke #FFD60A, width 2.5, round caps and joins).
+
+**Instagram caption** (added 2026-11-28): shown under the image on `/admin/social`, editable, with **Copy caption**.
+Built by `featureCaption` in `src/lib/social/text.ts`:
+
+```
+{FullName} is on the radar 📡
+
+Every upcoming show, date and venue for {FirstName}, all in one place. New dates are added as soon as they're announced.
+
+🔗 Find {FirstNamePossessive} shows: link in bio
+{HandleLine}
+
+#standupcomedy #comedyradar {NameTag}
+```
+
+- `{FirstName}` is the "First name for the CTA" field; `{FirstNamePossessive}` follows the same "s" rule as the image.
+- `{HandleLine}` = `📸 Follow @handle` from the comedian's Instagram link; the whole line is left out when there is none.
+- `{NameTag}` = `#` + the English name with only letters and digits, each word capitalised (`#TahaDesouky`).
+

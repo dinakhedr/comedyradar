@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanFirstName, DEFAULT_FRAME, estimateWidth, featureFileName, fitFontSize, photoFrameOf, photoPlacement, possessive, splitName } from "./text";
+import { cleanFirstName, DEFAULT_FRAME, featureCaption, instagramHandle, estimateWidth, featureFileName, fitFontSize, photoFrameOf, photoPlacement, possessive, splitName } from "./text";
 import { featureLayout } from "./comedian-feature";
 
 describe("splitName", () => {
@@ -67,5 +67,33 @@ describe("photo framing", () => {
     expect(photoPlacement(348, { zoom: 1, x: 50, y: 50 })).toEqual({ size: 348, left: -0, top: -0 });
     expect(photoPlacement(348, { zoom: 2, x: 0, y: 100 })).toEqual({ size: 696, left: -0, top: -348 });
     expect(photoPlacement(348, { zoom: 2, x: 50, y: 50 })).toEqual({ size: 696, left: -174, top: -174 });
+  });
+});
+
+describe("featureCaption", () => {
+  it("fills the template with the name, possessive, handle and tag", () => {
+    expect(featureCaption({ name: "Taha Desouky", instagram_url: "https://www.instagram.com/taha.desouky/" })).toBe(
+      [
+        "Taha Desouky is on the radar 📡",
+        "",
+        "Every upcoming show, date and venue for Taha, all in one place. New dates are added as soon as they're announced.",
+        "",
+        "🔗 Find Taha's shows: link in bio",
+        "📸 Follow @taha.desouky",
+        "",
+        "#standupcomedy #comedyradar #TahaDesouky",
+      ].join("\n"),
+    );
+  });
+  it("leaves out the handle line when there is no Instagram, and uses the first name field", () => {
+    const c = featureCaption({ name: "Abbas el-Sayed", instagram_url: null }, "Abbas");
+    expect(c).toContain("🔗 Find Abbas' shows: link in bio\n\n#standupcomedy");
+    expect(c).not.toContain("📸");
+    expect(c.endsWith("#AbbasElSayed")).toBe(true);
+  });
+  it("reads handles", () => {
+    expect(instagramHandle("@ahmed_amin")).toBe("@ahmed_amin");
+    expect(instagramHandle("instagram.com/p/xyz")).toBe(null);
+    expect(instagramHandle("")).toBe(null);
   });
 });
