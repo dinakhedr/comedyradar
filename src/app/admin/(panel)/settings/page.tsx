@@ -273,6 +273,15 @@ async function Content({
                 max={12}
                 help="Tours in the On tour section"
               />
+              <NumberField
+                id="hp-venues"
+                name="venues_count"
+                label="Venues"
+                value={num(s, "venues_count", 6)}
+                min={3}
+                max={12}
+                help="Venues in the Venues section"
+              />
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="flex flex-col gap-1">

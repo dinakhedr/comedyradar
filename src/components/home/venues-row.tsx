@@ -1,14 +1,14 @@
 import Link from "next/link";
+import { getHomeSettings } from "@/lib/data/home";
 import { getVenuesListing } from "@/lib/data/venues";
 import { PinIcon } from "../icons";
 import { venuePlace } from "../venue-logo";
 
-const SHOWN = 6;
-
-/** Homepage venues (after Comedians to track): the 6 venues with the most upcoming shows, square logos in a yellow frame.
+/** Homepage venues (after Comedians to track): the venues with the most upcoming shows (how many is set in Admin > Settings > Homepage, default 6), square logos in a yellow frame.
  * Venues the super admin took off the homepage (house icon in Admin > Venues) are skipped. */
 export async function VenuesRow() {
-  const venues = (await getVenuesListing()).filter((v) => v.on_homepage !== false).slice(0, SHOWN);
+  const [all, settings] = await Promise.all([getVenuesListing(), getHomeSettings()]);
+  const venues = all.filter((v) => v.on_homepage !== false).slice(0, settings.venuesCount);
   if (venues.length === 0) return null;
 
   return (

@@ -19,6 +19,7 @@ export type HomeSettings = {
   comingUpCount: number;
   trackCount: number;
   toursCount: number;
+  venuesCount: number;
   defaultCity: string;
 };
 
@@ -28,6 +29,7 @@ const DEFAULT_SETTINGS: HomeSettings = {
   comingUpCount: 8,
   trackCount: 6,
   toursCount: 4,
+  venuesCount: 6,
   defaultCity: "cairo",
 };
 
@@ -49,6 +51,7 @@ export async function getHomeSettings(): Promise<HomeSettings> {
     comingUpCount: num("coming_up_count", 8),
     trackCount: num("track_count", 6),
     toursCount: num("tours_count", 4),
+    venuesCount: num("venues_count", 6),
     defaultCity: typeof map.get("default_city") === "string" ? (map.get("default_city") as string) : "cairo",
   };
 }
