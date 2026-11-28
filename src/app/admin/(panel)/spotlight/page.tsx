@@ -327,8 +327,8 @@ async function PlacementForm({
             </ul>
           )}
           <p className="text-xs text-radar-purple/70">
-            Only upcoming published shows can go in the Spotlight. The next 20
-            are listed.
+            Only upcoming published shows can go in the Spotlight. All of them
+            are listed, soonest first.
           </p>
         </div>
       ) : (
