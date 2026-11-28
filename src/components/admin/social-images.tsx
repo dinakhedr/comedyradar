@@ -84,7 +84,7 @@ export function SocialImages({ comedians, initialSlug }: { comedians: SocialCome
   }
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[280px_minmax(0,1fr)] lg:items-start xl:grid-cols-[280px_minmax(0,440px)_minmax(0,1fr)]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]">
       <section aria-labelledby="pick" className={`${card} flex min-w-0 flex-col gap-4`}>
         <h2 id="pick" className="text-heading font-extrabold">
           1. Pick a comedian
