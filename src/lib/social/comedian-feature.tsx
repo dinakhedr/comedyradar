@@ -3,7 +3,7 @@
  * Every value here comes from docs/social-templates.md: change both together.
  * Satori only understands flexbox and inline styles, so there are no classes.
  */
-import { fitFontSize, possessive, splitName } from "./text";
+import { DEFAULT_FRAME, fitFontSize, photoPlacement, possessive, splitName, type PhotoFrame } from "./text";
 
 export const FEATURE_SIZE = { width: 1080, height: 1350 } as const;
 
@@ -20,6 +20,8 @@ export type FeatureInput = {
   photo: string | null;
   /** The dark horizontal logo SVG as a data URL. */
   logo: string;
+  /** Zoom and focus point of the photo in the circle. */
+  frame?: PhotoFrame;
 };
 
 /** Font sizes and words, worked out before drawing (also used by the tests). */
@@ -40,8 +42,10 @@ function PersonIcon() {
   );
 }
 
-export function ComedianFeature({ name, firstName, photo, logo }: FeatureInput) {
+export function ComedianFeature({ name, firstName, photo, logo, frame = DEFAULT_FRAME }: FeatureInput) {
   const l = featureLayout(name, firstName);
+  // Inside the 6px yellow border the circle is 348px across.
+  const ph = photoPlacement(348, frame);
   return (
     <div
       style={{
@@ -92,7 +96,13 @@ export function ComedianFeature({ name, firstName, photo, logo }: FeatureInput) 
         >
           {photo ? (
             // eslint-disable-next-line @next/next/no-img-element -- drawn by next/og, not a web page
-            <img src={photo} alt="" width={348} height={348} style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }} />
+            <img
+              src={photo}
+              alt=""
+              width={ph.size}
+              height={ph.size}
+              style={{ position: "absolute", left: ph.left, top: ph.top, width: ph.size, height: ph.size, objectFit: "cover" }}
+            />
           ) : (
             <PersonIcon />
           )}

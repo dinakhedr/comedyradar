@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanFirstName, estimateWidth, featureFileName, fitFontSize, possessive, splitName } from "./text";
+import { cleanFirstName, DEFAULT_FRAME, estimateWidth, featureFileName, fitFontSize, photoFrameOf, photoPlacement, possessive, splitName } from "./text";
 import { featureLayout } from "./comedian-feature";
 
 describe("splitName", () => {
@@ -53,5 +53,19 @@ describe("cleanFirstName and featureFileName", () => {
     expect(cleanFirstName("x".repeat(60))).toHaveLength(40);
     expect(featureFileName("taha-desouky")).toBe("comedy-radar-taha-desouky-feature.png");
     expect(featureFileName('a"b/c')).toBe("comedy-radar-a-b-c-feature.png");
+  });
+});
+
+describe("photo framing", () => {
+  const sp = (o: Record<string, string>) => new URLSearchParams(o);
+  it("reads zoom and focus point, with safe limits", () => {
+    expect(photoFrameOf(sp({}))).toEqual(DEFAULT_FRAME);
+    expect(photoFrameOf(sp({ zoom: "2.25", x: "40", y: "5" }))).toEqual({ zoom: 2.25, x: 40, y: 5 });
+    expect(photoFrameOf(sp({ zoom: "9", x: "-3", y: "abc" }))).toEqual({ zoom: 3, x: 0, y: DEFAULT_FRAME.y });
+  });
+  it("places the zoomed photo inside the circle", () => {
+    expect(photoPlacement(348, { zoom: 1, x: 50, y: 50 })).toEqual({ size: 348, left: -0, top: -0 });
+    expect(photoPlacement(348, { zoom: 2, x: 0, y: 100 })).toEqual({ size: 696, left: -0, top: -348 });
+    expect(photoPlacement(348, { zoom: 2, x: 50, y: 50 })).toEqual({ size: 696, left: -174, top: -174 });
   });
 });

@@ -37,7 +37,8 @@ Ideas for later templates, same pattern: show announcement (1080 × 1350), story
 
 Reference: `docs/social-templates/comedian-feature.png`.
 Route: `GET /api/admin/social/comedian-feature/[slug]` → 1080 × 1350 PNG.
-Query: `firstName` (optional override), `download=1` (file name `comedy-radar-<slug>-feature.png`).
+Query: `firstName` (optional override), `zoom` (1–3, default 1.4), `x` and `y` (focus point in %, 0–100, default 50 and 20),
+`download=1` (file name `comedy-radar-<slug>-feature.png`).
 Data: `comedians.name` (English), `slug`, `photo_url`.
 
 **Names.** First name = `firstName` if given, else the first word of the English name.
@@ -54,6 +55,9 @@ padding 48px 72px 220px.
    - Inner ring: r 204, stroke #FF4D8D, width 4, opacity 0.40
    - Signal dots: (425.9,106.1) r 13 #FF4D8D; (149.8,465.9) r 10 #FFD60A; (103.3,178.0) r 8 #FFD60A opacity 0.8
    - Photo: absolute at left 100, top 100, 360 × 360 circle, border 6px solid #FFD60A, photo object-fit cover.
+     Framing (added 2026-11-28): the photo is drawn at 348 × zoom px square and shifted so the focus point
+     (`x`, `y` in %) decides which part shows. The default (zoom 1.4, x 50, y 20) zooms in on the upper body.
+     The admin page has Zoom, Left ↔ right and Up ↕ down sliders with a live preview.
      No photo: #4A1470 (Radar Plum) fill with a light person icon (#F1EAFB, opacity 0.75).
 3. **Spacer** 20px.
 4. **Name:** Luckiest Guy, 104px, line-height 0.92, uppercase, centred, two lines: first name #FFFFFF,
