@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { saveSettings } from "@/app/actions/admin-settings";
 import { inputCls, labelCls } from "@/components/auth/field-classes";
 import { card, Tag, yellowBtn } from "@/components/dashboard/ui";
+import { MAX_SPOTLIGHT_SLIDES } from "@/lib/admin-spotlight";
 import { flagOf } from "@/lib/countries";
 import { CountryCities } from "@/components/admin/country-cities";
 import { getAdminSettings, type AdminSettings } from "@/lib/data/admin";
@@ -247,6 +248,15 @@ async function Content({
             <input type="hidden" name="section" value="homepage" />
             <div className="flex flex-wrap gap-4">
               <NumberField
+                id="hp-spotlight"
+                name="spotlight_slides"
+                label="Spotlight"
+                value={num(s, "spotlight_slides", 5)}
+                min={1}
+                max={MAX_SPOTLIGHT_SLIDES}
+                help="Shows in the Spotlight carousel"
+              />
+              <NumberField
                 id="hp-coming"
                 name="coming_up_count"
                 label="Coming up: shows"
@@ -307,7 +317,7 @@ async function Content({
               </div>
             </div>
             <p className="text-sm text-radar-purple/80">
-              Spotlight slides and auto-advance are set on the{" "}
+              Spotlight shows and auto-advance are picked on the{" "}
               <Link
                 href="/admin/spotlight"
                 className="font-extrabold underline"

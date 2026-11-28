@@ -732,8 +732,31 @@ select pg_temp.check((select (public.admin_spotlight() -> 'stats' ->> 'live')::i
                              and (public.admin_spotlight() -> 'stats' ->> 'revenue')::numeric = 1000),
   'the Spotlight page counts live placements and revenue');
 select pg_temp.check(jsonb_array_length(public.admin_spotlight_shows('show one')) = 1, 'the placement picker finds upcoming shows');
-select pg_temp.check(public.admin_spotlight_settings(9, 6) = 'bad_value' and public.admin_spotlight_settings(4, 8) = 'ok',
-  'carousel settings stay within limits');
+select pg_temp.check(public.admin_spotlight_settings(11, 6) = 'bad_value' and public.admin_spotlight_settings(10, 8) = 'ok'
+                     and public.admin_spotlight_settings(4, 8) = 'ok',
+  'carousel settings stay within limits (up to 10 slides)');
+select pg_temp.check(public.admin_save_setting('spotlight_slides', '11'::jsonb) = 'bad_value'
+                     and public.admin_save_setting('spotlight_slides', '7'::jsonb) = 'ok',
+  'Settings > Homepage saves the Spotlight count (1 to 10)');
+select pg_temp.check((public.admin_spotlight() -> 'settings' ->> 'slides')::int = 7, 'the Spotlight page reads the saved count');
+select pg_temp.check(public.admin_set_placement_hidden((select id from public.spotlight_placements where client_name = 'Promoter'), true) = 'ok',
+  'the super admin hides a placement');
+select pg_temp.check((select count(*) = 0 from public.v_spotlight v join public.spotlight_placements sp on sp.id = v.placement_id where sp.client_name = 'Promoter')
+                     and jsonb_array_length(public.admin_spotlight() -> 'live') = (select count(*) from public.v_spotlight)
+                     and (select bool_or((e ->> 'is_hidden')::boolean) from jsonb_array_elements(public.admin_spotlight() -> 'placements') e),
+  'a hidden placement stays in the admin list but leaves the homepage');
+set local role anon;
+select pg_temp.check((select count(*) = 0 from public.spotlight_placements where client_name = 'Promoter'),
+  'visitors cannot read a hidden placement');
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select pg_temp.check(public.admin_set_placement_hidden((select id from public.spotlight_placements limit 1), false) = 'forbidden',
+  'only the super admin hides or shows placements');
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
+select pg_temp.check(public.admin_set_placement_hidden((select id from public.spotlight_placements where client_name = 'Promoter'), false) = 'ok',
+  'the super admin shows a placement again');
+select pg_temp.check((select count(*) = 1 from public.v_spotlight v join public.spotlight_placements sp on sp.id = v.placement_id where sp.client_name = 'Promoter'),
+  'showing a placement again puts it back on the homepage');
 set local request.jwt.claim.aal = '';
 set local role anon;
 select public.record_page_stat('spotlight_view', '40000000-0000-0000-0000-000000000001');
