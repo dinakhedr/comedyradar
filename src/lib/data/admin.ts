@@ -675,7 +675,15 @@ export async function getDeleteImpact(kind: "comedian" | "group", id: string): P
   return (data ?? null) as DeleteImpact | null;
 }
 
-export type SocialComedian = { id: string; name: string; name_ar: string | null; slug: string; photo_url: string | null; status: string };
+export type SocialComedian = {
+  id: string;
+  name: string;
+  name_ar: string | null;
+  slug: string;
+  photo_url: string | null;
+  instagram_url: string | null;
+  status: string;
+};
 
 /** Every comedian (any status) for the Social images picker, A to Z. */
 export async function getSocialComedians(): Promise<SocialComedian[]> {
@@ -683,7 +691,7 @@ export async function getSocialComedians(): Promise<SocialComedian[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("comedians")
-    .select("id, name, name_ar, slug, photo_url, status")
+    .select("id, name, name_ar, slug, photo_url, instagram_url, status")
     .order("name")
     .limit(2000);
   if (error) console.error("social comedians", error.message);
