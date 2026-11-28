@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cairoMidnight, formatMonthRange, formatShowDateLine, parseWhen, whenRange } from "./dates";
+import { cairoMidnight, formatMonthRange, showCardDate, parseWhen, whenRange } from "./dates";
 
 describe("parseWhen", () => {
   it("defaults to this month", () => {
@@ -57,16 +57,31 @@ describe("whenRange", () => {
   });
 });
 
-describe("formatShowDateLine", () => {
+describe("showCardDate", () => {
   const now = new Date("2026-11-26T10:00:00Z"); // Thu 12:00 Cairo
-  it("says TONIGHT for today", () => {
-    expect(formatShowDateLine(new Date("2026-11-26T18:30:00Z"), now)).toBe("TONIGHT · 8:30 PM");
+  it("gives month, day and time, and TONIGHT for today", () => {
+    expect(showCardDate(new Date("2026-11-26T18:30:00Z"), now)).toEqual({
+      month: "NOV",
+      day: 26,
+      time: "8:30 PM",
+      tonight: true,
+    });
   });
-  it("says TOMORROW for tomorrow", () => {
-    expect(formatShowDateLine(new Date("2026-11-27T19:00:00Z"), now)).toBe("TOMORROW · 9:00 PM");
+  it("is not tonight on another day", () => {
+    expect(showCardDate(new Date("2026-12-05T18:30:00Z"), now)).toEqual({
+      month: "DEC",
+      day: 5,
+      time: "8:30 PM",
+      tonight: false,
+    });
   });
-  it("uses weekday and date later", () => {
-    expect(formatShowDateLine(new Date("2026-11-28T19:00:00Z"), now)).toBe("SAT 28 NOV · 9:00 PM");
+  it("uses the Cairo day, not the UTC day", () => {
+    // 23:30 UTC on 30 Nov is 1:30 AM on 1 Dec in Cairo
+    expect(showCardDate(new Date("2026-11-30T23:30:00Z"), now)).toMatchObject({
+      month: "DEC",
+      day: 1,
+      time: "1:30 AM",
+    });
   });
 });
 

@@ -98,24 +98,6 @@ export function formatTime(date: Date): string {
   return `${h12}:${String(p.minute).padStart(2, "0")} ${ampm}`;
 }
 
-/**
- * The yellow date line on show cards, e.g. "TONIGHT · 8:30 PM",
- * "TOMORROW · 9:00 PM" or "FRI 28 NOV · 9:00 PM".
- */
-export function formatShowDateLine(starts: Date, now: Date): string {
-  const s = cairoParts(starts);
-  const n = cairoParts(now);
-  const sameDay = s.year === n.year && s.month === n.month && s.day === n.day;
-  const tomorrow = cairoParts(addCairoDays(n, 1));
-  const isTomorrow = s.year === tomorrow.year && s.month === tomorrow.month && s.day === tomorrow.day;
-  const day = sameDay
-    ? "TONIGHT"
-    : isTomorrow
-      ? "TOMORROW"
-      : `${WEEKDAYS[s.weekday].toUpperCase()} ${s.day} ${MONTHS[s.month - 1].toUpperCase()}`;
-  return `${day} · ${formatTime(starts)}`;
-}
-
 /** "Sat 29 Nov · 9:30 PM" (Spotlight). */
 export function formatShowDate(starts: Date): string {
   const s = cairoParts(starts);
@@ -130,4 +112,20 @@ export function formatMonthRange(from: Date, to: Date): string {
   const last = MONTHS[b.month - 1];
   if (a.year === b.year && a.month === b.month) return first;
   return `${first} – ${last}`;
+}
+
+/**
+ * The parts of a show card's date (Dina, 2026-11-28): a yellow panel on the
+ * poster with the month and day number (no weekday), the time in its own
+ * panel, and a pink TONIGHT label when the show is today (Cairo).
+ */
+export function showCardDate(starts: Date, now: Date): { month: string; day: number; time: string; tonight: boolean } {
+  const s = cairoParts(starts);
+  const n = cairoParts(now);
+  return {
+    month: MONTHS[s.month - 1].toUpperCase(),
+    day: s.day,
+    time: formatTime(starts),
+    tonight: s.year === n.year && s.month === n.month && s.day === n.day,
+  };
 }
