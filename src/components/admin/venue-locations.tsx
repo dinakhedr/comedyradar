@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, useActionState, useState } from "react";
-import { addVenue, editVenue } from "@/app/actions/admin-settings";
+import { Fragment, useActionState, useState, useTransition } from "react";
+import { addVenue, editVenue, setVenueHomepage } from "@/app/actions/admin-settings";
 import { inputCls } from "@/components/auth/field-classes";
-import { EditIcon, SaveIcon } from "@/components/icons";
+import { EditIcon, HomeIcon, SaveIcon } from "@/components/icons";
 import { flagOf } from "@/lib/countries";
 import type { AdminSettings, AdminVenueRow } from "@/lib/data/admin";
 import {
@@ -244,6 +244,41 @@ function VenueForm({
   );
 }
 
+/** House icon: filled = the venue is in the homepage Venues section. Saves straight away; red ! if it fails. */
+function HomepageToggle({ v }: { v: AdminVenueRow }) {
+  const [on, setOn] = useState(v.on_homepage !== false);
+  const [failed, setFailed] = useState(false);
+  const [pending, start] = useTransition();
+  const flip = () => {
+    const next = !on;
+    setOn(next);
+    setFailed(false);
+    start(async () => {
+      const ok = await setVenueHomepage(v.id, next).catch(() => false);
+      if (!ok) {
+        setOn(!next);
+        setFailed(true);
+      }
+    });
+  };
+  return (
+    <>
+      {failed && <ErrorNote className="text-xs">Not saved. Try again.</ErrorNote>}
+      <button
+        type="button"
+        onClick={flip}
+        disabled={pending}
+        aria-pressed={on}
+        aria-label={on ? `Hide ${v.name} on the homepage` : `Show ${v.name} on the homepage`}
+        title={on ? "On the homepage (Venues). Click to hide it there" : "Not on the homepage. Click to show it in Venues"}
+        className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-button hover:bg-lavender disabled:opacity-60 ${on ? "" : "text-radar-purple/45"}`}
+      >
+        <HomeIcon filled={on} />
+      </button>
+    </>
+  );
+}
+
 function VenueRow({
   v,
   editing,
@@ -275,16 +310,19 @@ function VenueRow({
           </span>
         )}
       </span>
-      <button
-        type="button"
-        onClick={onEdit}
-        aria-expanded={editing}
-        aria-label={`Edit ${v.name}`}
-        title="Edit the venue"
-        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-button hover:bg-lavender"
-      >
-        <EditIcon />
-      </button>
+      <span className="flex shrink-0 items-center">
+        <HomepageToggle v={v} />
+        <button
+          type="button"
+          onClick={onEdit}
+          aria-expanded={editing}
+          aria-label={`Edit ${v.name}`}
+          title="Edit the venue"
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-button hover:bg-lavender"
+        >
+          <EditIcon />
+        </button>
+      </span>
     </li>
   );
 }
@@ -462,6 +500,10 @@ export function StatusLegend() {
           {STATUS[s].label}
         </span>
       ))}
+      <span className="inline-flex items-center gap-1.5">
+        <HomeIcon size={14} filled />
+        On the homepage
+      </span>
       <span>· hover an icon to see its name</span>
     </p>
   );

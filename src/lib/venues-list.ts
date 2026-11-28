@@ -10,6 +10,8 @@ export type VenueListItem = {
   country_name: string;
   country_code: string;
   upcoming: number;
+  /** False when the super admin took the venue off the homepage Venues section. */
+  on_homepage?: boolean;
 };
 
 export type CityChip = { slug: string; name: string; count: number };

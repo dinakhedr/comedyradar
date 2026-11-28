@@ -970,4 +970,21 @@ select pg_temp.check((select count(*) = 1 from jsonb_array_elements(public.admin
 set local request.jwt.claim.aal = '';
 reset role;
 
+-- ---------------------------------------------------------------- venue on homepage flag
+select pg_temp.check((select bool_and(on_homepage) from public.venues), 'every venue starts on the homepage');
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select pg_temp.check(public.admin_set_venue_homepage((select id from public.venues limit 1), false) = 0,
+  'only the super admin can use the venue homepage switch');
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
+set local request.jwt.claim.aal = 'aal2';
+select pg_temp.check(public.admin_set_venue_homepage((select id from public.venues order by id limit 1), false) = 1,
+  'the super admin takes a venue off the homepage');
+select pg_temp.check((select not on_homepage from public.venues order by id limit 1),
+  'the venue is off the homepage');
+select pg_temp.check((select bool_or((e ->> 'on_homepage')::boolean = false) from jsonb_array_elements(public.admin_venues('', '')) e),
+  'the admin Venues list shows the homepage flag');
+set local request.jwt.claim.aal = '';
+reset role;
+
 rollback;
