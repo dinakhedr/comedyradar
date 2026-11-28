@@ -1,16 +1,20 @@
 import Link from "next/link";
 import type { ShowRow } from "@/lib/data/types";
-import { formatShowDateLine } from "@/lib/dates";
+import { showCardDate } from "@/lib/dates";
 import { cardBadge, performerHref, showHref, type BadgeInfo } from "@/lib/show-display";
 import { CardPill } from "./badge";
 import { InfoIcon } from "./icons";
 import { PosterImage } from "./placeholder-image";
 import { TicketButton } from "./ticket-button";
 
-/** Coming up card: a grid card on desktop, a compact row on mobile. No prices. */
+/**
+ * Coming up card: a grid card on desktop, a compact row on mobile. No prices.
+ * Date (Dina, 2026-11-28): a yellow panel on the poster with month and day number,
+ * the time in its own panel, and a pink TONIGHT label for today's shows.
+ */
 export function ShowCard({ show, now, badge: override }: { show: ShowRow; now: Date; badge?: BadgeInfo | null }) {
   const badge = override !== undefined ? override : cardBadge(show);
-  const dateLine = formatShowDateLine(new Date(show.starts_at), now);
+  const date = showCardDate(new Date(show.starts_at), now);
   const performer = performerHref(show);
   const place = [show.venue_name, show.city_name].filter(Boolean).join(", ");
 
@@ -31,43 +35,51 @@ export function ShowCard({ show, now, badge: override }: { show: ShowRow; now: D
                 {badge.label}
               </CardPill>
             </span>
-            <span className="absolute top-2.5 left-2.5 hidden max-w-[calc(100%-20px)] md:block">
+            <span className="absolute top-2.5 left-2.5 hidden max-w-[calc(100%-100px)] md:block">
               <CardPill tone={badge.tone} icon={badge.icon}>
                 {badge.label}
               </CardPill>
             </span>
           </>
         )}
+        <DatePanel month={date.month} day={date.day} />
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 md:gap-1.5 md:px-[18px] md:pt-4 md:pb-[18px]">
-        <p
-          className={`text-xs font-extrabold tracking-wide md:text-label ${
-            show.status === "sold_out" ? "text-lavender-text md:text-spotlight-yellow" : "text-spotlight-yellow"
-          }`}
-        >
-          {dateLine}
-          <span className="md:hidden">{show.status === "sold_out" ? " · SOLD OUT" : ""}</span>
-        </p>
-        <h3 className="truncate text-base font-extrabold md:whitespace-normal md:text-[19px] md:leading-snug">
-          <Link href={showHref(show)} className="hover:underline">
-            {show.title}
-          </Link>
-        </h3>
-        <p className="truncate text-[13px] text-lavender-text md:text-[15px] md:font-bold md:text-white">
-          {show.headliner_name &&
-            (performer ? (
-              <Link href={performer} className="hover:underline">
-                {show.headliner_name}
+        <div className="md:flex md:items-start md:gap-3">
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5 md:gap-1.5">
+            <h3 className="truncate text-base font-extrabold md:whitespace-normal md:text-[19px] md:leading-snug">
+              <Link href={showHref(show)} className="hover:underline">
+                {show.title}
               </Link>
-            ) : (
-              show.headliner_name
-            ))}
-          <span className="md:hidden">
-            {show.headliner_name ? " · " : ""}
-            {show.city_name}
-          </span>
-        </p>
-        <p className="hidden text-small text-lavender-text md:block">{place}</p>
+            </h3>
+            <p className="truncate text-[13px] text-lavender-text md:text-[15px] md:font-bold md:text-white">
+              {show.headliner_name &&
+                (performer ? (
+                  <Link href={performer} className="hover:underline">
+                    {show.headliner_name}
+                  </Link>
+                ) : (
+                  show.headliner_name
+                ))}
+              <span className="md:hidden">
+                {show.headliner_name ? " · " : ""}
+                {show.city_name}
+              </span>
+            </p>
+            <p className="hidden text-small text-lavender-text md:block">{place}</p>
+          </div>
+          {/* Time: a panel beside the title on desktop, a small chip under the name on phones. */}
+          <div className="mt-1 flex items-center gap-1.5 md:mt-0 md:shrink-0 md:flex-col md:justify-center md:gap-0.5 md:rounded-[10px] md:border-[1.5px] md:border-spotlight-yellow/55 md:bg-radar-purple md:px-3 md:py-2">
+            {date.tonight && (
+              <span className="text-[13px] font-extrabold tracking-wide text-laugh-pink md:text-[11px] md:leading-none md:tracking-[0.1em]">
+                TONIGHT
+              </span>
+            )}
+            <span className="rounded-lg border-[1.5px] border-spotlight-yellow/55 bg-radar-purple px-2 py-0.5 text-[13px] font-extrabold whitespace-nowrap text-spotlight-yellow md:rounded-none md:border-0 md:bg-transparent md:p-0 md:text-lg md:leading-none">
+              {date.time}
+            </span>
+          </div>
+        </div>
         <Link
           href={showHref(show)}
           aria-label={`More details about ${show.title}`}
@@ -92,5 +104,15 @@ export function ShowCard({ show, now, badge: override }: { show: ShowRow; now: D
         <TicketButton show={show} shortLabels />
       </div>
     </article>
+  );
+}
+
+/** Yellow month + day panel on the poster corner (small and overlapping the corner on phones). */
+function DatePanel({ month, day }: { month: string; day: number }) {
+  return (
+    <span className="absolute -top-1.5 -right-2 flex w-10 flex-col items-center rounded-[10px] bg-spotlight-yellow pt-1 pb-0.5 text-radar-purple shadow-[0_4px_12px_rgba(0,0,0,0.35)] md:top-2.5 md:right-2.5 md:w-16 md:rounded-[14px] md:pt-2 md:pb-1.5">
+      <span className="text-[9px] leading-none font-extrabold tracking-[0.12em] md:text-[13px]">{month}</span>
+      <span className="font-display text-xl leading-none md:pt-1 md:text-[34px]">{day}</span>
+    </span>
   );
 }
