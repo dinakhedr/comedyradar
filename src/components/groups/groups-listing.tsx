@@ -214,7 +214,7 @@ export async function GroupsListing({ searchParams }: { searchParams: SP }) {
             )}
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-3.5 md:grid-cols-3 md:gap-5">
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 md:grid-cols-3 md:gap-5 lg:grid-cols-4">
             {visible.map((g) => (
               <GroupCard key={g.id} g={g} />
             ))}
@@ -256,8 +256,8 @@ export function GroupsListingSkeleton() {
     <div className={`${container} flex flex-col gap-4 pb-10`} aria-busy="true" aria-label="Loading groups">
       <div className="h-12 w-72 rounded-lg bg-radar-plum md:h-14" />
       <div className="h-14 rounded-2xl bg-white/90" />
-      <div className="grid grid-cols-1 gap-3.5 md:grid-cols-3 md:gap-5">
-        {Array.from({ length: 3 }).map((_, i) => (
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 md:grid-cols-3 md:gap-5 lg:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, i) => (
           <div key={i} className="h-[400px] animate-pulse rounded-[18px] bg-radar-plum md:rounded-card" />
         ))}
       </div>
