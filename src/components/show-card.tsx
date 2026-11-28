@@ -70,7 +70,7 @@ export function ShowCard({ show, now, badge: override }: { show: ShowRow; now: D
           {place}
         </p>
         <div className="hidden items-center gap-4 pt-3 md:mt-auto md:flex md:flex-wrap">
-          <TicketButton show={show} />
+          <TicketButton show={show} outline />
           <Link
             href={showHref(show)}
             aria-label={`More details about ${show.title}`}
@@ -82,7 +82,7 @@ export function ShowCard({ show, now, badge: override }: { show: ShowRow; now: D
         </div>
       </div>
       <div className="shrink-0 md:hidden">
-        <TicketButton show={show} shortLabels />
+        <TicketButton show={show} shortLabels outline />
       </div>
     </article>
   );

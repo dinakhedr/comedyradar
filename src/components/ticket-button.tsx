@@ -12,6 +12,7 @@ const sizes = {
 
 /**
  * Yellow "Get tickets" (or outline "Join waitlist" when sold out); `shortLabels` gives "Tickets" / "Waitlist" (phone cards).
+ * `outline` (show cards, Dina 2026-11-28): Get tickets uses the same yellow outline as Join waitlist, so cards have less yellow.
  * Ticket links open the official seller in a new tab and send `get_tickets_click`.
  */
 export function TicketButton({
@@ -20,12 +21,14 @@ export function TicketButton({
   sponsored = false,
   full = false,
   shortLabels = false,
+  outline = false,
 }: {
   show: ShowRow;
   size?: keyof typeof sizes;
   sponsored?: boolean;
   full?: boolean;
   shortLabels?: boolean;
+  outline?: boolean;
 }) {
   const width = full ? "w-full justify-center" : "";
   if (show.status === "sold_out") {
@@ -39,7 +42,10 @@ export function TicketButton({
     );
   }
   const link = ticketLink(show);
-  const cls = `inline-flex min-h-11 items-center rounded-button bg-spotlight-yellow font-extrabold text-radar-purple hover:bg-white ${sizes[size]} ${width}`;
+  const look = outline
+    ? "border-2 border-spotlight-yellow text-spotlight-yellow hover:bg-spotlight-yellow hover:text-radar-purple"
+    : "bg-spotlight-yellow text-radar-purple hover:bg-white";
+  const cls = `inline-flex min-h-11 items-center rounded-button font-extrabold ${look} ${sizes[size]} ${width}`;
   if (link.external) {
     return (
       <TrackedLink
