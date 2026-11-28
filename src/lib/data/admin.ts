@@ -57,6 +57,8 @@ export type AdminOverview = {
   no_ticket_soon: { title: string; slug: string; starts_at: string }[];
   no_ticket_soon_count: number;
   seeded_no_admin: { name: string; slug: string }[];
+  /** How many slides the homepage Spotlight shows (Settings > Homepage). */
+  spotlight_slides?: number;
   spotlight_now: {
     title: string;
     slug: string;
@@ -456,6 +458,7 @@ export type AdminPlacement = {
   notes: string | null;
   impressions: number;
   clicks: number;
+  is_hidden: boolean;
   state: "live" | "scheduled" | "ended";
 };
 export type AdminSpotlight = {

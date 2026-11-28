@@ -2,7 +2,7 @@
 
 import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
-import { cairoInputToIso, intIn, isCurrency } from "@/lib/admin-spotlight";
+import { cairoInputToIso, intIn, isCurrency, MAX_SPOTLIGHT_SLIDES } from "@/lib/admin-spotlight";
 import { requireSuperAdmin } from "@/lib/data/admin";
 import { text, UUID } from "@/lib/profile-server";
 import { createClient } from "@/lib/supabase/server";
@@ -41,7 +41,7 @@ export async function savePlacement(form: FormData): Promise<void> {
     p_starts_at: cairoInputToIso(text(form.get("starts_at"))),
     p_ends_at: cairoInputToIso(text(form.get("ends_at"))),
     p_priority: intIn(text(form.get("priority")), 0, 1000, 0),
-    p_preferred_slide: intIn(text(form.get("preferred_slide")), 1, 5, null),
+    p_preferred_slide: intIn(text(form.get("preferred_slide")), 1, MAX_SPOTLIGHT_SLIDES, null),
     p_is_paid: paid,
     p_amount: paid && Number.isFinite(amount) && amount >= 0 ? amount : null,
     p_currency: isCurrency(currency) ? currency : "EGP",
@@ -67,6 +67,16 @@ export async function endPlacement(form: FormData): Promise<void> {
   back(r === "ended" || r === "removed" ? r : "error");
 }
 
+/** Hides a placement from the homepage (it stays in the list), or shows it again. */
+export async function setPlacementHidden(form: FormData): Promise<void> {
+  await requireSuperAdmin();
+  const id = text(form.get("id"));
+  if (!UUID.test(id)) return;
+  const hide = form.get("hidden") === "yes";
+  const r = await run("admin_set_placement_hidden", { p_id: id, p_hidden: hide });
+  back(r === "ok" ? (hide ? "hidden" : "shown") : "error");
+}
+
 export async function movePlacement(form: FormData): Promise<void> {
   await requireSuperAdmin();
   const id = text(form.get("id"));
@@ -79,7 +89,7 @@ export async function movePlacement(form: FormData): Promise<void> {
 export async function saveCarouselSettings(form: FormData): Promise<void> {
   await requireSuperAdmin();
   const r = await run("admin_spotlight_settings", {
-    p_slides: intIn(text(form.get("slides")), 1, 5, 5),
+    p_slides: intIn(text(form.get("slides")), 1, MAX_SPOTLIGHT_SLIDES, 5),
     p_seconds: intIn(text(form.get("seconds")), 3, 20, 6),
   });
   back(r === "ok" ? "settings" : "error");

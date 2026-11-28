@@ -27,7 +27,8 @@ async function Content() {
   const [o, sites] = await Promise.all([getAdminOverview(), getAdminTicketSites()]);
   if (!o) return <p className={card}>The overview could not be loaded. Please reload the page.</p>;
   const waiting = o.queue.reduce((n, q) => n + q.count, 0);
-  const emptySlides = Math.max(0, 5 - o.spotlight_now.length);
+  const slides = o.spotlight_slides ?? 5;
+  const emptySlides = Math.max(0, slides - o.spotlight_now.length);
 
   return (
     <>
@@ -115,8 +116,8 @@ async function Content() {
               {o.spotlight_now.length === 0
                 ? "Nothing picked, so the homepage has no Spotlight. Add shows in Spotlight."
                 : emptySlides
-                  ? `${emptySlides} of the 5 slides are empty. Only shows you pick appear.`
-                  : "All 5 slides have a placement."}
+                  ? `${emptySlides} of the ${slides} slides are empty. Only shows you pick appear.`
+                  : `All ${slides} slides have a placement.`}
             </p>
           </div>
           <div className="flex flex-col gap-1">

@@ -2,6 +2,9 @@
 
 const TZ = "Africa/Cairo";
 
+/** Most slides the homepage Spotlight can show (Settings > Homepage). Placements themselves are unlimited. */
+export const MAX_SPOTLIGHT_SLIDES = 10;
+
 /** Minutes Cairo is ahead of UTC at one instant (2 or 3 hours, with summer time). */
 function cairoOffsetMinutes(at: number): number {
   const parts = new Intl.DateTimeFormat("en-US", {

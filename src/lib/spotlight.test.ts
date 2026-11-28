@@ -36,4 +36,11 @@ describe("buildSpotlight", () => {
     });
     expect(slides.map((s) => s.show.id)).toEqual(["a", "b"]);
   });
+
+  it("shows up to 10 slides when the Spotlight count is 10", () => {
+    const placements = Array.from({ length: 12 }, (_, i) => ({ ...show(`s${i}`, i + 1), priority: 10 }));
+    const slides = buildSpotlight({ placements, slots: 10 });
+    expect(slides).toHaveLength(10);
+    expect(slides[0].show.id).toBe("s0");
+  });
 });

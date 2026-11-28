@@ -1,6 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { createPublicClient } from "@/lib/supabase/public";
+import { MAX_SPOTLIGHT_SLIDES } from "@/lib/admin-spotlight";
 import { homeWindow, type HomeWhen } from "@/lib/home-filters";
 import { buildSpotlight, type SpotlightSlide } from "@/lib/spotlight";
 import type { City, ShowRow, TourRow, TrackItem } from "./types";
@@ -46,7 +47,7 @@ export async function getHomeSettings(): Promise<HomeSettings> {
     return Number.isFinite(v) && v > 0 ? v : d;
   };
   return {
-    spotlightSlides: Math.min(num("spotlight_slides", 5), 5),
+    spotlightSlides: Math.min(num("spotlight_slides", 5), MAX_SPOTLIGHT_SLIDES),
     spotlightAutoadvanceSeconds: num("spotlight_autoadvance_s", 6),
     comingUpCount: num("coming_up_count", 8),
     trackCount: num("track_count", 6),

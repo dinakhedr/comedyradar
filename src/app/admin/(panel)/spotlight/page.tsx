@@ -7,6 +7,7 @@ import {
   movePlacement,
   saveCarouselSettings,
   savePlacement,
+  setPlacementHidden,
 } from "@/app/actions/admin-spotlight";
 import { inputCls, labelCls } from "@/components/auth/field-classes";
 import {
@@ -22,14 +23,19 @@ import {
   CloseIcon,
   EditIcon,
   ExternalIcon,
+  EyeIcon,
+  EyeOffIcon,
 } from "@/components/icons";
-import { CURRENCIES, isoToCairoInput } from "@/lib/admin-spotlight";
+import {
+  CURRENCIES,
+  isoToCairoInput,
+  MAX_SPOTLIGHT_SLIDES,
+} from "@/lib/admin-spotlight";
 import {
   getAdminSpotlight,
   getSpotlightShowOptions,
   type AdminPlacement,
 } from "@/lib/data/admin";
-import { getSpotlight } from "@/lib/data/home";
 import { formatShowDate } from "@/lib/dates";
 import { UUID } from "@/lib/profile-server";
 import { ErrorNote, SuccessNote } from "@/components/status-note";
@@ -45,6 +51,11 @@ const MSG: Record<string, [string, boolean]> = {
   ended: ["Placement ended.", true],
   removed: ["Scheduled placement removed.", true],
   moved: ["Order changed.", true],
+  hidden: [
+    "Placement hidden. It stays in the list but is off the homepage.",
+    true,
+  ],
+  shown: ["Placement shown on the homepage again.", true],
   settings: ["Carousel settings saved.", true],
   bad_dates: [
     "Check the dates: the placement must end after it starts, and before the show starts.",
@@ -70,22 +81,42 @@ const money = (n: number | null, c: string) =>
 function TypeTag({ paid }: { paid: boolean }) {
   return paid ? <Tag tone="pink">Paid</Tag> : <Tag tone="yellow">Free</Tag>;
 }
-function StateTag({ s }: { s: AdminPlacement["state"] }) {
+function StateTag({
+  s,
+  hidden,
+}: {
+  s: AdminPlacement["state"];
+  hidden: boolean;
+}) {
+  if (hidden && s !== "ended") return <Tag tone="outline">Hidden</Tag>;
   if (s === "live") return <Tag tone="purple">Live</Tag>;
   if (s === "scheduled") return <Tag tone="outline">Scheduled</Tag>;
   return <span className="text-xs text-radar-purple/60">Ended</span>;
 }
 
-async function LiveNow({
-  live,
-  slides,
-}: {
-  live: AdminPlacement[];
-  slides: number;
-}) {
-  const carousel = await getSpotlight(slides);
-  const byShow = new Map(live.map((p) => [p.show_id, p]));
-  const order = live.map((p) => p.id);
+/** Eye icon: hide a placement from the homepage (it stays listed), or show it again. */
+function HideButton({ p }: { p: AdminPlacement }) {
+  return (
+    <form action={setPlacementHidden}>
+      <input type="hidden" name="id" value={p.id} />
+      <input type="hidden" name="hidden" value={p.is_hidden ? "no" : "yes"} />
+      <SubmitButton
+        className={iconBtn}
+        aria-label={`${p.is_hidden ? "Show" : "Hide"} ${p.title} ${p.is_hidden ? "on" : "from"} the homepage`}
+        title={
+          p.is_hidden
+            ? "Hidden. Show on the homepage"
+            : "Hide from the homepage"
+        }
+      >
+        {p.is_hidden ? <EyeOffIcon /> : <EyeIcon />}
+      </SubmitButton>
+    </form>
+  );
+}
+
+function LiveNow({ live, slides }: { live: AdminPlacement[]; slides: number }) {
+  const waiting = Math.max(0, live.length - slides);
   return (
     <section aria-labelledby="live" className={`${card} flex flex-col gap-4`}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -93,87 +124,91 @@ async function LiveNow({
           Live now
         </h2>
         <p className="text-sm text-radar-purple/75">
-          The homepage carousel, in order. Move placements up or down to change
-          their priority.
+          The homepage carousel, in order. It shows the first {slides} (change
+          this in{" "}
+          <Link href="/admin/settings#homepage" className="font-bold underline">
+            Settings &gt; Homepage
+          </Link>
+          ). Move placements up or down to change their order.
         </p>
       </div>
-      {carousel.length === 0 ? (
+      {waiting > 0 && (
+        <p className="text-sm font-bold text-radar-purple/80">
+          {waiting === 1
+            ? "1 live placement is waiting"
+            : `${waiting} live placements are waiting`}{" "}
+          because the Spotlight shows {slides}. Hide one, move it up, or raise
+          the number.
+        </p>
+      )}
+      {live.length === 0 ? (
         <p className="text-radar-purple/80">
-          Nothing picked yet, so the homepage has no Spotlight section. Add
-          a placement below to show it.
+          Nothing picked yet, so the homepage has no Spotlight section. Add a
+          placement below to show it.
         </p>
       ) : (
         <ol className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0 xl:grid-cols-5">
-          {carousel.map((s, i) => {
-            const p =
-              s.source === "placement" ? byShow.get(s.show.id) : undefined;
-            const at = p ? order.indexOf(p.id) : -1;
+          {live.map((p, i) => {
+            const over = i >= slides;
             return (
               <li
-                key={s.show.id}
-                className="flex w-64 shrink-0 snap-start flex-col gap-2 rounded-button border-2 border-radar-purple/15 p-3 md:w-auto"
+                key={p.id}
+                className={`flex w-64 shrink-0 snap-start flex-col gap-2 rounded-button border-2 p-3 md:w-auto ${over ? "border-dashed border-radar-purple/25 bg-lavender/50" : "border-radar-purple/15"}`}
               >
                 <p className="flex items-center gap-2">
-                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-stage-black text-xs font-extrabold text-white">
+                  <span
+                    className={`inline-flex h-7 w-7 items-center justify-center rounded-full text-xs font-extrabold ${over ? "bg-radar-purple/20 text-radar-purple" : "bg-stage-black text-white"}`}
+                  >
                     {i + 1}
                   </span>
-                  {p ? (
-                    <TypeTag paid={p.is_paid} />
-                  ) : (
-                    <Tag tone="outline">Picked</Tag>
-                  )}
+                  <TypeTag paid={p.is_paid} />
+                  {over && <Tag tone="outline">Waiting</Tag>}
                 </p>
-                <p className="font-extrabold break-words">{s.show.title}</p>
+                <p className="font-extrabold break-words">{p.title}</p>
                 <p className="text-xs text-radar-purple/75">
-                  {formatShowDate(new Date(s.show.starts_at))} ·{" "}
-                  {s.show.city_name}
+                  {formatShowDate(new Date(p.show_at))} · {p.city}
                 </p>
-                {p ? (
-                  <>
-                    <p className="text-xs text-radar-purple/75">
-                      Ends {short(p.ends_at)} · {p.impressions} views ·{" "}
-                      {p.clicks} clicks
-                    </p>
-                    <div className="mt-auto flex items-center gap-1">
-                      <form action={movePlacement}>
-                        <input type="hidden" name="id" value={p.id} />
-                        <input type="hidden" name="dir" value="up" />
-                        <SubmitButton
-                          className={iconBtn}
-                          disabled={at <= 0}
-                          aria-label={`Move ${s.show.title} earlier`}
-                          title="Move earlier"
-                        >
-                          <ArrowUpIcon />
-                        </SubmitButton>
-                      </form>
-                      <form action={movePlacement}>
-                        <input type="hidden" name="id" value={p.id} />
-                        <input type="hidden" name="dir" value="down" />
-                        <SubmitButton
-                          className={iconBtn}
-                          disabled={at < 0 || at >= order.length - 1}
-                          aria-label={`Move ${s.show.title} later`}
-                          title="Move later"
-                        >
-                          <ArrowDownIcon />
-                        </SubmitButton>
-                      </form>
-                      <Link
-                        href={`/admin/spotlight?edit=${p.id}#new`}
-                        className={iconBtn}
-                        aria-label={`Edit the placement of ${s.show.title}`}
-                        title="Edit"
-                      >
-                        <LinkPending><EditIcon /></LinkPending>
-                      </Link>
-                    </div>
-                  </>
-                ) : (
-                  <p className="mt-auto text-xs text-radar-purple/75">
-                    Placement details not found
-                  </p>
-                )}
+                <p className="text-xs text-radar-purple/75">
+                  Ends {short(p.ends_at)} · {p.impressions} views · {p.clicks}{" "}
+                  clicks
+                </p>
+                <div className="mt-auto flex items-center gap-1">
+                  <form action={movePlacement}>
+                    <input type="hidden" name="id" value={p.id} />
+                    <input type="hidden" name="dir" value="up" />
+                    <SubmitButton
+                      className={iconBtn}
+                      disabled={i === 0}
+                      aria-label={`Move ${p.title} earlier`}
+                      title="Move earlier"
+                    >
+                      <ArrowUpIcon />
+                    </SubmitButton>
+                  </form>
+                  <form action={movePlacement}>
+                    <input type="hidden" name="id" value={p.id} />
+                    <input type="hidden" name="dir" value="down" />
+                    <SubmitButton
+                      className={iconBtn}
+                      disabled={i >= live.length - 1}
+                      aria-label={`Move ${p.title} later`}
+                      title="Move later"
+                    >
+                      <ArrowDownIcon />
+                    </SubmitButton>
+                  </form>
+                  <Link
+                    href={`/admin/spotlight?edit=${p.id}#new`}
+                    className={iconBtn}
+                    aria-label={`Edit the placement of ${p.title}`}
+                    title="Edit"
+                  >
+                    <LinkPending>
+                      <EditIcon />
+                    </LinkPending>
+                  </Link>
+                  <HideButton p={p} />
+                </div>
               </li>
             );
           })}
@@ -357,7 +392,10 @@ async function PlacementForm({
                 className={`${inputCls} min-h-11`}
               >
                 <option value="">Any free slide</option>
-                {[1, 2, 3, 4, 5].map((n) => (
+                {Array.from(
+                  { length: MAX_SPOTLIGHT_SLIDES },
+                  (_, i) => i + 1,
+                ).map((n) => (
                   <option key={n} value={n}>
                     Slide {n}
                   </option>
@@ -462,13 +500,12 @@ async function Content({
 
   return (
     <>
-      {msg && (
-        msg[1] ? (
+      {msg &&
+        (msg[1] ? (
           <SuccessNote>{msg[0]}</SuccessNote>
         ) : (
           <ErrorNote>{msg[0]}</ErrorNote>
-        )
-      )}
+        ))}
       <section
         aria-label="Numbers"
         className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 xl:grid-cols-5"
@@ -524,7 +561,7 @@ async function Content({
                   {data.placements.map((p) => (
                     <tr
                       key={p.id}
-                      className={`border-b border-radar-purple/10 align-top ${edit?.id === p.id ? "bg-lavender" : ""}`}
+                      className={`border-b border-radar-purple/10 align-top ${edit?.id === p.id ? "bg-lavender" : ""} ${p.is_hidden && p.state !== "ended" ? "text-radar-purple/60" : ""}`}
                     >
                       <td className="max-w-64 px-4 py-2 md:px-2">
                         <span className="block font-extrabold break-words">
@@ -554,7 +591,7 @@ async function Content({
                         {p.impressions} / {p.clicks}
                       </td>
                       <td className="px-2 py-2">
-                        <StateTag s={p.state} />
+                        <StateTag s={p.state} hidden={p.is_hidden} />
                       </td>
                       <td className="px-2 py-1">
                         <span className="flex justify-end">
@@ -570,13 +607,16 @@ async function Content({
                           </a>
                           {p.state !== "ended" && (
                             <>
+                              <HideButton p={p} />
                               <Link
                                 href={`/admin/spotlight?edit=${p.id}#new`}
                                 className={iconBtn}
                                 aria-label={`Edit the placement of ${p.title}`}
                                 title="Edit"
                               >
-                                <LinkPending><EditIcon /></LinkPending>
+                                <LinkPending>
+                                  <EditIcon />
+                                </LinkPending>
                               </Link>
                               <form action={endPlacement}>
                                 <input type="hidden" name="id" value={p.id} />
@@ -619,22 +659,8 @@ async function Content({
               Carousel settings
             </h2>
             <form action={saveCarouselSettings} className="flex flex-col gap-3">
+              <input type="hidden" name="slides" value={data.settings.slides} />
               <div className="grid gap-3 sm:grid-cols-2">
-                <div className="flex flex-col gap-1">
-                  <label htmlFor="cs-slides" className={labelCls}>
-                    Slides
-                  </label>
-                  <select
-                    id="cs-slides"
-                    name="slides"
-                    defaultValue={String(data.settings.slides)}
-                    className={`${inputCls} min-h-11`}
-                  >
-                    {[1, 2, 3, 4, 5].map((n) => (
-                      <option key={n}>{n}</option>
-                    ))}
-                  </select>
-                </div>
                 <div className="flex flex-col gap-1">
                   <label htmlFor="cs-seconds" className={labelCls}>
                     Auto-advance (seconds)
@@ -651,9 +677,16 @@ async function Content({
                 </div>
               </div>
               <p className="text-sm text-radar-purple/80">
-                Only the shows you add here appear in the Spotlight. Empty
-                slides stay empty, and with no placements the homepage hides
-                the Spotlight.
+                Only the shows you add here appear in the Spotlight, and hidden
+                ones never do. The homepage shows {data.settings.slides} at a
+                time: change the number in{" "}
+                <Link
+                  href="/admin/settings#homepage"
+                  className="font-bold underline"
+                >
+                  Settings &gt; Homepage
+                </Link>
+                . With no placements the homepage hides the Spotlight.
               </p>
               <SubmitButton className={`${outlineBtn} self-start`}>
                 Save settings

@@ -166,7 +166,7 @@ Section order, top to bottom. Header, hero and the Spotlight must fit on the fir
 - Slide content: signal badge + type badge (e.g. GROUP SHOW), show title, comedian or group name, date · time, venue and city, yellow **"Get tickets"** + outline "Show details". No price.
 - **Pagination:** counter "1 / 5", previous / next arrow buttons, dot indicators; swipe on mobile.
 - **Auto-advance enabled:** next slide every 6 seconds; pauses on hover, on keyboard focus and when the tab is hidden; stops when the visitor uses the arrows/dots; no auto-advance when the visitor has "reduced motion" turned on.
-- Up to 5 slides (setting in admin). Data rules: section 9.
+- Up to 10 slides (Spotlight count in Admin > Settings > Homepage, changed 2026-11-28). Data rules: section 9.
 
 ### 5.4 Coming up
 - Title **COMING UP** + link "See all shows".
@@ -346,7 +346,7 @@ Desktop: two columns (poster left ~55%, details right). Mobile: poster on top, t
 Build the full system now, even though placements are free at launch.
 
 **Rules**
-1. One slot type: `spotlight` (the homepage carousel). Up to 5 active slides.
+1. One slot type: `spotlight` (the homepage carousel). Placements are unlimited; the homepage shows the first N (Spotlight count, 1 to 10, default 5). A placement can be **hidden** (eye icon in Admin > Spotlight): it stays listed but never shows on the homepage (2026-11-28).
 2. A placement is active when `now()` is between `starts_at` and `ends_at`, the show is `published`, and the show has not started yet.
 3. Order slides by `priority` (high first), then show date (soonest first).
 4. **No automatic fill** (changed 2026-11-27): only shows Dina picks in Admin > Spotlight appear. Empty slides stay empty; with no placements the homepage hides the Spotlight section.
@@ -557,7 +557,8 @@ create table spotlight_placements (
   currency text default 'EGP',
   client_name text,
   notes text,
-  preferred_slide int,                -- 1–5, null = any free slide
+  preferred_slide int,                -- 1–10, null = any free slide
+  is_hidden boolean default false,    -- hidden = listed in admin, not on the homepage
   impressions int default 0,
   clicks int default 0,
   created_at timestamptz default now()
