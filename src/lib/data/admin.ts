@@ -249,6 +249,8 @@ export type AdminShowComedian = {
   id: string;
   name: string;
   photo_url: string | null;
+  /** Missing until the groups migration is applied (then comedians only). */
+  kind?: "comedian" | "group";
   upcoming: number;
 };
 export type AdminTourRow = {

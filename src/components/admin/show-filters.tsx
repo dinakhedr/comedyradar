@@ -42,7 +42,7 @@ function Highlight({ text, q }: { text: string; q: string }) {
   );
 }
 
-/** Comedian filter: a searchable menu. Sends `comedian` = id or "". */
+/** Comedian filter: a searchable menu of comedians and groups. Sends `comedian` = id or "". */
 export function ComedianFilter({
   id,
   comedians,
@@ -84,7 +84,7 @@ export function ComedianFilter({
         aria-controls={listId}
         aria-autocomplete="list"
         aria-activedescendant={open ? `${listId}-${active}` : undefined}
-        placeholder={open ? "Type a name" : "All comedians"}
+        placeholder={open ? "Type a name" : "All comedians and groups"}
         value={open ? q : (selected?.name ?? "")}
         onFocus={() => {
           setOpen(true);
@@ -119,7 +119,7 @@ export function ComedianFilter({
         <ChevronDown size={18} />
       </span>
       {open && (
-        <ul id={listId} role="listbox" aria-label="Comedians" className={`${menuCls} max-h-80 overflow-y-auto`}>
+        <ul id={listId} role="listbox" aria-label="Comedians and groups" className={`${menuCls} max-h-80 overflow-y-auto`}>
           {options.map((c, i) => (
             <li
               key={c?.id ?? "all"}
@@ -148,16 +148,17 @@ export function ComedianFilter({
                     <Highlight text={c.name} q={q.trim()} />
                   </span>
                   <span className="shrink-0 text-xs font-bold text-radar-purple/70">
+                    {c.kind === "group" ? "Group · " : ""}
                     {c.upcoming} upcoming
                   </span>
                 </>
               ) : (
-                <span className="flex-1">All comedians</span>
+                <span className="flex-1">All comedians and groups</span>
               )}
             </li>
           ))}
           {options.length === 1 && (
-            <li className="px-2 py-2 text-sm font-bold">No comedian found with this name.</li>
+            <li className="px-2 py-2 text-sm font-bold">No comedian or group found with this name.</li>
           )}
         </ul>
       )}

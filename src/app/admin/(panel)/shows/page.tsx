@@ -726,7 +726,7 @@ async function ShowsTab({ sp, link }: Ctx) {
             </div>
             <div className="flex flex-col gap-1">
               <label htmlFor="as-comedian" className={labelCls}>
-                Comedian
+                Comedian or group
               </label>
               <ComedianFilter
                 // Remount when the URL changes, so Clear filters resets it.
