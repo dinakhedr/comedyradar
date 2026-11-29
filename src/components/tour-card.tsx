@@ -3,6 +3,7 @@ import type { TourRow } from "@/lib/data/types";
 import { formatMonthRange } from "@/lib/dates";
 import { Badge } from "./badge";
 import { PosterImage } from "./placeholder-image";
+import { langOf } from "@/lib/seo";
 
 /** One card per tour (not per show), with "View tour". No prices. */
 export function TourCard({ tour }: { tour: TourRow }) {
@@ -35,7 +36,7 @@ export function TourCard({ tour }: { tour: TourRow }) {
             {tour.owner_name}
           </Link>
         </h3>
-        <p className="text-small font-bold text-spotlight-yellow md:text-[15px]"><bdi>{tour.name}</bdi></p>
+        <p className="text-small font-bold text-spotlight-yellow md:text-[15px]"><bdi lang={langOf(tour.name)}>{tour.name}</bdi></p>
         <p className="text-[13px] text-lavender-text md:text-small">
           {tour.show_count} {tour.show_count === 1 ? "show" : "shows"} · {range}
         </p>

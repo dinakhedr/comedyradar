@@ -6,6 +6,7 @@ import { CardPill } from "./badge";
 import { InfoIcon } from "./icons";
 import { PosterImage } from "./placeholder-image";
 import { TicketButton } from "./ticket-button";
+import { langOf } from "@/lib/seo";
 
 /**
  * Coming up card: a grid card on desktop, a compact row on mobile. No prices.
@@ -49,7 +50,7 @@ export function ShowCard({ show, now, badge: override }: { show: ShowRow; now: D
         <DateStrip day={date.day} month={date.month} time={date.time} tonight={date.tonight} small />
         <h3 className="truncate text-base font-extrabold md:text-[19px] md:leading-snug" title={show.title}>
           <Link href={showHref(show)} className="hover:underline">
-            <bdi>{show.title}</bdi>
+            <bdi lang={langOf(show.title)}>{show.title}</bdi>
           </Link>
         </h3>
         <p className="truncate text-[13px] text-lavender-text md:text-[15px] md:font-bold md:text-white">

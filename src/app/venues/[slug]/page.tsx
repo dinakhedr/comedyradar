@@ -14,6 +14,7 @@ import { VenueLogo, venuePlace } from "@/components/venue-logo";
 import { getVenue, type VenueDetail } from "@/lib/data/venue";
 import { formatShowDate } from "@/lib/dates";
 import { SITE_URL } from "@/lib/site";
+import { backupImage, detailOpenGraph } from "@/lib/seo";
 
 const container = "mx-auto max-w-[1280px] px-[18px] md:px-8";
 const h2 = "font-display text-[26px] md:text-[36px]";
@@ -24,7 +25,12 @@ export async function generateMetadata({ params }: PageProps<"/venues/[slug]">):
   if (!v) return { title: "Venue not found" };
   const title = `${v.name}, ${venuePlace(v.area, v.city.name)} — comedy shows`;
   const description = `Upcoming stand-up comedy shows at ${v.name} in ${v.city.name}, with directions and links.`;
-  return { title, description, alternates: { canonical: `/venues/${v.slug}` }, openGraph: { title, description } };
+  return {
+    title,
+    description,
+    alternates: { canonical: `/venues/${v.slug}` },
+    openGraph: detailOpenGraph(`/venues/${v.slug}`, title, description, backupImage("venue", v.slug, v.name)),
+  };
 }
 
 /** Venue page: where it is, its links, and every show there. */

@@ -19,6 +19,7 @@ import { whenRange } from "@/lib/dates";
 import { comedianShowBadge, hasShowBetween, tourLabel } from "@/lib/profile-page";
 import { paragraphs } from "@/lib/show-page";
 import { SITE_URL } from "@/lib/site";
+import { backupImage, detailOpenGraph } from "@/lib/seo";
 import { TrackView } from "@/components/page-tracker";
 
 const container = "mx-auto max-w-[1280px] px-[18px] md:px-8";
@@ -33,7 +34,13 @@ export async function generateMetadata({ params }: PageProps<"/comedians/[slug]"
     title,
     description,
     alternates: { canonical: `/comedians/${c.slug}` },
-    openGraph: { title, description, images: c.photo_url ? [c.photo_url] : undefined },
+    openGraph: detailOpenGraph(
+      `/comedians/${c.slug}`,
+      title,
+      description,
+      c.photo_url ? { url: c.photo_url, alt: c.name } : backupImage("comedian", c.slug, c.name),
+      "profile",
+    ),
   };
 }
 

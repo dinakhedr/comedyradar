@@ -16,6 +16,7 @@ import { ChevronLeft, ChevronRight } from "../icons";
 import { PosterImage } from "../placeholder-image";
 import { sendStat } from "../page-tracker";
 import { TicketButton } from "../ticket-button";
+import { langOf } from "@/lib/seo";
 
 export type SpotlightSlideData = {
   show: ShowRow;
@@ -256,7 +257,7 @@ function Slide({
         </div>
         <h3 className="font-display text-[28px] leading-[1.05] md:text-display-lg">
           <Link href={showHref(show)} className="hover:text-spotlight-yellow">
-            <bdi>{show.title}</bdi>
+            <bdi lang={langOf(show.title)}>{show.title}</bdi>
           </Link>
         </h3>
         {show.headliner_name && (

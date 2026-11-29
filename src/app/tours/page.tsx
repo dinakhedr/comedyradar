@@ -5,12 +5,17 @@ import { NewsletterBand } from "@/components/newsletter-band";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { ToursListing, ToursListingSkeleton } from "@/components/tours/tours-listing";
+import { pageOpenGraph } from "@/lib/seo";
+
+const title = "Comedy tours: Egyptian comedians on tour and visiting acts";
+const description =
+  "Every comedy tour on the radar: Egyptian comedians and groups on tour abroad, and visiting comedians touring Egypt. Dates, cities and tickets.";
 
 export const metadata: Metadata = {
-  title: "Comedy tours: Egyptian comedians on tour and visiting acts",
-  description:
-    "Every comedy tour on the radar: Egyptian comedians and groups on tour abroad, and visiting comedians touring Egypt. Dates, cities and tickets.",
+  title,
+  description,
   alternates: { canonical: "/tours" },
+  openGraph: pageOpenGraph("tours", title, description, "/tours"),
 };
 
 /** All tours (docs/website-spec.md, 7.2). */

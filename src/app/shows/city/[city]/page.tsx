@@ -6,14 +6,18 @@ import { NewsletterBand } from "@/components/newsletter-band";
 import { findCity, ShowsListing, ShowsListingSkeleton } from "@/components/shows/shows-listing";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { pageOpenGraph } from "@/lib/seo";
 
 export async function generateMetadata({ params }: PageProps<"/shows/city/[city]">): Promise<Metadata> {
   const city = await findCity((await params).city);
   if (!city) return { title: "City not found" };
+  const title = `Comedy shows in ${city.name}`;
+  const description = `Every upcoming stand-up comedy show in ${city.name}: dates, venues and tickets.`;
   return {
-    title: `Comedy shows in ${city.name}`,
-    description: `Every upcoming stand-up comedy show in ${city.name}: dates, venues and tickets.`,
+    title,
+    description,
     alternates: { canonical: `/shows/city/${city.slug}` },
+    openGraph: pageOpenGraph("shows", title, description, `/shows/city/${city.slug}`),
   };
 }
 

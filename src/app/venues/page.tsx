@@ -5,11 +5,17 @@ import { NewsletterBand } from "@/components/newsletter-band";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { VenuesListing, VenuesListingSkeleton } from "@/components/venues/venues-listing";
+import { pageOpenGraph } from "@/lib/seo";
+
+const title = "Comedy venues in Egypt";
+const description =
+  "Where stand-up comedy happens: venues, their areas and their upcoming shows, all on Comedy Radar.";
 
 export const metadata: Metadata = {
-  title: "Comedy venues in Egypt",
-  description: "Where stand-up comedy happens: venues, their areas and their upcoming shows, all on Comedy Radar.",
+  title,
+  description,
   alternates: { canonical: "/venues" },
+  openGraph: pageOpenGraph("venues", title, description, "/venues"),
 };
 
 /** All published venues, with a city filter (spec section 4, /venues). */

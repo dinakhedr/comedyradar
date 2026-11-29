@@ -4,12 +4,17 @@ import { FaqList } from "@/components/faq-list";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { FAQ } from "@/lib/faq";
+import { pageOpenGraph } from "@/lib/seo";
+
+const title = "FAQ";
+const description =
+  "Answers about finding comedy shows in Egypt, tickets, listing your shows, claiming your profile and asking for corrections.";
 
 export const metadata: Metadata = {
-  title: "FAQ",
-  description:
-    "Answers about finding comedy shows in Egypt, tickets, listing your shows, claiming your profile and asking for corrections.",
+  title,
+  description,
   alternates: { canonical: "/faq" },
+  openGraph: pageOpenGraph("faq", title, description, "/faq"),
 };
 
 /** Questions as structured data for search engines (links shown as their label). */

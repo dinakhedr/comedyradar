@@ -5,11 +5,17 @@ import { ComediansListing, ComediansListingSkeleton } from "@/components/comedia
 import { NewsletterBand } from "@/components/newsletter-band";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { pageOpenGraph } from "@/lib/seo";
+
+const title = "Stand-up comedians in Egypt";
+const description =
+  "Every comedian on Comedy Radar: upcoming shows, tours, podcasts and the groups they perform with.";
 
 export const metadata: Metadata = {
-  title: "Stand-up comedians in Egypt",
-  description: "Every comedian on Comedy Radar: upcoming shows, tours, podcasts and the groups they perform with.",
+  title,
+  description,
   alternates: { canonical: "/comedians" },
+  openGraph: pageOpenGraph("comedians", title, description, "/comedians"),
 };
 
 /** All comedians (docs/website-spec.md, 7.3). */

@@ -2,6 +2,7 @@ import "server-only";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createClient } from "@/lib/supabase/server";
+import { logoWithoutBackground } from "./share-card";
 import { imageSize, sizedFlagSvg } from "./solo";
 
 /**
@@ -9,7 +10,12 @@ import { imageSize, sizedFlagSvg } from "./solo";
  * files live in assets/fonts (not public). Read once per server instance.
  */
 type SocialFont = { name: string; data: ArrayBuffer; weight: 400 | 700 | 800; style: "normal" };
-type SocialAssets = { fonts: SocialFont[]; logo: string };
+type SocialAssets = {
+  fonts: SocialFont[];
+  logo: string;
+  /** The same logo without its purple square, for the share image gradient. */
+  shareLogo: string;
+};
 let assets: Promise<SocialAssets> | null = null;
 
 const buf = (b: Buffer): ArrayBuffer => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
@@ -33,6 +39,7 @@ export function socialAssets(): Promise<SocialAssets> {
         { name: "Lalezar", data: buf(lalezar), weight: 400, style: "normal" },
       ],
       logo: `data:image/svg+xml;base64,${logo.toString("base64")}`,
+      shareLogo: `data:image/svg+xml;base64,${Buffer.from(logoWithoutBackground(logo.toString("utf8"))).toString("base64")}`,
     };
   })().catch((e) => {
     assets = null;

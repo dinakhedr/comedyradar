@@ -14,6 +14,7 @@ import { TourDates } from "@/components/tour/tour-dates";
 import { getMoreTours, getTour, type TourDetail } from "@/lib/data/tour";
 import { paragraphs } from "@/lib/show-page";
 import { SITE_URL } from "@/lib/site";
+import { detailOpenGraph, langOf, posterOrBackup } from "@/lib/seo";
 import { shortDate, splitDates, tourStats, tourZoneLabel } from "@/lib/tour-page";
 import { TrackView } from "@/components/page-tracker";
 
@@ -31,7 +32,7 @@ export async function generateMetadata({ params }: PageProps<"/tours/[slug]">): 
     title,
     description,
     alternates: { canonical: `/tours/${tour.slug}` },
-    openGraph: { title, description, images: tour.poster_url ? [tour.poster_url] : undefined },
+    openGraph: detailOpenGraph(`/tours/${tour.slug}`, title, description, posterOrBackup(tour.poster_url, "tour", tour.slug, tour.name)),
   };
 }
 
@@ -85,6 +86,7 @@ function seriesJsonLd(tour: TourDetail) {
         name: d.venue_name ?? d.city_name,
         address: { "@type": "PostalAddress", addressLocality: d.city_name, addressCountry: d.country_code },
       },
+      ...(tour.poster_url ? { image: [tour.poster_url] } : {}),
       performer,
     })),
   };
@@ -158,7 +160,7 @@ async function TourContent({ params }: { params: PageProps<"/tours/[slug]">["par
                   </Badge>
                 )}
               </div>
-              <h1 className="font-display text-[36px] leading-[1.02] md:text-[56px] md:leading-none"><bdi>{tour.name}</bdi></h1>
+              <h1 className="font-display text-[36px] leading-[1.02] md:text-[56px] md:leading-none"><bdi lang={langOf(tour.name)}>{tour.name}</bdi></h1>
               <div className="flex items-center gap-3">
                 <Avatar person={owner} ring={owner.kind === "group" ? "yellow" : "pink"} size="h-11 w-11 md:h-[52px] md:w-[52px]" />
                 <div className="flex min-w-0 flex-col">

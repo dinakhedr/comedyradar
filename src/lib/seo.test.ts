@@ -1,0 +1,90 @@
+import { describe, expect, it } from "vitest";
+import {
+  PAST_SHOW_DAYS,
+  ROBOTS_DISALLOW,
+  SHARE_PAGES,
+  STATIC_SITEMAP,
+  backupImage,
+  hasArabic,
+  isSharePage,
+  jsonLdHtml,
+  langOf,
+  pageOpenGraph,
+  pastShowCutoff,
+  posterOrBackup,
+  sharePath,
+  siteJsonLd,
+} from "./seo";
+
+describe("share images", () => {
+  it("builds the backup image address", () => {
+    expect(sharePath("venue", "room-art-space")).toBe("/og/venue/room-art-space");
+    expect(sharePath("show", "a b/c")).toBe("/og/show/a%20b%2Fc");
+  });
+
+  it("uses the wide poster when there is one, else the backup image", () => {
+    expect(posterOrBackup("https://x/p.jpg", "show", "s", "Show")).toEqual({ url: "https://x/p.jpg", width: 1376, height: 768, alt: "Show" });
+    expect(posterOrBackup(null, "tour", "t", "Tour")).toEqual({ url: "/og/tour/t", width: 1200, height: 630, alt: "Tour" });
+  });
+
+  it("only knows the fixed pages", () => {
+    expect(isSharePage("home")).toBe(true);
+    expect(isSharePage("venues")).toBe(true);
+    expect(isSharePage("admin")).toBe(false);
+    expect(isSharePage("toString")).toBe(false);
+  });
+
+  it("never says the site is about Egypt only", () => {
+    expect(SHARE_PAGES.home.sub).toMatch(/on tour/);
+    expect(SHARE_PAGES.shows.sub).toMatch(/on tour/);
+  });
+
+  it("repeats the shared Open Graph fields on each page", () => {
+    const og = pageOpenGraph("faq", "FAQ", "Answers", "/faq") as Record<string, unknown>;
+    expect(og).toMatchObject({ siteName: "Comedy Radar", type: "website", url: "/faq", title: "FAQ" });
+    expect(og.images).toEqual([backupImage("page", "faq", SHARE_PAGES.faq.title)]);
+  });
+});
+
+describe("Arabic titles", () => {
+  it("detects Arabic letters", () => {
+    expect(hasArabic("انا زي الفل!")).toBe(true);
+    expect(hasArabic("Wit Supremacy")).toBe(false);
+    expect(hasArabic("Taha: انا")).toBe(true);
+    expect(hasArabic(null)).toBe(false);
+  });
+  it("marks Arabic titles as Arabic only", () => {
+    expect(langOf("انا زي الفل")).toBe("ar");
+    expect(langOf("HighFive")).toBeUndefined();
+  });
+});
+
+describe("structured data", () => {
+  it("describes Comedy Radar with its Instagram and a search box", () => {
+    const [org, site] = siteJsonLd() as unknown as [Record<string, unknown>, Record<string, unknown>];
+    expect(org["@type"]).toBe("Organization");
+    expect(org.sameAs).toEqual(["https://instagram.com/comedy_radar"]);
+    expect(site["@type"]).toBe("WebSite");
+    expect(JSON.stringify(site.potentialAction)).toContain("/search?q={search_term_string}");
+  });
+  it("cannot close the script tag", () => {
+    expect(jsonLdHtml({ name: "</script><b>" })).not.toContain("</script>");
+  });
+});
+
+describe("sitemap and robots", () => {
+  it("keeps past shows for 90 days", () => {
+    expect(PAST_SHOW_DAYS).toBe(90);
+    expect(pastShowCutoff(new Date("2026-11-29T00:00:00Z")).toISOString()).toBe("2026-08-31T00:00:00.000Z");
+  });
+  it("lists the public pages once each, homepage first", () => {
+    const paths = STATIC_SITEMAP.map((p) => p.path);
+    expect(paths[0]).toBe("/");
+    expect(new Set(paths).size).toBe(paths.length);
+    expect(paths).toEqual(expect.arrayContaining(["/shows", "/tours", "/comedians", "/groups", "/venues"]));
+  });
+  it("hides private areas but leaves noindex pages and share images crawlable", () => {
+    expect(ROBOTS_DISALLOW).toEqual(expect.arrayContaining(["/admin", "/dashboard", "/api/"]));
+    for (const open of ["/search", "/signin", "/og/"]) expect(ROBOTS_DISALLOW.some((d) => open.startsWith(d))).toBe(false);
+  });
+});
