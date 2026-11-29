@@ -13,7 +13,7 @@ export const DEFAULT_TIME_ZONE = "Africa/Cairo";
 export const SOLO_SHOW_SELECT =
   "id, slug, title, starts_at, status, poster_url, poster_tall_url, tour_id, " +
   "tours(name, poster_url, poster_tall_url), " +
-  "venues(name, cities(name, countries(code, name))), " +
+  "venues(name, area, cities(name, countries(code, name))), " +
   "cities(name, countries(code, name)), " +
   "show_performers(comedian_id, group_id, link_status, comedians(id, name, name_ar, slug, photo_url, instagram_url))";
 
@@ -32,7 +32,7 @@ export type RawSoloShow = {
   poster_tall_url: string | null;
   tour_id: string | null;
   tours: { name: string; poster_url: string | null; poster_tall_url: string | null } | null;
-  venues: { name: string; cities: Place } | null;
+  venues: { name: string; area?: string | null; cities: Place } | null;
   cities: Place;
   show_performers: { comedian_id: string | null; group_id: string | null; link_status: string; comedians: RawComedian | null }[] | null;
 };
@@ -48,6 +48,8 @@ export type SoloShow = {
   poster: string | null;
   comedian: RawComedian;
   venue: string;
+  /** The venue's area inside its city (e.g. Sheikh Zayed), or "". */
+  area: string;
   city: string;
   country: string;
   /** ISO 3166-1 alpha-2, upper case (countries.code). */
@@ -75,6 +77,7 @@ export function toSoloShow(s: RawSoloShow): SoloShow | null {
     poster: pickPosters(s, s.tour_id ? s.tours : null).wide,
     comedian: perf[0].comedians,
     venue: (s.venues?.name ?? "").trim(),
+    area: (s.venues?.area ?? "").trim(),
     city: (city?.name ?? "").trim(),
     country: (city?.countries?.name ?? "").trim(),
     countryCode: (city?.countries?.code ?? "").trim().toUpperCase(),
