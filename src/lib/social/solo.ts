@@ -15,13 +15,17 @@ export const SOLO_SHOW_SELECT =
   "tours(name, poster_url, poster_tall_url), " +
   "venues(name, area, cities(name, countries(code, name))), " +
   "cities(name, countries(code, name)), " +
-  "show_performers(comedian_id, group_id, link_status, comedians(id, name, name_ar, slug, photo_url, instagram_url))";
+  "show_performers(comedian_id, group_id, link_status, comedians(id, name, name_ar, slug, photo_url, instagram_url), " +
+  "comedy_groups(id, name, name_ar, slug, photo_url, instagram_url))";
 
 /** Shows that people can see on the site (the default list, with or without past dates). */
 export const PUBLIC_STATUSES = ["published", "sold_out"] as const;
 
 type Place = { name: string; countries: { code: string; name: string } | null } | null;
-type RawComedian = { id: string; name: string; name_ar: string | null; slug: string; photo_url: string | null; instagram_url: string | null };
+type RawPerson = { id: string; name: string; name_ar: string | null; slug: string; photo_url: string | null; instagram_url: string | null };
+
+/** The one act on the show: a comedian, or a group / comedy club (e.g. Cairo Comedy Club). */
+export type SoloPerformer = RawPerson & { kind: "comedian" | "group" };
 export type RawSoloShow = {
   id: string;
   slug: string;
@@ -34,7 +38,9 @@ export type RawSoloShow = {
   tours: { name: string; poster_url: string | null; poster_tall_url: string | null } | null;
   venues: { name: string; area?: string | null; cities: Place } | null;
   cities: Place;
-  show_performers: { comedian_id: string | null; group_id: string | null; link_status: string; comedians: RawComedian | null }[] | null;
+  show_performers:
+    | { comedian_id: string | null; group_id: string | null; link_status: string; comedians: RawPerson | null; comedy_groups?: RawPerson | null }[]
+    | null;
 };
 
 export type SoloShow = {
@@ -46,7 +52,8 @@ export type SoloShow = {
   status: string;
   /** The show's own wide poster, else the tour's; null when there is none. */
   poster: string | null;
-  comedian: RawComedian;
+  /** The comedian, or the group / club, performing. */
+  performer: SoloPerformer;
   venue: string;
   /** The venue's area inside its city (e.g. Sheikh Zayed), or "". */
   area: string;
@@ -58,12 +65,21 @@ export type SoloShow = {
 };
 
 /**
- * A show for the Solo show tab, or null when it is not a solo show: exactly one
- * performer (declined links do not count) and that performer is a comedian.
+ * A show for the Solo show tab, or null when it does not have exactly one
+ * performer (declined links do not count). The performer can be a comedian
+ * or a group / comedy club.
  */
 export function toSoloShow(s: RawSoloShow): SoloShow | null {
   const perf = (s.show_performers ?? []).filter((p) => p.link_status !== "declined");
-  if (perf.length !== 1 || !perf[0].comedian_id || perf[0].group_id || !perf[0].comedians) return null;
+  if (perf.length !== 1) return null;
+  const p = perf[0];
+  const performer: SoloPerformer | null =
+    p.comedian_id && p.comedians
+      ? { ...p.comedians, kind: "comedian" }
+      : p.group_id && p.comedy_groups
+        ? { ...p.comedy_groups, kind: "group" }
+        : null;
+  if (!performer) return null;
   const city = s.venues?.cities ?? s.cities;
   const tourName = s.tour_id && s.tours?.name ? s.tours.name.trim() : null;
   const title = (s.title ?? "").trim() || tourName || "";
@@ -75,7 +91,7 @@ export function toSoloShow(s: RawSoloShow): SoloShow | null {
     startsAt: s.starts_at,
     status: s.status,
     poster: pickPosters(s, s.tour_id ? s.tours : null).wide,
-    comedian: perf[0].comedians,
+    performer,
     venue: (s.venues?.name ?? "").trim(),
     area: (s.venues?.area ?? "").trim(),
     city: (city?.name ?? "").trim(),
@@ -147,13 +163,14 @@ export const SOLO_TEMPLATES: { value: SoloTemplate; label: string }[] = [
 /**
  * Instagram caption for the Solo show post. {TourLine} and {HandleLine} are
  * left out (the whole line) when the show is not part of a tour or the
- * comedian has no Instagram link.
+ * performer has no Instagram link.
  */
 export function soloCaption(show: SoloShow, template: SoloTemplate = "new"): string {
-  const fullName = show.comedian.name.replace(/\s+/g, " ").trim();
-  const { first } = splitName(fullName);
+  const fullName = show.performer.name.replace(/\s+/g, " ").trim();
+  // A group or club keeps its whole name ("Cairo Comedy Club live in Cairo"), a comedian goes by first name.
+  const first = show.performer.kind === "group" ? fullName : splitName(fullName).first;
   const d = showDateParts(show.startsAt, show.timeZone);
-  const handle = instagramHandle(show.comedian.instagram_url);
+  const handle = instagramHandle(show.performer.instagram_url);
   const tourLine = show.tourName ? `Part of ${show.tourName}.` : null;
   const handleLine = handle ? `📸 Follow ${handle}` : null;
   const tagCity = cityTag(show.city);

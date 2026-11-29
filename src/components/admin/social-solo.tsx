@@ -27,7 +27,8 @@ function imageUrl(id: string, frame: PosterFrame, download = false) {
 const dayOf = (s: SoloShow) => showDateParts(s.startsAt, s.timeZone).ymd;
 
 /**
- * Solo show tab of Social images: pick a show with one comedian, see the
+ * Solo show tab of Social images: pick a show with one performer (a comedian
+ * or a group / comedy club), see the
  * image, frame the poster, download the PNG or copy its link, and copy a caption.
  */
 export function SocialSolo({ shows, initialId }: { shows: SoloShow[]; initialId: string }) {
@@ -72,7 +73,7 @@ export function SocialSolo({ shows, initialId }: { shows: SoloShow[]; initialId:
       if (from && day < from) return false;
       if (to && day > to) return false;
       if (!n) return true;
-      return [s.comedian.name, s.comedian.name_ar ?? "", s.title, s.tourName ?? ""].some((v) => v && norm(v).includes(n));
+      return [s.performer.name, s.performer.name_ar ?? "", s.title, s.tourName ?? ""].some((v) => v && norm(v).includes(n));
     });
     // Upcoming: soonest first. With past shows: newest first, so recent ones are near the top.
     return past ? [...list].reverse() : list;
@@ -83,7 +84,7 @@ export function SocialSolo({ shows, initialId }: { shows: SoloShow[]; initialId:
   const download = picked ? imageUrl(picked.id, frame, true) : "";
   const failed = Boolean(preview) && failedSrc === preview;
   const loading = Boolean(preview) && loadedSrc !== preview && !failed;
-  const source = picked ? (picked.poster ? "poster" : picked.comedian.photo_url ? "photo" : "none") : "none";
+  const source = picked ? (picked.poster ? "poster" : picked.performer.photo_url ? "photo" : "none") : "none";
 
   function pick(s: SoloShow) {
     setId(s.id);
@@ -127,7 +128,7 @@ export function SocialSolo({ shows, initialId }: { shows: SoloShow[]; initialId:
             id="solo-q"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Comedian (English or Arabic), show or tour"
+            placeholder="Comedian or club (English or Arabic), show or tour"
             autoComplete="off"
             className={`${inputCls} min-h-11`}
           />
@@ -193,9 +194,9 @@ export function SocialSolo({ shows, initialId }: { shows: SoloShow[]; initialId:
         </div>
 
         {shows.length === 0 ? (
-          <p className="text-radar-purple/80">No published shows with one comedian yet.</p>
+          <p className="text-radar-purple/80">No published shows with one performer yet.</p>
         ) : matches.length === 0 ? (
-          <p className="text-radar-purple/80">{past || filtered ? "No shows match these filters." : "No upcoming shows with one comedian. Tick “Include past shows” to see older ones."}</p>
+          <p className="text-radar-purple/80">{past || filtered ? "No shows match these filters." : "No upcoming shows with one performer. Tick “Include past shows” to see older ones."}</p>
         ) : (
           <ul aria-label="Shows" className="-mx-2 flex max-h-[420px] flex-col overflow-y-auto xl:max-h-[640px]">
             {matches.map((s) => {
@@ -212,7 +213,7 @@ export function SocialSolo({ shows, initialId }: { shows: SoloShow[]; initialId:
                       {formatShowDate(new Date(s.startsAt))}
                       {s.tourName && <span className="rounded-full bg-radar-purple px-2 py-0.5 text-xs font-extrabold text-white">Tour</span>}
                     </span>
-                    <span className="font-extrabold break-words">{s.comedian.name}</span>
+                    <span className="font-extrabold break-words">{s.performer.name}</span>
                     <span className="break-words">{s.title}</span>
                     <span className="text-sm break-words text-radar-purple/75">
                       {[s.venue, s.city].filter(Boolean).join(", ")} {s.countryCode && <span aria-label={s.country}>{flagOf(s.countryCode)}</span>}
@@ -238,7 +239,7 @@ export function SocialSolo({ shows, initialId }: { shows: SoloShow[]; initialId:
               <img
                 key={preview}
                 src={preview}
-                alt={`Solo show image for ${picked.comedian.name}, ${picked.title}`}
+                alt={`Solo show image for ${picked.performer.name}, ${picked.title}`}
                 width={1080}
                 height={1350}
                 onLoad={() => setLoadedSrc(preview)}
@@ -252,8 +253,8 @@ export function SocialSolo({ shows, initialId }: { shows: SoloShow[]; initialId:
               )}
             </div>
             {failed && <ErrorNote>The image could not be made. Please try again.</ErrorNote>}
-            {source === "photo" && <p className="text-sm text-radar-purple/75">This show has no poster, so the comedian&rsquo;s photo is used.</p>}
-            {source === "none" && <p className="text-sm text-radar-purple/75">This show has no poster and the comedian has no photo, so the frame is plain purple.</p>}
+            {source === "photo" && <p className="text-sm text-radar-purple/75">This show has no poster, so the {picked.performer.kind === "group" ? "group" : "comedian"}&rsquo;s photo is used.</p>}
+            {source === "none" && <p className="text-sm text-radar-purple/75">This show has no poster and the {picked.performer.kind === "group" ? "group" : "comedian"} has no photo, so the frame is plain purple.</p>}
             {source !== "none" && <PosterControls frame={frame} onChange={setFrame} />}
 
             <div className="flex flex-wrap items-center gap-2">
@@ -371,9 +372,9 @@ function CaptionBox({ show }: { show: SoloShow }) {
         />
         <div className="flex flex-wrap items-start justify-between gap-2">
           <p className="text-xs text-radar-purple/70">
-            {instagramHandle(show.comedian.instagram_url)
+            {instagramHandle(show.performer.instagram_url)
               ? "You can change the words here before copying. Picking another template starts it again."
-              : "This comedian has no Instagram link, so the Follow line is left out. Add it on their profile to include it."}
+              : `This ${show.performer.kind === "group" ? "group" : "comedian"} has no Instagram link, so the Follow line is left out. Add it on their profile to include it.`}
           </p>
           <p id="solo-caption-count" className="shrink-0 text-xs font-bold text-radar-purple/70">
             {count.toLocaleString("en-US")} / {CAPTION_MAX.toLocaleString("en-US")}

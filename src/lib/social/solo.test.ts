@@ -34,12 +34,18 @@ const raw = (over: Partial<RawSoloShow> = {}): RawSoloShow => ({
 describe("toSoloShow", () => {
   it("keeps a show with exactly one comedian, place from the venue", () => {
     const s = toSoloShow(raw())!;
-    expect(s.comedian.name).toBe("Taha Desouky");
+    expect(s.performer).toMatchObject({ name: "Taha Desouky", kind: "comedian" });
     expect([s.venue, s.city, s.country, s.countryCode]).toEqual(["Venue name", "Riyadh", "Saudi Arabia", "SA"]);
     expect(s.tourName).toBeNull();
   });
-  it("skips group shows and lineups, ignores declined links", () => {
+  it("keeps a show by one group or comedy club", () => {
+    const club = { id: "g1", name: "Cairo Comedy Club", name_ar: null, slug: "cairo-comedy-club", photo_url: "https://x/club.png", instagram_url: null };
+    const s = toSoloShow(raw({ show_performers: [{ comedian_id: null, group_id: "g1", link_status: "accepted", comedians: null, comedy_groups: club }] }))!;
+    expect(s.performer).toEqual({ ...club, kind: "group" });
+    // A group link without its row (e.g. not readable) is skipped.
     expect(toSoloShow(raw({ show_performers: [{ comedian_id: null, group_id: "g", link_status: "accepted", comedians: null }] }))).toBeNull();
+  });
+  it("skips shows with two or more performers, ignores declined links", () => {
     const two = raw().show_performers!.concat({ comedian_id: "c2", group_id: null, link_status: "accepted", comedians: { ...comedian, id: "c2" } });
     expect(toSoloShow(raw({ show_performers: two }))).toBeNull();
     const declined = raw().show_performers!.concat({ comedian_id: "c2", group_id: null, link_status: "declined", comedians: { ...comedian, id: "c2" } });
@@ -108,7 +114,7 @@ describe("captions", () => {
     );
   });
   it("Save the date, with a tour line and no Instagram", () => {
-    const s = { ...show, tourName: "Let's Make It Personal", comedian: { ...show.comedian, instagram_url: null } };
+    const s = { ...show, tourName: "Let's Make It Personal", performer: { ...show.performer, instagram_url: null } };
     expect(soloCaption(s, "save")).toBe(
       [
         "Save the date: Taha live in Riyadh 🎤",
@@ -123,6 +129,12 @@ describe("captions", () => {
         "#standupcomedy #comedyradar #riyadhcomedy #TahaDesouky",
       ].join("\n"),
     );
+  });
+  it("a club keeps its whole name in Save the date", () => {
+    const s: SoloShow = { ...show, performer: { id: "g1", name: "Cairo Comedy Club", name_ar: null, slug: "cairo-comedy-club", photo_url: null, instagram_url: null, kind: "group" } };
+    expect(soloCaption(s, "save").split("\n")[0]).toBe("Save the date: Cairo Comedy Club live in Riyadh 🎤");
+    expect(soloCaption(s).split("\n")[0]).toBe("Cairo Comedy Club is on the radar 📡");
+    expect(soloCaption(s)).toContain("#CairoComedyClub");
   });
   it("city tag", () => {
     expect(cityTag("6th of October")).toBe("6thofoctober");

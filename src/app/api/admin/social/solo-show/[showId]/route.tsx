@@ -25,19 +25,19 @@ export async function GET(request: Request, ctx: RouteContext<"/api/admin/social
   if (error) console.error("social image show", error.message);
   if (!data) return plain("Show not found", 404);
   const show = toSoloShow(data as unknown as RawSoloShow);
-  if (!show) return plain("This show does not have exactly one comedian", 404);
+  if (!show) return plain("This show does not have exactly one performer", 404);
 
   const [{ fonts, logo }, poster, flag] = await Promise.all([
     socialAssets(),
-    // The show's poster (or its tour's), else the comedian's photo, else the plum placeholder.
-    imageDataUrl(show.poster).then((p) => p ?? imageDataUrl(show.comedian.photo_url)),
+    // The show's poster (or its tour's), else the comedian or group photo, else the plum placeholder.
+    imageDataUrl(show.poster).then((p) => p ?? imageDataUrl(show.performer.photo_url)),
     flagDataUrl(show.countryCode),
   ]);
 
   if (download) {
-    // Activity log (best effort: a missing log never blocks the download).
+    // Activity log on the comedian or group (best effort: a missing log never blocks the download).
     const { data: logged, error: logError } = await supabase.rpc("admin_log_social_image", {
-      p_comedian_id: show.comedian.id,
+      p_comedian_id: show.performer.id,
       p_template: "solo_show",
       p_first_name: null,
     });
@@ -50,7 +50,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/admin/social
   return new ImageResponse(
     (
       <SoloShowImage
-        name={show.comedian.name}
+        name={show.performer.name}
         title={show.title}
         startsAt={show.startsAt}
         timeZone={show.timeZone}
