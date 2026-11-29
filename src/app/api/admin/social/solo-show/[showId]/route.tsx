@@ -55,6 +55,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/admin/social
         startsAt={show.startsAt}
         timeZone={show.timeZone}
         venue={show.venue}
+        area={show.area}
         city={show.city}
         country={show.country}
         poster={poster}

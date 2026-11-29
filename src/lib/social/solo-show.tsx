@@ -17,6 +17,15 @@ const LAVENDER = "#F1EAFB";
 /** The poster box inside the 6px yellow border. */
 const POSTER_W = 936 - 12;
 const POSTER_H = 522 - 12;
+/** Width of the venue name and the "Area, City" line: info column − pin 46 − gap 16. */
+const VENUE_WIDTH = INFO_WIDTH - 46 - 16;
+
+/** Venue name in Luckiest Guy: 40px, shrinking to 30px to fit one line (then "…"). */
+function venueNameSize(text: string): number {
+  const chars = [...text].length || 1;
+  return Math.max(30, Math.min(40, Math.floor(VENUE_WIDTH / (chars * 0.62))));
+}
+
 /** Country badge height: border 3 + padding 14 + flag 43 + padding 14 + border 3. */
 const BADGE_H = 77;
 
@@ -26,6 +35,8 @@ export type SoloShowInput = {
   startsAt: string;
   timeZone?: string;
   venue: string;
+  /** The venue's area inside its city (e.g. Sheikh Zayed); optional. */
+  area?: string;
   city: string;
   country: string;
   /** Poster (or the comedian photo) as a data URL with its size, or null for the plum placeholder. */
@@ -108,7 +119,7 @@ function Line({ text, family, weight, size, maxWidth, rtl }: { text: string; fam
             ))}
           </div>
         ) : (
-          <div key={i} style={{ display: "flex", flexShrink: 0, whiteSpace: "nowrap", fontFamily: family, fontWeight: weight }}>
+          <div key={i} style={{ display: "flex", flexShrink: 0, whiteSpace: "nowrap", fontFamily: family, fontWeight: weight ?? 400 }}>
             {w.text}
           </div>
         ),
@@ -117,12 +128,14 @@ function Line({ text, family, weight, size, maxWidth, rtl }: { text: string; fam
   );
 }
 
-export function SoloShowImage({ name, title, startsAt, timeZone, venue, city, country, poster, flag, logo, frame = DEFAULT_POSTER_FRAME }: SoloShowInput) {
+export function SoloShowImage({ name, title, startsAt, timeZone, venue, area = "", city, country, poster, flag, logo, frame = DEFAULT_POSTER_FRAME }: SoloShowInput) {
   const d = showDateParts(startsAt, timeZone);
   const n = soloNameLayout(name);
-  const place = [city, country].filter(Boolean).join(", ");
-  const venueLine = [venue, place].filter(Boolean).join(" · ");
-  const venueArabic = hasArabic(venueLine);
+  // Venue row: the venue name big beside the pin, then "Area, City" small under it.
+  // With no venue, the city goes big and the country small.
+  const big = venue || city || country;
+  const small = venue ? [area, city].filter(Boolean).join(", ") : city ? country : "";
+  const bigSize = venueNameSize(big);
   // An Arabic title is wrapped first (in reading order), then each line is laid out word by word.
   const arabicTitle = hasArabic(title) ? wrapLines(title, INFO_WIDTH, 30, 0.5, 2) : null;
   const pl = coverPlacement(POSTER_W, POSTER_H, poster?.size ?? null, frame);
@@ -321,15 +334,33 @@ export function SoloShowImage({ name, title, startsAt, timeZone, venue, city, co
 
             <div style={{ display: "flex", height: 2, background: "rgba(241,234,251,0.15)", margin: "18px 0" }} />
 
-            <div style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 16 }}>
-              <PinIcon />
-              <div style={{ display: "flex", flexDirection: "column", gap: 4, width: INFO_WIDTH - 46 - 16 }}>
-                <div style={{ display: "flex", fontFamily: fontFor("Luckiest Guy"), fontSize: 40, color: "#FFFFFF", textTransform: "uppercase", lineHeight: 1.1 }}>
-                  {hasArabic(city || country) ? <Line text={city || country} family="Luckiest Guy" size={40} maxWidth={INFO_WIDTH - 46 - 16} /> : city || country}
-                </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+              <div style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 16 }}>
+                <PinIcon />
                 <div
                   style={{
-                    display: venueArabic ? "flex" : "block",
+                    display: hasArabic(big) ? "flex" : "block",
+                    fontFamily: fontFor("Luckiest Guy"),
+                    fontSize: bigSize,
+                    color: "#FFFFFF",
+                    textTransform: "uppercase",
+                    lineHeight: 1.1,
+                    whiteSpace: "nowrap",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    maxWidth: VENUE_WIDTH,
+                    position: "relative",
+                    top: 3,
+                  }}
+                >
+                  {hasArabic(big) ? <Line text={big} family="Luckiest Guy" size={bigSize} maxWidth={VENUE_WIDTH} /> : big}
+                </div>
+              </div>
+              {small && (
+                <div
+                  style={{
+                    display: hasArabic(small) ? "flex" : "block",
+                    marginLeft: 46 + 16,
                     fontFamily: fontFor("Nunito"),
                     fontWeight: 700,
                     fontSize: 26,
@@ -337,12 +368,12 @@ export function SoloShowImage({ name, title, startsAt, timeZone, venue, city, co
                     whiteSpace: "nowrap",
                     overflow: "hidden",
                     textOverflow: "ellipsis",
-                    maxWidth: INFO_WIDTH - 46 - 16,
+                    maxWidth: VENUE_WIDTH,
                   }}
                 >
-                  {venueArabic ? <Line text={venueLine} family="Nunito" weight={700} size={26} maxWidth={INFO_WIDTH - 46 - 16} rtl={false} /> : venueLine}
+                  {hasArabic(small) ? <Line text={small} family="Nunito" weight={700} size={26} maxWidth={VENUE_WIDTH} rtl={false} /> : small}
                 </div>
-              </div>
+              )}
             </div>
           </div>
         </div>

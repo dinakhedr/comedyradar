@@ -115,7 +115,7 @@ Each row: date, comedian, show title, venue, city + flag, and a **Tour** tag for
 - Date and time from `starts_at` in the city's time zone. Cities have no time zone yet, so every
   city uses Africa/Cairo, like the rest of the site (times are entered in Cairo time). Weekday 3 letters
   (THU), day 2 digits (03), month 3 letters (DEC), time `8:00 PM`.
-- City, venue and country from the show's venue → city → country (the show's own city when it has no venue).
+- Venue name and area (`venues.area`, optional), city and country from the show's venue → city → country (the show's own city when it has no venue).
 - Country ISO code: `countries.code` (already ISO 3166-1 alpha-2, so no new column).
 - Poster: the show's wide poster, else its tour's (same rule as the site), else the comedian's photo,
   else a #4A1470 placeholder. Fetched on the server and passed as a data URL.
@@ -159,9 +159,12 @@ Each row: date, comedian, show title, venue, city + flag, and a **Tour** tag for
      - 10px below: show title, Nunito 800 30px #F1EAFB, line-height 1.2, at most 2 lines with "…".
        An Arabic title uses Lalezar and is wrapped by an estimate (0.5 × size per character).
      - Divider: 2px, rgba(241,234,251,0.15).
-     - Venue row (gap 16, centred): pin icon 46px (stroke #FFD60A, width 2;
-       `M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z` + circle cx 12 cy 9.5 r 2.5), then a column (gap 4):
-       City in Luckiest Guy 40px #FFFFFF uppercase; `{Venue} · {City}, {Country}` in Nunito 700 26px #F1EAFB, one line with "…".
+     - Venue block (changed 2026-11-29, Dina): first line = pin icon 46px (stroke #FFD60A, width 2;
+       `M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z` + circle cx 12 cy 9.5 r 2.5), gap 16, then the
+       **venue name** in Luckiest Guy 40px #FFFFFF uppercase, one line (shrinks to 30px, then "…").
+       Second line, lined up under the venue name (indent 62px), gap 4: `{Area}, {City}` in Nunito 700 26px #F1EAFB
+       (`{City}` alone when the venue has no area; one line with "…"). The country is not repeated (the badge shows it).
+       No venue: the city goes on the first line and the country on the second.
 
 No handle, prices, "get tickets" wording, labels or pills: Comedy Radar does not sell tickets.
 
