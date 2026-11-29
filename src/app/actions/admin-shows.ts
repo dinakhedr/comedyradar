@@ -137,5 +137,23 @@ export async function quickEditTour(form: FormData): Promise<void> {
     }
   }
   const r = await run("admin_update_tour", { p_id: id, p_name: name, p_poster_url: posterUrl, p_poster_tall_url: tallUrl });
-  back(form, r === "ok" ? "tour_saved" : r === "bad_name" ? "tour_bad_name" : "error");
+  if (r !== "ok") return back(form, r === "bad_name" ? "tour_bad_name" : "error");
+
+  // Optional: every date of the tour gets the new tour name as its show title
+  // (this overwrites titles that were changed by hand). Page links stay the same.
+  if (form.get("rename_shows") === "on") {
+    const supabase = await createClient();
+    const { error } = await supabase
+      .from("shows")
+      .update({ title: name.replace(/\s+/g, " ") })
+      .eq("tour_id", id);
+    if (error) {
+      console.error("rename tour shows", error.message);
+      return back(form, "tour_rename_failed");
+    }
+    refresh();
+    updateTag("shows");
+    return back(form, "tour_renamed");
+  }
+  back(form, "tour_saved");
 }
