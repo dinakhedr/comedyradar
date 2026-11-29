@@ -70,6 +70,7 @@ import { ShowStatusPill, StatusPill } from "@/components/status";
 import { SubmitButton } from "@/components/submit-button";
 import { LinkPending } from "@/components/link-pending";
 import { AddNewLink } from "@/components/admin/add-new-link";
+import { SelectAllBox } from "@/components/admin/select-all-box";
 import { CoverImage } from "@/components/placeholder-image";
 
 export const metadata: Metadata = { title: "Shows and tours" };
@@ -492,7 +493,7 @@ function DatesTable({
         <thead>
           <tr className="border-b border-radar-purple/15 text-xs tracking-wider text-radar-purple/70 uppercase">
             <th className="w-10 px-4 py-2 md:px-2">
-              <span className="sr-only">Tick</span>
+              <SelectAllBox formId={bulkId} label={tour ? "Tick all dates" : "Tick all shows"} />
             </th>
             {tour && <th className={th}>Poster</th>}
             <th className={th}>Date</th>
