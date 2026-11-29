@@ -11,13 +11,16 @@ with `ImageResponse` from `next/og` (Satori + Resvg). Super admin only (with 2-s
 | Drawing (JSX with inline styles, flexbox only) | `src/lib/social/<template>.tsx` |
 | Text rules (name split, possessive, font auto-fit) | `src/lib/social/text.ts` (tested in `text.test.ts`) |
 | Fonts, logo, photo as data URL, super admin check | `src/lib/social/server.ts` |
-| Image route | `src/app/api/admin/social/<template>/[slug]/route.tsx` |
-| Admin page | `src/app/admin/(panel)/social/page.tsx` + `src/components/admin/social-images.tsx` |
+| Image route | `src/app/api/admin/social/<template>/[slug or showId]/route.tsx` |
+| Admin page (one tab per template) | `src/app/admin/(panel)/social/page.tsx` + `src/components/admin/social-images.tsx` (Comedian feature), `social-solo.tsx` (Solo show) |
+| Arabic text (word order, joined letters) | `src/lib/social/arabic.ts` (tested in `arabic.test.ts`) |
 | Render test (real PNG, checks the size) | `src/lib/social/render.test.ts` |
 
 Rules for every template:
 - Fonts are TTF files in `assets/fonts/` (not `public`), read with `readFile`. `next.config.ts`
-  (`outputFileTracingIncludes`) ships them with the route on Vercel.
+  (`outputFileTracingIncludes`) ships them with the route on Vercel. Arabic letters use Lalezar
+  (same rule as the website). Satori cannot lay out right-to-left text, so Arabic lines go through
+  `arabic.ts`: words in screen order, each letter swapped for its joined form and drawn as its own box.
 - The logo is `public/brand/logos/comedy-radar-horizontal-dark.svg`, inlined as a data URL.
 - Photos are fetched on the server and passed as data URLs (JPEG, PNG or GIF, up to 6 MB, 8 s).
   If a photo is missing or fails, the template draws its placeholder instead of failing.
@@ -29,7 +32,7 @@ Rules for every template:
 To try a template locally: `SOCIAL_OUT=/some/folder npx vitest run src/lib/social/render.test.ts`
 saves the test PNGs (add `SOCIAL_PHOTO=data:image/jpeg;base64,...` for a real photo).
 
-Ideas for later templates, same pattern: show announcement (1080 × 1350), story (1080 × 1920).
+Ideas for later templates, same pattern: story (1080 × 1920).
 
 ---
 
@@ -88,3 +91,118 @@ Every upcoming show, date and venue for {FirstName}, all in one place. New dates
 - `{HandleLine}` = `📸 Follow @handle` from the comedian's Instagram link; the whole line is left out when there is none.
 - `{NameTag}` = `#` + the English name with only letters and digits, each word capitalised (`#TahaDesouky`).
 
+
+---
+
+## 2. Solo show (`solo-show`)
+
+Reference: `docs/social-templates/solo-show.png`. Tab **Solo show** on `/admin/social` (`?tab=solo&show=<id>`).
+Route: `GET /api/admin/social/solo-show/[showId]` → 1080 × 1350 PNG, super admin only (403 otherwise).
+Query: `zoom` (1–3, default 1), `posX` and `posY` (which part of the poster shows, in %, 0–100, default 50 and 50),
+`download=1` (file name `comedy-radar-<show-slug>-<yyyy-mm-dd>.png`, logged in the Activity log as
+`generate_social_image` with template `solo_show`, on the comedian).
+Code: `src/lib/social/solo-show.tsx` (drawing), `src/lib/social/solo.ts` (data, dates, names, captions; tested in `solo.test.ts`).
+
+**Which shows.** Exactly one performer and it is a comedian (declined links do not count): not group
+shows, not lineups. Standalone shows and tour dates. The tab lists published and sold-out shows,
+upcoming by default (soonest first), with **Include past shows** to add older ones (newest first).
+Search: comedian (English or Arabic), show title or tour name. Filters: country, city, date range.
+Each row: date, comedian, show title, venue, city + flag, and a **Tour** tag for tour dates.
+
+**Data.**
+- Comedian English name: first word = first name, the rest = last name.
+- Title: the show title; if empty, the tour name.
+- Date and time from `starts_at` in the city's time zone. Cities have no time zone yet, so every
+  city uses Africa/Cairo, like the rest of the site (times are entered in Cairo time). Weekday 3 letters
+  (THU), day 2 digits (03), month 3 letters (DEC), time `8:00 PM`.
+- Venue name and area (`venues.area`, optional), city and country from the show's venue → city → country (the show's own city when it has no venue).
+- Country ISO code: `countries.code` (already ISO 3166-1 alpha-2, so no new column).
+- Poster: the show's wide poster, else its tour's (same rule as the site), else the comedian's photo,
+  else a #4A1470 placeholder. Fetched on the server and passed as a data URL.
+- Flag: `flag-icons` package, 4x3 set, by ISO code, as an SVG data URL (the `<svg>` gets a width and
+  height added, or the renderer draws it at the wrong scale). No emoji flags.
+
+**Root:** background #2B0B4F, padding 64px 72px 64px, flex column, overflow hidden.
+
+**Radar background** (one SVG over the whole canvas, behind everything). Centre (900, 230), R 520,
+0° = straight up, clockwise.
+- Glow: circle r 520, radial gradient #4A1470 op 0.95 at 0 → #3A1060 op 0.35 at 70% → #2B0B4F op 0 at 100%.
+- Sweep: `M 900 230 L 655.9 -229.1 A 520 520 0 0 1 900 -290 Z`, linear gradient #FFD60A op 0.42 → 0
+  (x1 900, y1 -82 → x2 753.5, y2 -45.5, userSpaceOnUse).
+- Leading edge: (900, 230)–(900, -290), #FFD60A, width 3, op 0.55.
+- Crosshair: (224, 230)–(1576, 230) and (900, -446)–(900, 906), #F1EAFB, width 2, op 0.14.
+- Rings: r 83.2 solid #FFD60A w3 op 0.30 · r 208 dashed "6 10" #F1EAFB w2 op 0.18 · r 322.4 solid #FFD60A w3 op 0.26 ·
+  r 426.4 dashed #F1EAFB w2 op 0.14 · r 520 solid #FFD60A w3 op 0.22.
+- Centre: dot r 10 #FFD60A + halo r 22 #FFD60A op 0.22.
+- Signal dots (halo 2.4× the radius, op 0.22): (692.8, -17) r 11 #FF4D8D · (1269.3, 443.2) r 9 #FFD60A ·
+  (780.7, 400.4) r 8 #FF4D8D · (411.4, 407.9) r 8 #FFD60A.
+
+1. **Logo:** dark horizontal logo, 440 × 212, object-fit contain, marginLeft −41.
+2. **Gap** 24px.
+3. **Poster:** 936 × 522, radius 28, border 6px solid #FFD60A, covers the frame (zoom and position from the query).
+   **Country badge** on the poster's bottom-right corner: right 32, half on the border and half below it
+   (bottom −38.5 for the 77px badge; a CSS transform here makes the renderer clip the flag).
+   Badge: #4A1470, border 3px solid #7E62A6, radius 18, padding 14px 22px, row, centred, gap 16.
+   Flag 64 × 43 (the 4:3 flag, centred), radius 5, 2px rgba(241,234,251,0.25) outline.
+   Country name: Luckiest Guy 30px, letter-spacing 2px, #FFFFFF, uppercase, no wrap, 2px lower. Full name.
+4. **Gap** 30px.
+5. **Lower section:** fills the rest, content centred vertically. One row, align stretch:
+   - **Ticket stub:** width 220, #FFD60A, text #2B0B4F, radius 22, padding 22px 0, column, centred, gap 2, overflow hidden.
+     Weekday Nunito 800 26px letter-spacing 4px · Day Luckiest Guy 104px line-height 1, 0.1em lower ·
+     Month Nunito 800 26px letter-spacing 4px · Divider 100 × 3 #2B0B4F at 25%, margin 10px 0 8px ·
+     Time Luckiest Guy 38px. Two 44 × 44 #2B0B4F notches, vertically centred, at left −22 and right −22.
+   - **Perforation:** border-left 4px dashed rgba(241,234,251,0.35), margin 8px 40px.
+   - **Info column** (632px wide), column, space-between, padding 6px 0:
+     - Comedian name on one line: Luckiest Guy 64px, line-height 1, uppercase; first name #FFFFFF,
+       last name #FFD60A. Shrinks to fit (down to 44px, estimate characters × 0.62 × size); if it still
+       does not fit, first and last name go on two lines.
+     - 10px below: show title, Nunito 800 30px #F1EAFB, line-height 1.2, at most 2 lines with "…".
+       An Arabic title uses Lalezar and is wrapped by an estimate (0.5 × size per character).
+     - Divider: 2px, rgba(241,234,251,0.15).
+     - Venue block (changed 2026-11-29, Dina): first line = pin icon 46px (stroke #FFD60A, width 2;
+       `M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z` + circle cx 12 cy 9.5 r 2.5), gap 16, then the
+       **venue name** in Luckiest Guy 40px #FFFFFF uppercase, one line (shrinks to 30px, then "…").
+       Second line, lined up under the venue name (indent 62px), gap 4: `{Area}, {City}` in Nunito 700 26px #F1EAFB
+       (`{City}` alone when the venue has no area; one line with "…"). The country is not repeated (the badge shows it).
+       No venue: the city goes on the first line and the country on the second.
+
+No handle, prices, "get tickets" wording, labels or pills: Comedy Radar does not sell tickets.
+
+**Instagram captions** (template buttons above the caption box; editable, **Copy caption**, character counter
+out of 2,200). Built by `soloCaption` in `src/lib/social/solo.ts`. Same placeholders as the Comedian Feature
+({FirstName}, {FullName}, {FirstNamePossessive}, {HandleLine}, {NameTag}), plus {ShowTitle}, {Weekday} (Thursday),
+{Day} (3), {Month} (December), {Time} (8:00 PM), {Venue}, {City}, {Country}, {CityTag} (city in lower case with only
+letters and digits: `riyadh`, `6thofoctober`) and {TourLine} (`Part of {TourName}.` for a tour date; the
+whole line is left out otherwise, like {HandleLine}).
+
+Template 1, **New show**:
+
+```
+{FullName} is on the radar 📡
+
+{ShowTitle}
+🗓 {Weekday} {Day} {Month} · {Time}
+📍 {Venue}, {City}, {Country}
+{TourLine}
+
+🎟 Show details and ticket link: link in bio
+{HandleLine}
+
+#standupcomedy #comedyradar #{CityTag}comedy {NameTag}
+```
+
+Template 2, **Save the date**:
+
+```
+Save the date: {FirstName} live in {City} 🎤
+
+{ShowTitle} · {Weekday} {Day} {Month}, {Time} at {Venue}.
+{TourLine}
+
+Tag the friend you're going with 👇
+
+🎟 Show details and ticket link: link in bio
+{HandleLine}
+
+#standupcomedy #comedyradar #{CityTag}comedy {NameTag}
+```

@@ -20,7 +20,7 @@ async function render(title: string, sub: string) {
     fonts: [
       { name: "Luckiest Guy", data: await font("LuckiestGuy-Regular.ttf"), weight: 400, style: "normal" },
       { name: "Nunito", data: await font("Nunito-Bold.ttf"), weight: 700, style: "normal" },
-      { name: "Lalezar", data: await font("Lalezar-Arabic.ttf"), weight: 400, style: "normal" },
+      { name: "Lalezar", data: await font("Lalezar-Regular.ttf"), weight: 400, style: "normal" },
     ],
   });
   const png = Buffer.from(await res.arrayBuffer());

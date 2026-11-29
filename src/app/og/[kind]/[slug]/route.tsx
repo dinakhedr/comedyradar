@@ -19,10 +19,10 @@ export async function GET(_request: Request, ctx: RouteContext<"/og/[kind]/[slug
   const text = await shareText(kind as ShareKind, decodeURIComponent(slug).slice(0, 200));
   if (!text) return new Response("Not found", { status: 404, headers: { "cache-control": "public, max-age=300" } });
 
-  const { fonts, shareLogo, arabicFont } = await socialAssets();
+  const { fonts, shareLogo } = await socialAssets();
   return new ImageResponse(<ShareCard title={text.title} sub={text.sub} logo={shareLogo} />, {
     ...SHARE_SIZE,
-    fonts: [...fonts, arabicFont],
+    fonts,
     headers: { "cache-control": "public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400" },
   });
 }

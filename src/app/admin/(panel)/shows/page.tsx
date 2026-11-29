@@ -70,6 +70,7 @@ import { ShowStatusPill, StatusPill } from "@/components/status";
 import { SubmitButton } from "@/components/submit-button";
 import { LinkPending } from "@/components/link-pending";
 import { AddNewLink } from "@/components/admin/add-new-link";
+import { SelectAllBox } from "@/components/admin/select-all-box";
 import { CoverImage } from "@/components/placeholder-image";
 
 export const metadata: Metadata = { title: "Shows and tours" };
@@ -88,6 +89,8 @@ const MSG: Record<string, string> = {
   home_off: "Done. The show is off the homepage. It still shows on the Shows page.",
   venue_saved: "Venue saved.",
   tour_saved: "Tour saved. Its dates use the new name and posters.",
+  tour_renamed: "Tour saved. All its shows now have the new tour name as their title.",
+  tour_rename_failed: "The tour was saved, but the show titles did not change. Please try again.",
   dates_added: "Done. The new dates are on the tour.",
   tour_poster: "Done. The ticked dates now show the tour poster.",
   tour_bad_name: "Please give the tour a name (up to 120 characters).",
@@ -492,7 +495,7 @@ function DatesTable({
         <thead>
           <tr className="border-b border-radar-purple/15 text-xs tracking-wider text-radar-purple/70 uppercase">
             <th className="w-10 px-4 py-2 md:px-2">
-              <span className="sr-only">Tick</span>
+              <SelectAllBox formId={bulkId} label={tour ? "Tick all dates" : "Tick all shows"} />
             </th>
             {tour && <th className={th}>Poster</th>}
             <th className={th}>Date</th>
@@ -1028,6 +1031,17 @@ function TourBox({
           >
             <SaveIcon />
           </SubmitButton>
+          {dates.length > 0 && (
+            <label className="flex min-h-11 basis-full cursor-pointer items-start gap-2 text-sm">
+              <input type="checkbox" name="rename_shows" className="mt-0.5 h-5 w-5 shrink-0 accent-radar-purple" />
+              <span>
+                <strong className="font-extrabold">Also rename all the shows on this tour</strong>{" "}
+                <span className="text-radar-purple/75">
+                  (each show&apos;s title becomes the new tour name, even if you changed it by hand)
+                </span>
+              </span>
+            </label>
+          )}
           <p className="basis-full text-sm text-radar-purple/75">
             The name and posters go on all {count} at once.{" "}
             {own > 0
@@ -1525,7 +1539,7 @@ async function Content({
   return (
     <>
       {msg && (
-        ["saved", "created", "declined", "venue_saved", "tour_saved", "tour_poster", "dates_added"].includes(msgKey) ? (
+        ["saved", "created", "declined", "venue_saved", "tour_saved", "tour_renamed", "tour_poster", "dates_added"].includes(msgKey) ? (
           <SuccessNote>{msg}</SuccessNote>
         ) : (
           <ErrorNote>{msg}</ErrorNote>
