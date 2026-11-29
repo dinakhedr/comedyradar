@@ -1,0 +1,156 @@
+import { describe, expect, it } from "vitest";
+import {
+  cityTag,
+  coverPlacement,
+  imageSize,
+  posterFrameOf,
+  showDateParts,
+  sizedFlagSvg,
+  soloCaption,
+  soloFileName,
+  soloNameLayout,
+  toSoloShow,
+  type RawSoloShow,
+  type SoloShow,
+} from "./solo";
+
+const comedian = { id: "c1", name: "Taha Desouky", name_ar: "طه دسوقي", slug: "taha-desouky", photo_url: null, instagram_url: "https://instagram.com/tahadesouky" };
+const raw = (over: Partial<RawSoloShow> = {}): RawSoloShow => ({
+  id: "s1",
+  slug: "ana-zay-elfol-maly-riyadh",
+  title: "Ana Zay Elfol Maly",
+  starts_at: "2026-12-03T18:00:00Z",
+  status: "published",
+  poster_url: null,
+  poster_tall_url: null,
+  tour_id: null,
+  tours: null,
+  venues: { name: "Venue name", cities: { name: "Riyadh", countries: { code: "sa", name: "Saudi Arabia" } } },
+  cities: { name: "Jeddah", countries: { code: "SA", name: "Saudi Arabia" } },
+  show_performers: [{ comedian_id: "c1", group_id: null, link_status: "accepted", comedians: comedian }],
+  ...over,
+});
+
+describe("toSoloShow", () => {
+  it("keeps a show with exactly one comedian, place from the venue", () => {
+    const s = toSoloShow(raw())!;
+    expect(s.comedian.name).toBe("Taha Desouky");
+    expect([s.venue, s.city, s.country, s.countryCode]).toEqual(["Venue name", "Riyadh", "Saudi Arabia", "SA"]);
+    expect(s.tourName).toBeNull();
+  });
+  it("skips group shows and lineups, ignores declined links", () => {
+    expect(toSoloShow(raw({ show_performers: [{ comedian_id: null, group_id: "g", link_status: "accepted", comedians: null }] }))).toBeNull();
+    const two = raw().show_performers!.concat({ comedian_id: "c2", group_id: null, link_status: "accepted", comedians: { ...comedian, id: "c2" } });
+    expect(toSoloShow(raw({ show_performers: two }))).toBeNull();
+    const declined = raw().show_performers!.concat({ comedian_id: "c2", group_id: null, link_status: "declined", comedians: { ...comedian, id: "c2" } });
+    expect(toSoloShow(raw({ show_performers: declined }))).not.toBeNull();
+    expect(toSoloShow(raw({ show_performers: [] }))).toBeNull();
+  });
+  it("uses the tour name when the title is empty, and the tour poster when the show has none", () => {
+    const s = toSoloShow(raw({ title: " ", tour_id: "t", tours: { name: "Let's Make It Personal", poster_url: "https://x/tour.jpg", poster_tall_url: null } }))!;
+    expect(s.title).toBe("Let's Make It Personal");
+    expect(s.tourName).toBe("Let's Make It Personal");
+    expect(s.poster).toBe("https://x/tour.jpg");
+    expect(toSoloShow(raw({ poster_url: "https://x/own.jpg", tour_id: "t", tours: { name: "T", poster_url: "https://x/tour.jpg", poster_tall_url: null } }))!.poster).toBe("https://x/own.jpg");
+  });
+  it("falls back to the show's city when there is no venue", () => {
+    const s = toSoloShow(raw({ venues: null }))!;
+    expect([s.venue, s.city]).toEqual(["", "Jeddah"]);
+  });
+});
+
+describe("dates", () => {
+  it("formats in Cairo time", () => {
+    const d = showDateParts("2026-12-03T18:00:00Z");
+    expect([d.weekdayShort, d.day2, d.monthShort, d.time, d.weekdayLong, d.day, d.monthLong]).toEqual(["THU", "03", "DEC", "8:00 PM", "Thursday", 3, "December"]);
+  });
+  it("crosses midnight in the city's time zone, not UTC", () => {
+    expect(showDateParts("2026-12-03T22:30:00Z").ymd).toBe("2026-12-04");
+    expect(showDateParts("2026-12-03T22:30:00Z").time).toBe("12:30 AM");
+  });
+  it("makes the file name", () => {
+    expect(soloFileName("ana-zay-elfol-maly-riyadh", "2026-12-03T18:00:00Z")).toBe("comedy-radar-ana-zay-elfol-maly-riyadh-2026-12-03.png");
+    expect(soloFileName("", "2026-12-03T18:00:00Z")).toBe("comedy-radar-show-2026-12-03.png");
+  });
+});
+
+describe("soloNameLayout", () => {
+  it("one line at 64px for a normal name", () => {
+    expect(soloNameLayout("Taha Desouky")).toMatchObject({ first: "Taha", last: "Desouky", size: 64, twoLines: false });
+  });
+  it("shrinks before going to two lines", () => {
+    const l = soloNameLayout("Mohamed Abdelrahman");
+    expect(l.twoLines).toBe(false);
+    expect(l.size).toBeLessThan(64);
+    expect(l.size).toBeGreaterThanOrEqual(44);
+  });
+  it("two lines when even 44px is too wide", () => {
+    expect(soloNameLayout("Mohamed Abdel Rahman El Sayed")).toMatchObject({ first: "Mohamed", last: "Abdel Rahman El Sayed", twoLines: true });
+  });
+});
+
+describe("captions", () => {
+  const show = toSoloShow(raw())! as SoloShow;
+  it("New show", () => {
+    expect(soloCaption(show, "new")).toBe(
+      [
+        "Taha Desouky is on the radar 📡",
+        "",
+        "Ana Zay Elfol Maly",
+        "🗓 Thursday 3 December · 8:00 PM",
+        "📍 Venue name, Riyadh, Saudi Arabia",
+        "",
+        "🎟 Show details and ticket link: link in bio",
+        "📸 Follow @tahadesouky",
+        "",
+        "#standupcomedy #comedyradar #riyadhcomedy #TahaDesouky",
+      ].join("\n"),
+    );
+  });
+  it("Save the date, with a tour line and no Instagram", () => {
+    const s = { ...show, tourName: "Let's Make It Personal", comedian: { ...show.comedian, instagram_url: null } };
+    expect(soloCaption(s, "save")).toBe(
+      [
+        "Save the date: Taha live in Riyadh 🎤",
+        "",
+        "Ana Zay Elfol Maly · Thursday 3 December, 8:00 PM at Venue name.",
+        "Part of Let's Make It Personal.",
+        "",
+        "Tag the friend you're going with 👇",
+        "",
+        "🎟 Show details and ticket link: link in bio",
+        "",
+        "#standupcomedy #comedyradar #riyadhcomedy #TahaDesouky",
+      ].join("\n"),
+    );
+  });
+  it("city tag", () => {
+    expect(cityTag("6th of October")).toBe("6thofoctober");
+    expect(cityTag("Abu Dhabi")).toBe("abudhabi");
+  });
+});
+
+describe("poster framing", () => {
+  it("reads zoom, posX, posY safely", () => {
+    const q = (o: Record<string, string>) => posterFrameOf(new URLSearchParams(o));
+    expect(q({})).toEqual({ zoom: 1, x: 50, y: 50 });
+    expect(q({ zoom: "9", posX: "-4", posY: "abc" })).toEqual({ zoom: 3, x: 0, y: 50 });
+  });
+  it("covers the box and moves to the focus point", () => {
+    // 1376 × 768 poster in the 924 × 510 box: scale 0.6715 → 924 × 516
+    expect(coverPlacement(924, 510, { width: 1376, height: 768 }, { zoom: 1, x: 50, y: 50 })).toEqual({ width: 924, height: 516, left: 0, top: -3 });
+    // A tall photo at zoom 2, top-left
+    expect(coverPlacement(924, 510, { width: 800, height: 1000 }, { zoom: 2, x: 0, y: 0 })).toMatchObject({ width: 1848, left: 0, top: 0 });
+    expect(coverPlacement(924, 510, null, { zoom: 1, x: 50, y: 50 })).toEqual({ width: 924, height: 510, left: 0, top: 0 });
+  });
+  it("reads image sizes from PNG and JPEG headers", () => {
+    const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+    expect(imageSize(png)).toEqual({ width: 1, height: 1 });
+    const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x04, 0x00, 0x00, 0xff, 0xc0, 0x00, 0x11, 0x08, 0x02, 0xdc, 0x06, 0x1a, 0x03, 0, 0, 0, 0]);
+    expect(imageSize(jpeg)).toEqual({ width: 1562, height: 732 });
+    expect(imageSize(Buffer.from("nope"))).toBeNull();
+  });
+  it("gives flag SVGs a size", () => {
+    expect(sizedFlagSvg('<svg xmlns="x" viewBox="0 0 640 480"><path/></svg>')).toBe('<svg xmlns="x" viewBox="0 0 640 480" width="64" height="48"><path/></svg>');
+  });
+});

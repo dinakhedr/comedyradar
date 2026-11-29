@@ -4,9 +4,13 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
-  // The social image route reads its TTF fonts and the logo from disk.
+  // The social image routes read their TTF fonts, the logo and the country flags from disk.
   outputFileTracingIncludes: {
-    "/api/admin/social/**": ["./assets/fonts/**", "./public/brand/logos/comedy-radar-horizontal-dark.svg"],
+    "/api/admin/social/**": [
+      "./assets/fonts/**",
+      "./public/brand/logos/comedy-radar-horizontal-dark.svg",
+      "./node_modules/flag-icons/flags/4x3/**",
+    ],
   },
   experimental: {
     // Show and tour forms send up to two posters at once. The default 1 MB made

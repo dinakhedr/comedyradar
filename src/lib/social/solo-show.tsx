@@ -1,0 +1,352 @@
+/**
+ * Solo show Instagram template (1080 × 1350), drawn with next/og.
+ * Every value here comes from docs/social-templates.md (template 2): change both together.
+ * Satori only understands flexbox and inline styles, so there are no classes.
+ */
+import { arabicGlyphs, hasArabic, isRtl, wordsLeftToRight, wrapLines } from "./arabic";
+import { coverPlacement, DEFAULT_POSTER_FRAME, INFO_WIDTH, showDateParts, soloNameLayout, type PosterFrame } from "./solo";
+
+export const SOLO_SIZE = { width: 1080, height: 1350 } as const;
+
+const PURPLE = "#2B0B4F";
+const YELLOW = "#FFD60A";
+const PINK = "#FF4D8D";
+const PLUM = "#4A1470";
+const LAVENDER = "#F1EAFB";
+
+/** The poster box inside the 6px yellow border. */
+const POSTER_W = 936 - 12;
+const POSTER_H = 522 - 12;
+/** Country badge height: border 3 + padding 14 + flag 43 + padding 14 + border 3. */
+const BADGE_H = 77;
+
+export type SoloShowInput = {
+  name: string;
+  title: string;
+  startsAt: string;
+  timeZone?: string;
+  venue: string;
+  city: string;
+  country: string;
+  /** Poster (or the comedian photo) as a data URL with its size, or null for the plum placeholder. */
+  poster: { src: string; size: { width: number; height: number } | null } | null;
+  /** The country flag SVG as a data URL, or null. */
+  flag: string | null;
+  /** The dark horizontal logo SVG as a data URL. */
+  logo: string;
+  frame?: PosterFrame;
+};
+
+/** The radar behind everything: centre (900, 230), R 520, 0° = up, clockwise. */
+function Radar() {
+  const halo = (cx: number, cy: number, r: number, fill: string) => (
+    <>
+      <circle cx={cx} cy={cy} r={r * 2.4} fill={fill} opacity="0.22" />
+      <circle cx={cx} cy={cy} r={r} fill={fill} />
+    </>
+  );
+  return (
+    <svg width="1080" height="1350" viewBox="0 0 1080 1350" style={{ position: "absolute", left: 0, top: 0 }}>
+      <defs>
+        <radialGradient id="glow" cx="900" cy="230" r="520" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor={PLUM} stopOpacity="0.95" />
+          <stop offset="0.7" stopColor="#3A1060" stopOpacity="0.35" />
+          <stop offset="1" stopColor={PURPLE} stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id="sweep" x1="900" y1="-82" x2="753.5" y2="-45.5" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor={YELLOW} stopOpacity="0.42" />
+          <stop offset="1" stopColor={YELLOW} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <circle cx="900" cy="230" r="520" fill="url(#glow)" />
+      <path d="M 900 230 L 655.9 -229.1 A 520 520 0 0 1 900 -290 Z" fill="url(#sweep)" />
+      <line x1="900" y1="230" x2="900" y2="-290" stroke={YELLOW} strokeWidth="3" opacity="0.55" />
+      <line x1="224" y1="230" x2="1576" y2="230" stroke={LAVENDER} strokeWidth="2" opacity="0.14" />
+      <line x1="900" y1="-446" x2="900" y2="906" stroke={LAVENDER} strokeWidth="2" opacity="0.14" />
+      <circle cx="900" cy="230" r="83.2" fill="none" stroke={YELLOW} strokeWidth="3" opacity="0.3" />
+      <circle cx="900" cy="230" r="208" fill="none" stroke={LAVENDER} strokeWidth="2" strokeDasharray="6 10" opacity="0.18" />
+      <circle cx="900" cy="230" r="322.4" fill="none" stroke={YELLOW} strokeWidth="3" opacity="0.26" />
+      <circle cx="900" cy="230" r="426.4" fill="none" stroke={LAVENDER} strokeWidth="2" strokeDasharray="6 10" opacity="0.14" />
+      <circle cx="900" cy="230" r="520" fill="none" stroke={YELLOW} strokeWidth="3" opacity="0.22" />
+      <circle cx="900" cy="230" r="22" fill={YELLOW} opacity="0.22" />
+      <circle cx="900" cy="230" r="10" fill={YELLOW} />
+      {halo(692.8, -17, 11, PINK)}
+      {halo(1269.3, 443.2, 9, YELLOW)}
+      {halo(780.7, 400.4, 8, PINK)}
+      {halo(411.4, 407.9, 8, YELLOW)}
+    </svg>
+  );
+}
+
+function PinIcon() {
+  return (
+    <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke={YELLOW} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+      <path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" />
+      <circle cx="12" cy="9.5" r="2.5" />
+    </svg>
+  );
+}
+
+/** Arabic letters fall through to Lalezar (site rule); everything else uses the first font. */
+const fontFor = (family: string) => `${family}, Lalezar`;
+
+/**
+ * One line of text. With Arabic letters it is drawn word by word in screen
+ * order (see arabic.ts): Arabic words in Lalezar, other words in `family`.
+ */
+function Line({ text, family, weight, size, maxWidth, rtl }: { text: string; family: string; weight?: number; size: number; maxWidth: number; rtl?: boolean }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "row", flexWrap: "nowrap", gap: Math.round(size * 0.22), maxWidth, overflow: "hidden" }}>
+      {wordsLeftToRight(text, rtl).map((w, i) =>
+        w.rtl ? (
+          // Each joined letter is its own box, so the renderer cannot turn them around or mis-measure them.
+          <div key={i} style={{ display: "flex", flexShrink: 0, fontFamily: "Lalezar", fontWeight: 400 }}>
+            {arabicGlyphs(w.text).map((g, j) => (
+              <div key={j} style={{ display: "flex" }}>
+                {g}
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div key={i} style={{ display: "flex", flexShrink: 0, whiteSpace: "nowrap", fontFamily: family, fontWeight: weight }}>
+            {w.text}
+          </div>
+        ),
+      )}
+    </div>
+  );
+}
+
+export function SoloShowImage({ name, title, startsAt, timeZone, venue, city, country, poster, flag, logo, frame = DEFAULT_POSTER_FRAME }: SoloShowInput) {
+  const d = showDateParts(startsAt, timeZone);
+  const n = soloNameLayout(name);
+  const place = [city, country].filter(Boolean).join(", ");
+  const venueLine = [venue, place].filter(Boolean).join(" · ");
+  const venueArabic = hasArabic(venueLine);
+  // An Arabic title is wrapped first (in reading order), then each line is laid out word by word.
+  const arabicTitle = hasArabic(title) ? wrapLines(title, INFO_WIDTH, 30, 0.5, 2) : null;
+  const pl = coverPlacement(POSTER_W, POSTER_H, poster?.size ?? null, frame);
+  const notch = (side: "left" | "right") => (
+    <div style={{ position: "absolute", [side]: -22, top: "50%", marginTop: -22, width: 44, height: 44, borderRadius: 22, background: PURPLE, display: "flex" }} />
+  );
+
+  return (
+    <div
+      style={{
+        width: "100%",
+        height: "100%",
+        background: PURPLE,
+        position: "relative",
+        overflow: "hidden",
+        display: "flex",
+        flexDirection: "column",
+        padding: "64px 72px 64px",
+      }}
+    >
+      <Radar />
+
+      {/* 1. Logo */}
+      <div style={{ display: "flex" }}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- drawn by next/og, not a web page */}
+        <img src={logo} alt="" width={440} height={212} style={{ width: 440, height: 212, objectFit: "contain", marginLeft: -41 }} />
+      </div>
+
+      {/* 2. Gap */}
+      <div style={{ display: "flex", height: 24, flexShrink: 0 }} />
+
+      {/* 3. Poster with country badge */}
+      <div style={{ display: "flex", position: "relative", width: 936, height: 522, flexShrink: 0 }}>
+        <div
+          style={{
+            display: "flex",
+            position: "relative",
+            width: 936,
+            height: 522,
+            borderRadius: 28,
+            border: `6px solid ${YELLOW}`,
+            overflow: "hidden",
+            background: PLUM,
+          }}
+        >
+          {poster && (
+            // eslint-disable-next-line @next/next/no-img-element -- drawn by next/og, not a web page
+            <img
+              src={poster.src}
+              alt=""
+              width={pl.width}
+              height={pl.height}
+              style={{ position: "absolute", left: pl.left, top: pl.top, width: pl.width, height: pl.height }}
+            />
+          )}
+        </div>
+        {country && (
+          <div
+            style={{
+              position: "absolute",
+              right: 32,
+              // Half on the poster's border, half below it: translateY(50%) of the
+              // 77px badge. (A transform here makes the renderer clip the flag.)
+              bottom: -BADGE_H / 2,
+              height: BADGE_H,
+              display: "flex",
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 16,
+              background: PLUM,
+              border: "3px solid #7E62A6",
+              borderRadius: 18,
+              padding: "14px 22px",
+            }}
+          >
+            {flag && (
+              // 64 × 43 window on the 64 × 48 (4:3) flag, centred.
+              <div
+                style={{
+                  display: "flex",
+                  position: "relative",
+                  width: 64,
+                  height: 43,
+                  borderRadius: 5,
+                  overflow: "hidden",
+                  flexShrink: 0,
+                  boxShadow: "0 0 0 2px rgba(241,234,251,0.25)",
+                }}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element -- drawn by next/og, not a web page */}
+                <img src={flag} alt="" width={64} height={48} style={{ position: "absolute", left: 0, top: -2, width: 64, height: 48 }} />
+              </div>
+            )}
+            <div
+              style={{
+                display: "flex",
+                fontFamily: "Luckiest Guy",
+                fontSize: 30,
+                letterSpacing: 2,
+                color: "#FFFFFF",
+                textTransform: "uppercase",
+                whiteSpace: "nowrap",
+                lineHeight: 1,
+                position: "relative",
+                top: 2,
+              }}
+            >
+              {hasArabic(country) ? <Line text={country} family="Luckiest Guy" size={30} maxWidth={600} /> : country}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* 4. Gap */}
+      <div style={{ display: "flex", height: 30, flexShrink: 0 }} />
+
+      {/* 5. Lower section: fills the rest, content centred */}
+      <div style={{ display: "flex", flex: 1, flexDirection: "column", justifyContent: "center" }}>
+        <div style={{ display: "flex", flexDirection: "row", alignItems: "stretch" }}>
+          {/* a. Ticket stub */}
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 2,
+              width: 220,
+              flexShrink: 0,
+              background: YELLOW,
+              color: PURPLE,
+              borderRadius: 22,
+              padding: "22px 0",
+              overflow: "hidden",
+              position: "relative",
+            }}
+          >
+            <div style={{ display: "flex", fontFamily: "Nunito", fontWeight: 800, fontSize: 26, letterSpacing: 4 }}>{d.weekdayShort}</div>
+            <div style={{ display: "flex", fontFamily: "Luckiest Guy", fontSize: 104, lineHeight: 1, position: "relative", top: 10 }}>{d.day2}</div>
+            <div style={{ display: "flex", fontFamily: "Nunito", fontWeight: 800, fontSize: 26, letterSpacing: 4 }}>{d.monthShort}</div>
+            <div style={{ display: "flex", width: 100, height: 3, background: "rgba(43,11,79,0.25)", margin: "10px 0 8px" }} />
+            <div style={{ display: "flex", fontFamily: "Luckiest Guy", fontSize: 38 }}>{d.time}</div>
+            {notch("left")}
+            {notch("right")}
+          </div>
+
+          {/* b. Perforation */}
+          <div style={{ display: "flex", borderLeft: "4px dashed rgba(241,234,251,0.35)", margin: "8px 40px" }} />
+
+          {/* c. Info column */}
+          <div style={{ display: "flex", flex: 1, flexDirection: "column", justifyContent: "space-between", padding: "6px 0", width: INFO_WIDTH }}>
+            <div style={{ display: "flex", flexDirection: "column" }}>
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: n.twoLines ? "column" : "row",
+                  flexWrap: "nowrap",
+                  fontFamily: "Luckiest Guy",
+                  fontSize: n.size,
+                  lineHeight: 1,
+                  textTransform: "uppercase",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                <div style={{ display: "flex", color: "#FFFFFF", marginRight: n.twoLines || !n.last ? 0 : Math.round(n.size * 0.2) }}>{n.first}</div>
+                {n.last && <div style={{ display: "flex", color: YELLOW }}>{n.last}</div>}
+              </div>
+              {arabicTitle ? (
+                <div style={{ display: "flex", flexDirection: "column", marginTop: 10, fontFamily: "Nunito", fontWeight: 800, fontSize: 30, color: LAVENDER, lineHeight: 1.2 }}>
+                  {arabicTitle.map((line, i) => (
+                    <Line key={i} text={line} family="Nunito" weight={800} size={30} maxWidth={INFO_WIDTH} rtl={isRtl(title)} />
+                  ))}
+                </div>
+              ) : (
+                title && (
+                  <div
+                    style={{
+                      display: "block",
+                      marginTop: 10,
+                      fontFamily: fontFor("Nunito"),
+                      fontWeight: 800,
+                      fontSize: 30,
+                      color: LAVENDER,
+                      lineHeight: 1.2,
+                      lineClamp: 2,
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      maxWidth: INFO_WIDTH,
+                    }}
+                  >
+                    {title}
+                  </div>
+                )
+              )}
+            </div>
+
+            <div style={{ display: "flex", height: 2, background: "rgba(241,234,251,0.15)", margin: "18px 0" }} />
+
+            <div style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 16 }}>
+              <PinIcon />
+              <div style={{ display: "flex", flexDirection: "column", gap: 4, width: INFO_WIDTH - 46 - 16 }}>
+                <div style={{ display: "flex", fontFamily: fontFor("Luckiest Guy"), fontSize: 40, color: "#FFFFFF", textTransform: "uppercase", lineHeight: 1.1 }}>
+                  {hasArabic(city || country) ? <Line text={city || country} family="Luckiest Guy" size={40} maxWidth={INFO_WIDTH - 46 - 16} /> : city || country}
+                </div>
+                <div
+                  style={{
+                    display: venueArabic ? "flex" : "block",
+                    fontFamily: fontFor("Nunito"),
+                    fontWeight: 700,
+                    fontSize: 26,
+                    color: LAVENDER,
+                    whiteSpace: "nowrap",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    maxWidth: INFO_WIDTH - 46 - 16,
+                  }}
+                >
+                  {venueArabic ? <Line text={venueLine} family="Nunito" weight={700} size={26} maxWidth={INFO_WIDTH - 46 - 16} rtl={false} /> : venueLine}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
