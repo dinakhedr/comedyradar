@@ -1,0 +1,72 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { createElement } from "react";
+import { ImageResponse } from "next/og";
+import { SOLO_SIZE, SoloShowImage, type SoloShowInput } from "./solo-show";
+import { imageSize, sizedFlagSvg } from "./solo";
+
+/**
+ * Renders the real Solo show template to a PNG and checks its size, for the
+ * cases in docs/social-templates.md: poster, no poster, long name, long
+ * country, Arabic title, and flags for Egypt, Saudi Arabia, Jordan and Lebanon.
+ * SOCIAL_OUT=dir saves the PNGs; SOCIAL_POSTER=/path/to.jpg uses a real poster.
+ */
+const root = process.cwd();
+const ab = (b: Buffer) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
+const font = async (f: string) => ab(await readFile(join(root, "assets/fonts", f)));
+const svg = async (p: string) => `data:image/svg+xml;base64,${(await readFile(join(root, p))).toString("base64")}`;
+
+async function poster(): Promise<SoloShowInput["poster"]> {
+  if (process.env.SOCIAL_POSTER) {
+    const b = await readFile(process.env.SOCIAL_POSTER);
+    return { src: `data:image/jpeg;base64,${b.toString("base64")}`, size: imageSize(b) };
+  }
+  const dot = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+  return { src: `data:image/png;base64,${dot}`, size: imageSize(Buffer.from(dot, "base64")) };
+}
+
+async function render(file: string, input: Omit<SoloShowInput, "logo" | "flag" | "poster"> & { code: string; withPoster: boolean }) {
+  const { code, withPoster, ...rest } = input;
+  const res = new ImageResponse(
+    createElement(SoloShowImage, {
+      ...rest,
+      poster: withPoster ? await poster() : null,
+      flag: `data:image/svg+xml;base64,${Buffer.from(sizedFlagSvg(await readFile(join(root, `node_modules/flag-icons/flags/4x3/${code.toLowerCase()}.svg`), "utf8"))).toString("base64")}`,
+      logo: await svg("public/brand/logos/comedy-radar-horizontal-dark.svg"),
+    }),
+    {
+      ...SOLO_SIZE,
+      fonts: [
+        { name: "Luckiest Guy", data: await font("LuckiestGuy-Regular.ttf"), weight: 400, style: "normal" },
+        { name: "Nunito", data: await font("Nunito-Bold.ttf"), weight: 700, style: "normal" },
+        { name: "Nunito", data: await font("Nunito-ExtraBold.ttf"), weight: 800, style: "normal" },
+        { name: "Lalezar", data: await font("Lalezar-Regular.ttf"), weight: 400, style: "normal" },
+      ],
+    },
+  );
+  const png = Buffer.from(await res.arrayBuffer());
+  if (process.env.SOCIAL_OUT) {
+    const { writeFile } = await import("node:fs/promises");
+    await writeFile(join(process.env.SOCIAL_OUT, `solo-${file}.png`), png);
+  }
+  return png;
+}
+
+const base = { startsAt: "2026-12-03T18:00:00Z", venue: "Venue name", withPoster: true };
+
+describe("Solo show image", () => {
+  it.each<[string, Parameters<typeof render>[1]]>([
+    ["reference", { ...base, name: "Taha Desouky", title: "Ana Zay Elfol Maly", city: "Riyadh", country: "Saudi Arabia", code: "SA" }],
+    ["no-poster", { ...base, withPoster: false, name: "Taha Desouky", title: "Ana Zay Elfol Maly", city: "Cairo", country: "Egypt", code: "EG" }],
+    ["long-name", { ...base, name: "Mohamed Abdel Rahman El Sayed", title: "A very long show title that should wrap onto a second line and then stop with an ellipsis", city: "Amman", country: "Jordan", code: "JO" }],
+    ["arabic-title", { ...base, name: "Amgad El Shawshy", title: "أنا زي الفل.. مالي؟! عرض Taha في القاهرة 2026 مع ضيوف مفاجأة كتير جدا جدا جدا", venue: "مسرح مترو المدينة Hamra with a long venue name", city: "Beirut", country: "Lebanon", code: "LB" }],
+    ["mixed-title", { ...base, name: "Ahmad Salem", title: "جمع سالم - Christmas Edition", venue: "Gramophone Stage", city: "Cairo", country: "Egypt", code: "EG" }],
+    ["arabic-tour", { ...base, name: "Saleh El Nawawy", title: "محتوى صالح للاستخدام - الرياض", venue: "Global Theater", city: "Riyadh", country: "Saudi Arabia", code: "SA" }],
+    ["uae", { ...base, name: "Taha Desouky", title: "Let's Make It Personal", city: "Abu Dhabi", country: "United Arab Emirates", code: "AE" }],
+  ])("renders %s at 1080 × 1350", async (file, input) => {
+    const png = await render(file, input);
+    expect(png.subarray(1, 4).toString()).toBe("PNG");
+    expect({ w: png.readUInt32BE(16), h: png.readUInt32BE(20) }).toEqual({ w: 1080, h: 1350 });
+  }, 30_000);
+});

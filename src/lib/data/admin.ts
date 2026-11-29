@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { byCountryName } from "@/lib/countries";
 import { requireAccount } from "./dashboard";
 import type { SiteError } from "@/lib/site-errors";
+import { PUBLIC_STATUSES, SOLO_SHOW_SELECT, toSoloShow, type RawSoloShow, type SoloShow } from "@/lib/social/solo";
 
 /**
  * Super admin panel access (spec 11.5): accounts.is_super_admin and 2-step
@@ -722,4 +723,22 @@ export async function getSocialComedians(): Promise<SocialComedian[]> {
     .limit(2000);
   if (error) console.error("social comedians", error.message);
   return (data ?? []) as SocialComedian[];
+}
+
+/**
+ * Shows with exactly one comedian (standalone or a tour date) for the Solo show
+ * tab of Social images, soonest first. Only shows people can see on the site
+ * (published or sold out); the page hides past ones unless asked.
+ */
+export async function getSocialSoloShows(): Promise<SoloShow[]> {
+  await requireSuperAdmin();
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("shows")
+    .select(SOLO_SHOW_SELECT)
+    .in("status", [...PUBLIC_STATUSES])
+    .order("starts_at", { ascending: true })
+    .limit(3000);
+  if (error) console.error("social solo shows", error.message);
+  return ((data ?? []) as unknown as RawSoloShow[]).map(toSoloShow).filter((s): s is SoloShow => s !== null);
 }
