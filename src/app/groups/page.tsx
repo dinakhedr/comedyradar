@@ -5,11 +5,17 @@ import { GroupsListing, GroupsListingSkeleton } from "@/components/groups/groups
 import { NewsletterBand } from "@/components/newsletter-band";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { pageOpenGraph } from "@/lib/seo";
+
+const title = "Comedy groups in Egypt";
+const description =
+  "Comedy groups and improv troupes: members, next shows and tours, all on Comedy Radar.";
 
 export const metadata: Metadata = {
-  title: "Comedy groups in Egypt",
-  description: "Comedy groups and improv troupes: members, next shows and tours, all on Comedy Radar.",
+  title,
+  description,
   alternates: { canonical: "/groups" },
+  openGraph: pageOpenGraph("groups", title, description, "/groups"),
 };
 
 /** All groups (docs/website-spec.md, 7.4). */

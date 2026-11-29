@@ -19,6 +19,7 @@ import {
   WHO_OPTIONS,
   type ToursFilters,
 } from "@/lib/tours-filters";
+import { langOf } from "@/lib/seo";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
@@ -68,7 +69,7 @@ function TourGridCard({ tour }: { tour: TourListItem }) {
         </h2>
         <p className="text-sm font-bold text-spotlight-yellow md:text-[15px]">
           <Link href={`/tours/${tour.slug}`} className="hover:underline">
-            <bdi>{tour.name}</bdi>
+            <bdi lang={langOf(tour.name)}>{tour.name}</bdi>
           </Link>
         </p>
         <p className="text-[13px] text-lavender-text md:text-small">

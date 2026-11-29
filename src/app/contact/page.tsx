@@ -7,12 +7,17 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { cleanPageUrl, contactHref, contactTopicOf } from "@/lib/contact";
 import { INSTAGRAM_HANDLE, INSTAGRAM_URL } from "@/lib/site";
+import { pageOpenGraph } from "@/lib/seo";
+
+const title = "Contact";
+const description =
+  "Report a wrong show detail, ask to update or remove a profile, get help claiming your page, or just say hello.";
 
 export const metadata: Metadata = {
-  title: "Contact",
-  description:
-    "Report a wrong show detail, ask to update or remove a profile, get help claiming your page, or just say hello.",
+  title,
+  description,
   alternates: { canonical: "/contact" },
+  openGraph: pageOpenGraph("contact", title, description, "/contact"),
 };
 
 const EMAIL = "comedyradarnetwork@gmail.com";

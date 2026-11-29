@@ -5,12 +5,17 @@ import { NewsletterBand } from "@/components/newsletter-band";
 import { ShowsListing, ShowsListingSkeleton } from "@/components/shows/shows-listing";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { pageOpenGraph } from "@/lib/seo";
+
+const title = "All comedy shows in Egypt and on tour";
+const description =
+  "Every upcoming stand-up comedy show in Egypt, Egyptian comedians on tour and visiting comedians. Filter by date, city and performer.";
 
 export const metadata: Metadata = {
-  title: "All comedy shows in Egypt and on tour",
-  description:
-    "Every upcoming stand-up comedy show in Egypt, Egyptian comedians on tour and visiting comedians. Filter by date, city and performer.",
+  title,
+  description,
   alternates: { canonical: "/shows" },
+  openGraph: pageOpenGraph("shows", title, description, "/shows"),
 };
 
 /** All shows (docs/website-spec.md, 7.1). */

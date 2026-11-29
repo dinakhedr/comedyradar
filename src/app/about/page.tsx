@@ -4,12 +4,17 @@ import { InstagramIcon, MailIcon } from "@/components/icons";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { INSTAGRAM_HANDLE, INSTAGRAM_URL } from "@/lib/site";
+import { pageOpenGraph } from "@/lib/seo";
+
+const title = "About";
+const description =
+  "Comedy Radar puts every live stand-up show in Egypt in one place: local shows, Egyptian comedians on tour and visiting comedians.";
 
 export const metadata: Metadata = {
-  title: "About",
-  description:
-    "Comedy Radar puts every live stand-up show in Egypt in one place: local shows, Egyptian comedians on tour and visiting comedians.",
+  title,
+  description,
   alternates: { canonical: "/about" },
+  openGraph: pageOpenGraph("about", title, description, "/about"),
 };
 
 const EMAIL = "comedyradarnetwork@gmail.com";

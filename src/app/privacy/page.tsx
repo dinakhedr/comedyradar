@@ -5,11 +5,17 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { analyticsEnabled } from "@/lib/analytics-events";
 import { INSTAGRAM_HANDLE, INSTAGRAM_URL } from "@/lib/site";
+import { pageOpenGraph } from "@/lib/seo";
+
+const title = "Privacy policy";
+const description =
+  "How Comedy Radar collects, uses and protects information, and how cookies and analytics work.";
 
 export const metadata: Metadata = {
-  title: "Privacy policy",
-  description: "How Comedy Radar collects, uses and protects information, and how cookies and analytics work.",
+  title,
+  description,
   alternates: { canonical: "/privacy" },
+  openGraph: pageOpenGraph("privacy", title, description, "/privacy"),
 };
 
 const LAST_UPDATED = "26 November 2026";

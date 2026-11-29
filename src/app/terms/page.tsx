@@ -3,12 +3,17 @@ import Link from "next/link";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { INSTAGRAM_HANDLE, INSTAGRAM_URL } from "@/lib/site";
+import { pageOpenGraph } from "@/lib/seo";
+
+const title = "Terms of use";
+const description =
+  "The rules for using Comedy Radar: we list comedy shows and do not sell tickets, how accounts work, and how to ask for a correction or removal.";
 
 export const metadata: Metadata = {
-  title: "Terms of use",
-  description:
-    "The rules for using Comedy Radar: we list comedy shows and do not sell tickets, how accounts work, and how to ask for a correction or removal.",
+  title,
+  description,
   alternates: { canonical: "/terms" },
+  openGraph: pageOpenGraph("terms", title, description, "/terms"),
 };
 
 const LAST_UPDATED = "26 November 2026";

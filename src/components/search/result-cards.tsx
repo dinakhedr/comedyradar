@@ -6,6 +6,7 @@ import { plural } from "@/lib/search";
 import { Badge } from "../badge";
 import { ChevronRight } from "../icons";
 import { CoverImage, PosterImage } from "../placeholder-image";
+import { langOf } from "@/lib/seo";
 
 function groupLine(g: SearchGroup): string {
   const parts = [];
@@ -126,7 +127,7 @@ export function TourResult({ tour }: { tour: TourRow }) {
           {tour.owner_type === "group" ? "Group tour" : "Tour"} · {plural(tour.show_count, "show")}
         </p>
         <span className="font-display text-[19px] leading-tight group-hover:text-spotlight-yellow md:text-[28px]">
-          <bdi>{tour.name}</bdi>
+          <bdi lang={langOf(tour.name)}>{tour.name}</bdi>
         </span>
         <span className="text-[13px] text-lavender-text md:text-[15px]">{details.join(" · ")}</span>
       </div>

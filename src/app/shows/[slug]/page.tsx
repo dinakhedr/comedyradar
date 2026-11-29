@@ -20,6 +20,7 @@ import { getRelatedShows, getShow, type Person, type ShowDetail } from "@/lib/da
 import type { ShowRow } from "@/lib/data/types";
 import { audienceLine, formatLongDate, formatPrice, paragraphs, showBadges, ticketSite, timeLine } from "@/lib/show-page";
 import { SITE_URL } from "@/lib/site";
+import { detailOpenGraph, langOf, posterOrBackup, sharePath } from "@/lib/seo";
 import { TrackView } from "@/components/page-tracker";
 
 const container = "mx-auto max-w-[1280px] px-[18px] md:px-8";
@@ -37,7 +38,7 @@ export async function generateMetadata({ params }: PageProps<"/shows/[slug]">): 
     title,
     description,
     alternates: { canonical: `/shows/${show.slug}` },
-    openGraph: { title, description, images: show.poster_url ? [show.poster_url] : undefined },
+    openGraph: detailOpenGraph(`/shows/${show.slug}`, title, description, posterOrBackup(show.poster_url, "show", show.slug, show.title)),
   };
 }
 
@@ -337,7 +338,9 @@ function eventJsonLd(show: ShowDetail) {
     eventStatus: status,
     eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
     url: `${SITE_URL}/shows/${show.slug}`,
-    ...(show.poster_url ? { image: [...new Set([show.poster_url, show.poster_tall_url].filter(Boolean))] } : {}),
+    image: show.poster_url
+      ? [...new Set([show.poster_url, show.poster_tall_url].filter(Boolean))]
+      : [`${SITE_URL}${sharePath("show", show.slug)}`],
     ...(show.description ? { description: show.description } : {}),
     location: {
       "@type": "Place",
@@ -438,7 +441,7 @@ async function ShowContent({ params }: { params: PageProps<"/shows/[slug]">["par
               cancelled ? "text-lavender-text line-through decoration-laugh-pink" : ""
             }`}
           >
-            <bdi>{show.title}</bdi>
+            <bdi lang={langOf(show.title)}>{show.title}</bdi>
           </h1>
           <PerformerRow show={show} />
           {show.tour && (

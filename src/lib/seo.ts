@@ -1,0 +1,170 @@
+import type { Metadata } from "next";
+import { INSTAGRAM_URL, SITE_URL } from "./site";
+
+/**
+ * SEO helpers shared by the public pages, the sitemap and the backup share image.
+ * Pure functions only (no database), so they can be tested.
+ */
+
+/** Size of the backup share image (the usual link-preview size). */
+export const SHARE_SIZE = { width: 1200, height: 630 } as const;
+/** Size of the wide show / tour poster (memory: two posters, wide 1376 × 768). */
+export const WIDE_POSTER_SIZE = { width: 1376, height: 768 } as const;
+
+export type ShareKind = "page" | "show" | "tour" | "venue" | "comedian" | "group";
+export const SHARE_KINDS: readonly ShareKind[] = ["page", "show", "tour", "venue", "comedian", "group"];
+
+/** Fixed pages that use the backup share image, with their title and line. */
+export const SHARE_PAGES = {
+  home: { title: "If it's live and it's funny, it's on the radar", sub: "Stand-up comedy in Egypt, Egyptian comedians on tour and visiting comedians" },
+  shows: { title: "All comedy shows", sub: "Stand-up shows in Egypt and on tour" },
+  tours: { title: "Comedy tours", sub: "Egyptian comedians on tour and visiting acts" },
+  comedians: { title: "Comedians", sub: "Stand-up comedians on the radar" },
+  groups: { title: "Comedy groups", sub: "Comedy groups and clubs on the radar" },
+  venues: { title: "Comedy venues", sub: "Where the shows happen" },
+  about: { title: "About Comedy Radar", sub: "If it's live and it's funny, it's on the radar" },
+  faq: { title: "FAQ", sub: "Questions about Comedy Radar" },
+  contact: { title: "Contact us", sub: "Tell us about a show or say hello" },
+  "for-comedians": { title: "For comedians", sub: "Put your shows on the radar" },
+  terms: { title: "Terms of use", sub: "Comedy Radar" },
+  privacy: { title: "Privacy policy", sub: "Comedy Radar" },
+} as const;
+export type SharePage = keyof typeof SHARE_PAGES;
+
+export function isSharePage(key: string): key is SharePage {
+  return Object.prototype.hasOwnProperty.call(SHARE_PAGES, key);
+}
+
+/** Address of the backup share image for a page, e.g. /og/venue/room-art-space. */
+export function sharePath(kind: ShareKind, slug: string): string {
+  return `/og/${kind}/${encodeURIComponent(slug)}`;
+}
+
+type OgImage = { url: string; width?: number; height?: number; alt: string };
+
+/** The backup share image, as an Open Graph image entry. */
+export function backupImage(kind: ShareKind, slug: string, alt: string): OgImage {
+  return { url: sharePath(kind, slug), ...SHARE_SIZE, alt };
+}
+
+/** The wide poster when there is one, otherwise the backup share image. */
+export function posterOrBackup(poster: string | null | undefined, kind: ShareKind, slug: string, alt: string): OgImage {
+  return poster ? { url: poster, ...WIDE_POSTER_SIZE, alt } : backupImage(kind, slug, alt);
+}
+
+/**
+ * Open Graph data for a fixed page. Next.js replaces the whole openGraph object
+ * from the layout when a page sets one, so every page passes the shared fields again.
+ */
+export function pageOpenGraph(
+  key: SharePage,
+  title: string,
+  description: string,
+  path: string,
+): NonNullable<Metadata["openGraph"]> {
+  return {
+    siteName: "Comedy Radar",
+    type: "website",
+    locale: "en",
+    url: path,
+    title,
+    description,
+    images: [backupImage("page", key, SHARE_PAGES[key].title)],
+  };
+}
+
+/** Open Graph data for a detail page (show, tour, comedian, group, venue). */
+export function detailOpenGraph(
+  path: string,
+  title: string,
+  description: string,
+  image: OgImage,
+  type: "website" | "profile" = "website",
+): NonNullable<Metadata["openGraph"]> {
+  return { siteName: "Comedy Radar", type, locale: "en", url: path, title, description, images: [image] };
+}
+
+const ARABIC = /[؀-ۿݐ-ݿࡰ-࢟ࢠ-ࣿﭐ-﷿ﹰ-﻿]/;
+
+/** True when the text has Arabic letters. */
+export function hasArabic(text: string | null | undefined): boolean {
+  return !!text && ARABIC.test(text);
+}
+
+/** lang="ar" for Arabic titles, so search engines and screen readers know the language. */
+export function langOf(text: string | null | undefined): "ar" | undefined {
+  return hasArabic(text) ? "ar" : undefined;
+}
+
+/** "Comedy Radar" as an organisation and as a website with a search box (homepage JSON-LD). */
+export function siteJsonLd() {
+  return [
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      "@id": `${SITE_URL}/#organization`,
+      name: "Comedy Radar",
+      url: SITE_URL,
+      logo: `${SITE_URL}/icon-512.png`,
+      email: "comedyradarnetwork@gmail.com",
+      sameAs: [INSTAGRAM_URL],
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "@id": `${SITE_URL}/#website`,
+      name: "Comedy Radar",
+      url: SITE_URL,
+      inLanguage: "en",
+      publisher: { "@id": `${SITE_URL}/#organization` },
+      potentialAction: {
+        "@type": "SearchAction",
+        target: { "@type": "EntryPoint", urlTemplate: `${SITE_URL}/search?q={search_term_string}` },
+        "query-input": "required name=search_term_string",
+      },
+    },
+  ];
+}
+
+/** JSON for a <script type="application/ld+json">, safe to put inside HTML. */
+export function jsonLdHtml(data: unknown): string {
+  return JSON.stringify(data).replace(/</g, "\\u003c");
+}
+
+/** How long past shows stay in the sitemap (people still search for a show after it). */
+export const PAST_SHOW_DAYS = 90;
+
+/** The cut-off date: shows that started before it are left out of the sitemap. */
+export function pastShowCutoff(now: Date): Date {
+  return new Date(now.getTime() - PAST_SHOW_DAYS * 24 * 60 * 60 * 1000);
+}
+
+/**
+ * Private areas search engines should not crawl. Sign in, password and search
+ * pages stay crawlable on purpose: they carry noindex, which Google only sees
+ * when it may open them.
+ */
+export const ROBOTS_DISALLOW = [
+  "/admin",
+  "/dashboard",
+  "/api/",
+  "/auth/",
+  "/claim/",
+  "/team/",
+];
+
+/** Fixed public pages in the sitemap: path, how often it changes and its weight. */
+export const STATIC_SITEMAP: { path: string; changeFrequency: "daily" | "weekly" | "monthly" | "yearly"; priority: number }[] = [
+  { path: "/", changeFrequency: "daily", priority: 1 },
+  { path: "/shows", changeFrequency: "daily", priority: 0.9 },
+  { path: "/tours", changeFrequency: "daily", priority: 0.8 },
+  { path: "/comedians", changeFrequency: "weekly", priority: 0.8 },
+  { path: "/groups", changeFrequency: "weekly", priority: 0.7 },
+  { path: "/venues", changeFrequency: "weekly", priority: 0.7 },
+  { path: "/about", changeFrequency: "monthly", priority: 0.4 },
+  { path: "/faq", changeFrequency: "monthly", priority: 0.4 },
+  { path: "/for-comedians", changeFrequency: "monthly", priority: 0.4 },
+  { path: "/contact", changeFrequency: "yearly", priority: 0.3 },
+  { path: "/terms", changeFrequency: "yearly", priority: 0.1 },
+  { path: "/privacy", changeFrequency: "yearly", priority: 0.1 },
+];

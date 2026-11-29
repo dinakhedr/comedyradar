@@ -20,6 +20,7 @@ import { ticketLink } from "@/lib/show-display";
 import { TrackedLink } from "@/components/analytics/tracked-link";
 import { ticketsClickEvent } from "@/lib/analytics-events";
 import { SITE_URL } from "@/lib/site";
+import { backupImage, detailOpenGraph, langOf } from "@/lib/seo";
 import { TrackView } from "@/components/page-tracker";
 
 const container = "mx-auto max-w-[1280px] px-[18px] md:px-8";
@@ -37,7 +38,12 @@ export async function generateMetadata({ params }: PageProps<"/groups/[slug]">):
     title,
     description,
     alternates: { canonical: `/groups/${group.slug}` },
-    openGraph: { title, description, images: group.photo_url ? [group.photo_url] : undefined },
+    openGraph: detailOpenGraph(
+      `/groups/${group.slug}`,
+      title,
+      description,
+      group.photo_url ? { url: group.photo_url, alt: group.name } : backupImage("group", group.slug, group.name),
+    ),
   };
 }
 
@@ -269,7 +275,7 @@ async function GroupContent({ params }: { params: PageProps<"/groups/[slug]">["p
                       </Link>
                     </h3>
                     <span className="truncate text-xs text-lavender-text">
-                      <bdi>{show.title}</bdi> · {show.city_name}
+                      <bdi lang={langOf(show.title)}>{show.title}</bdi> · {show.city_name}
                     </span>
                     {show.status === "sold_out" ? (
                       <span className="text-[13px] font-extrabold text-lavender-text">Sold out</span>

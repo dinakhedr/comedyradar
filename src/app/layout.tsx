@@ -8,6 +8,7 @@ import { analyticsEnabled } from "@/lib/analytics-events";
 import { TicketClickTracker } from "@/components/page-tracker";
 import { consentDefaultsScript } from "@/lib/consent";
 import { SITE_URL } from "@/lib/site";
+import { backupImage } from "@/lib/seo";
 
 const luckiestGuy = Luckiest_Guy({
   variable: "--font-luckiest-guy",
@@ -53,11 +54,15 @@ export const metadata: Metadata = {
   description:
     "If it's live and it's funny, it's on the radar. Every stand-up show in Egypt, Egyptian comedians on tour and visiting comedians, in one place.",
   manifest: "/site.webmanifest",
+  // Pages that set no openGraph of their own share the homepage image.
   openGraph: {
     siteName: "Comedy Radar",
     type: "website",
     locale: "en",
+    images: [backupImage("page", "home", "Comedy Radar")],
   },
+  // Google Search Console "HTML tag" code (the content="..." value), set in Vercel.
+  ...(process.env.GOOGLE_SITE_VERIFICATION ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } } : {}),
 };
 
 export const viewport: Viewport = {
