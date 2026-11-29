@@ -14,7 +14,7 @@ const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) 
 type Tab = "feature" | "solo";
 const TABS: { value: Tab; label: string; href: string; intro: string }[] = [
   { value: "feature", label: "Comedian feature", href: "/admin/social", intro: "Pick a comedian to make the Comedian Feature post for Instagram (1080 × 1350)." },
-  { value: "solo", label: "Solo show", href: "/admin/social?tab=solo", intro: "Pick a show with one comedian to make the Solo show post for Instagram (1080 × 1350)." },
+  { value: "solo", label: "Solo show", href: "/admin/social?tab=solo", intro: "Pick a show with one comedian or club to make the Solo show post for Instagram (1080 × 1350)." },
 ];
 
 async function Content({ searchParams }: { searchParams: PageProps<"/admin/social">["searchParams"] }) {

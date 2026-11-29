@@ -100,17 +100,19 @@ Reference: `docs/social-templates/solo-show.png`. Tab **Solo show** on `/admin/s
 Route: `GET /api/admin/social/solo-show/[showId]` → 1080 × 1350 PNG, super admin only (403 otherwise).
 Query: `zoom` (1–3, default 1), `posX` and `posY` (which part of the poster shows, in %, 0–100, default 50 and 50),
 `download=1` (file name `comedy-radar-<show-slug>-<yyyy-mm-dd>.png`, logged in the Activity log as
-`generate_social_image` with template `solo_show`, on the comedian).
+`generate_social_image` with template `solo_show`, on the comedian or group).
 Code: `src/lib/social/solo-show.tsx` (drawing), `src/lib/social/solo.ts` (data, dates, names, captions; tested in `solo.test.ts`).
 
-**Which shows.** Exactly one performer and it is a comedian (declined links do not count): not group
-shows, not lineups. Standalone shows and tour dates. The tab lists published and sold-out shows,
+**Which shows.** Exactly one performer (declined links do not count): a comedian, or a group /
+comedy club (e.g. Cairo Comedy Club). Shows with two or more performers are left out. Standalone shows and tour dates. The tab lists published and sold-out shows,
 upcoming by default (soonest first), with **Include past shows** to add older ones (newest first).
-Search: comedian (English or Arabic), show title or tour name. Filters: country, city, date range.
-Each row: date, comedian, show title, venue, city + flag, and a **Tour** tag for tour dates.
+Search: comedian or group / club (English or Arabic), show title or tour name. Filters: country, city, date range.
+Each row: date, comedian or group, show title, venue, city + flag, and a **Tour** tag for tour dates.
 
 **Data.**
-- Comedian English name: first word = first name, the rest = last name.
+- Comedian or group English name: first word = first name (white), the rest = last name (yellow).
+  No poster: the comedian's or the group's photo / logo fills the frame.
+- Caption for a group: the whole name where a comedian's first name goes ("Save the date: Cairo Comedy Club live in Cairo").
 - Title: the show title; if empty, the tour name.
 - Date and time from `starts_at` in the city's time zone. Cities have no time zone yet, so every
   city uses Africa/Cairo, like the rest of the site (times are entered in Cairo time). Weekday 3 letters

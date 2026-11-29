@@ -726,7 +726,7 @@ export async function getSocialComedians(): Promise<SocialComedian[]> {
 }
 
 /**
- * Shows with exactly one comedian (standalone or a tour date) for the Solo show
+ * Shows with exactly one performer (a comedian, or a group / club) for the Solo show
  * tab of Social images, soonest first. Only shows people can see on the site
  * (published or sold out); the page hides past ones unless asked.
  */
