@@ -326,6 +326,14 @@ function ShowRowSection({ id, title, accent, href, shows }: { id: string; title:
   );
 }
 
+function performerLd(p: ShowDetail["performers"][number]) {
+  return {
+    "@type": p.kind === "group" ? "PerformingGroup" : "Person",
+    name: p.name,
+    url: `${SITE_URL}/${p.kind === "group" ? "groups" : "comedians"}/${p.slug}`,
+  };
+}
+
 function eventJsonLd(show: ShowDetail) {
   const status =
     show.status === "cancelled" ? "https://schema.org/EventCancelled" : "https://schema.org/EventScheduled";
@@ -352,11 +360,10 @@ function eventJsonLd(show: ShowDetail) {
         addressCountry: show.city.country_code,
       },
     },
-    performer: show.performers.map((p) => ({
-      "@type": p.kind === "group" ? "PerformingGroup" : "Person",
-      name: p.name,
-      url: `${SITE_URL}/${p.kind === "group" ? "groups" : "comedians"}/${p.slug}`,
-    })),
+    performer: show.performers.map(performerLd),
+    // Organizers differ per show and are not stored, so the headliner (first
+    // billed comedian or group) stands in as the organizer (Dina, 2026-11-30).
+    ...(show.performers[0] ? { organizer: performerLd(show.performers[0]) } : {}),
     ...(show.ticket_url && show.status !== "cancelled"
       ? {
           offers: {
