@@ -78,7 +78,7 @@ Rules:
 | Analytics | Vercel Analytics (start), add GA4 later if needed | Track clicks on "Get tickets", Spotlight slides, podcast platform links |
 
 **Environment variables (Vercel and `.env.local`):**
-`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (the new publishable key, `sb_publishable_…`, safe in the browser), `SUPABASE_SECRET_KEY` (the new secret key, `sb_secret_…`, server only, never exposed to the browser), `NEXT_PUBLIC_SITE_URL`.
+`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (the new publishable key, `sb_publishable_…`, safe in the browser), `SUPABASE_SECRET_KEY` (the new secret key, `sb_secret_…`, server only, never exposed to the browser), `NEXT_PUBLIC_SITE_URL`, and optional `GOOGLE_SITE_VERIFICATION` (Google Search Console "HTML tag" code, production only; public, it appears in the page HTML).
 The project uses Supabase's new API keys; the legacy anon and service role keys are not used.
 
 ---
