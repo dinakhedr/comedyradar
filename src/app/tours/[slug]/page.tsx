@@ -74,6 +74,8 @@ function seriesJsonLd(tour: TourDetail) {
     ...(tour.description ? { description: tour.description } : {}),
     ...(tour.poster_url ? { image: [tour.poster_url] } : {}),
     performer,
+    // The comedian or group touring stands in as the organizer (not stored per show).
+    organizer: performer,
     subEvent: tour.dates.map((d) => ({
       "@type": "Event",
       name: d.title,
@@ -88,6 +90,7 @@ function seriesJsonLd(tour: TourDetail) {
       },
       ...(tour.poster_url ? { image: [tour.poster_url] } : {}),
       performer,
+      organizer: performer,
     })),
   };
 }
