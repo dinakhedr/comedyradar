@@ -4,26 +4,28 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { card } from "@/components/dashboard/ui";
 import { SocialImages } from "@/components/admin/social-images";
-import { SocialSolo } from "@/components/admin/social-solo";
-import { getSocialComedians, getSocialSoloShows } from "@/lib/data/admin";
+import { SocialShow } from "@/components/admin/social-show";
+import { getSocialComedians, getSocialShows } from "@/lib/data/admin";
 
 export const metadata: Metadata = { title: "Social images" };
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
 
-type Tab = "feature" | "solo";
+type Tab = "feature" | "show";
+// Old links used ?tab=solo (renamed to Show, 2026-11-30).
+const isShowTab = (v: string) => v === "show" || v === "solo";
 const TABS: { value: Tab; label: string; href: string; intro: string }[] = [
   { value: "feature", label: "Comedian feature", href: "/admin/social", intro: "Pick a comedian to make the Comedian Feature post for Instagram (1080 × 1350)." },
-  { value: "solo", label: "Solo show", href: "/admin/social?tab=solo", intro: "Pick a show with one comedian or club to make the Solo show post for Instagram (1080 × 1350)." },
+  { value: "show", label: "Show", href: "/admin/social?tab=show", intro: "Pick a show (a comedian, or a club with its lineup) to make the Show post for Instagram (1080 × 1350)." },
 ];
 
 async function Content({ searchParams }: { searchParams: PageProps<"/admin/social">["searchParams"] }) {
   await connection();
   const sp = await searchParams;
-  if (one(sp.tab) === "solo") {
-    const shows = await getSocialSoloShows();
+  if (isShowTab(one(sp.tab))) {
+    const shows = await getSocialShows();
     const id = one(sp.show);
-    return <SocialSolo shows={shows} initialId={shows.some((s) => s.id === id) ? id : ""} />;
+    return <SocialShow shows={shows} initialId={shows.some((s) => s.id === id) ? id : ""} />;
   }
   const comedians = await getSocialComedians();
   const slug = one(sp.slug);
@@ -32,7 +34,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/admin/socia
 }
 
 async function Tabs({ searchParams }: { searchParams: PageProps<"/admin/social">["searchParams"] }) {
-  const tab: Tab = one((await searchParams).tab) === "solo" ? "solo" : "feature";
+  const tab: Tab = isShowTab(one((await searchParams).tab)) ? "show" : "feature";
   const current = TABS.find((t) => t.value === tab)!;
   return (
     <>

@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { byCountryName } from "@/lib/countries";
 import { requireAccount } from "./dashboard";
 import type { SiteError } from "@/lib/site-errors";
-import { PUBLIC_STATUSES, SOLO_SHOW_SELECT, toSoloShow, type RawSoloShow, type SoloShow } from "@/lib/social/solo";
+import { PUBLIC_STATUSES, SHOW_POST_SELECT, toShowPost, type RawShowPost, type ShowPost } from "@/lib/social/show-post";
 
 /**
  * Super admin panel access (spec 11.5): accounts.is_super_admin and 2-step
@@ -726,19 +726,19 @@ export async function getSocialComedians(): Promise<SocialComedian[]> {
 }
 
 /**
- * Shows with exactly one performer (a comedian, or a group / club) for the Solo show
+ * Shows with at least one performer (a comedian, or a group / club with its lineup) for the Show
  * tab of Social images, soonest first. Only shows people can see on the site
  * (published or sold out); the page hides past ones unless asked.
  */
-export async function getSocialSoloShows(): Promise<SoloShow[]> {
+export async function getSocialShows(): Promise<ShowPost[]> {
   await requireSuperAdmin();
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("shows")
-    .select(SOLO_SHOW_SELECT)
+    .select(SHOW_POST_SELECT)
     .in("status", [...PUBLIC_STATUSES])
     .order("starts_at", { ascending: true })
     .limit(3000);
-  if (error) console.error("social solo shows", error.message);
-  return ((data ?? []) as unknown as RawSoloShow[]).map(toSoloShow).filter((s): s is SoloShow => s !== null);
+  if (error) console.error("social shows", error.message);
+  return ((data ?? []) as unknown as RawShowPost[]).map(toShowPost).filter((s): s is ShowPost => s !== null);
 }

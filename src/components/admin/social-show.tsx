@@ -8,7 +8,7 @@ import { ErrorNote, SuccessNote } from "@/components/status-note";
 import { byCountryName, flagOf } from "@/lib/countries";
 import { formatShowDate } from "@/lib/dates";
 import { instagramHandle } from "@/lib/social/text";
-import { DEFAULT_POSTER_FRAME, showDateParts, SOLO_TEMPLATES, soloCaption, type PosterFrame, type SoloShow, type SoloTemplate } from "@/lib/social/solo";
+import { DEFAULT_POSTER_FRAME, showDateParts, SHOW_POST_TEMPLATES, showPostCaption, type PosterFrame, type ShowPost, type ShowPostTemplate } from "@/lib/social/show-post";
 
 const norm = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[ً-ٰٟ̀-ͯ]/g, "").replace(/\s+/g, " ").trim();
 const CAPTION_MAX = 2200;
@@ -20,18 +20,17 @@ function imageUrl(id: string, frame: PosterFrame, download = false) {
   if (frame.y !== DEFAULT_POSTER_FRAME.y) u.set("posY", String(frame.y));
   if (download) u.set("download", "1");
   const qs = u.toString();
-  return `/api/admin/social/solo-show/${encodeURIComponent(id)}${qs ? `?${qs}` : ""}`;
+  return `/api/admin/social/show/${encodeURIComponent(id)}${qs ? `?${qs}` : ""}`;
 }
 
 /** The show's day in Cairo (yyyy-mm-dd), for the date range filter. */
-const dayOf = (s: SoloShow) => showDateParts(s.startsAt, s.timeZone).ymd;
+const dayOf = (s: ShowPost) => showDateParts(s.startsAt, s.timeZone).ymd;
 
 /**
- * Solo show tab of Social images: pick a show with one performer (a comedian
- * or a group / comedy club), see the
- * image, frame the poster, download the PNG or copy its link, and copy a caption.
+ * Show tab of Social images: pick a show (a comedian, or a club / group with
+ * its lineup), see the image, frame the poster, download the PNG or copy its link, and copy a caption.
  */
-export function SocialSolo({ shows, initialId }: { shows: SoloShow[]; initialId: string }) {
+export function SocialShow({ shows, initialId }: { shows: ShowPost[]; initialId: string }) {
   const [id, setId] = useState(initialId);
   const picked = shows.find((s) => s.id === id) ?? null;
   const [q, setQ] = useState("");
@@ -73,7 +72,7 @@ export function SocialSolo({ shows, initialId }: { shows: SoloShow[]; initialId:
       if (from && day < from) return false;
       if (to && day > to) return false;
       if (!n) return true;
-      return [s.performer.name, s.performer.name_ar ?? "", s.title, s.tourName ?? ""].some((v) => v && norm(v).includes(n));
+      return [s.performer.name, s.performer.name_ar ?? "", s.title, s.tourName ?? "", ...s.lineup.flatMap((c) => [c.name, c.name_ar ?? ""])].some((v) => v && norm(v).includes(n));
     });
     // Upcoming: soonest first. With past shows: newest first, so recent ones are near the top.
     return past ? [...list].reverse() : list;
@@ -86,13 +85,13 @@ export function SocialSolo({ shows, initialId }: { shows: SoloShow[]; initialId:
   const loading = Boolean(preview) && loadedSrc !== preview && !failed;
   const source = picked ? (picked.poster ? "poster" : picked.performer.photo_url ? "photo" : "none") : "none";
 
-  function pick(s: SoloShow) {
+  function pick(s: ShowPost) {
     setId(s.id);
     setFrame(DEFAULT_POSTER_FRAME);
     setDebouncedFrame(DEFAULT_POSTER_FRAME);
     setCopied(0);
     setCopyFailed(false);
-    window.history.replaceState(window.history.state, "", `/admin/social?tab=solo&show=${encodeURIComponent(s.id)}`);
+    window.history.replaceState(window.history.state, "", `/admin/social?tab=show&show=${encodeURIComponent(s.id)}`);
   }
 
   function clearFilters() {
@@ -121,11 +120,11 @@ export function SocialSolo({ shows, initialId }: { shows: SoloShow[]; initialId:
           1. Pick a show
         </h2>
         <div className="flex flex-col gap-1">
-          <label htmlFor="solo-q" className={labelCls}>
+          <label htmlFor="show-q" className={labelCls}>
             Search
           </label>
           <input
-            id="solo-q"
+            id="show-q"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Comedian or club (English or Arabic), show or tour"
@@ -135,11 +134,11 @@ export function SocialSolo({ shows, initialId }: { shows: SoloShow[]; initialId:
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div className="flex min-w-0 flex-col gap-1">
-            <label htmlFor="solo-country" className={labelCls}>
+            <label htmlFor="show-country" className={labelCls}>
               Country
             </label>
             <select
-              id="solo-country"
+              id="show-country"
               value={country}
               onChange={(e) => {
                 setCountry(e.target.value);
@@ -156,10 +155,10 @@ export function SocialSolo({ shows, initialId }: { shows: SoloShow[]; initialId:
             </select>
           </div>
           <div className="flex min-w-0 flex-col gap-1">
-            <label htmlFor="solo-city" className={labelCls}>
+            <label htmlFor="show-city" className={labelCls}>
               City
             </label>
-            <select id="solo-city" value={city} onChange={(e) => setCity(e.target.value)} className={`${inputCls} min-h-11`}>
+            <select id="show-city" value={city} onChange={(e) => setCity(e.target.value)} className={`${inputCls} min-h-11`}>
               <option value="">All cities</option>
               {cities.map((c) => (
                 <option key={c} value={c}>
@@ -169,16 +168,16 @@ export function SocialSolo({ shows, initialId }: { shows: SoloShow[]; initialId:
             </select>
           </div>
           <div className="flex min-w-0 flex-col gap-1">
-            <label htmlFor="solo-from" className={labelCls}>
+            <label htmlFor="show-from" className={labelCls}>
               From
             </label>
-            <input id="solo-from" type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} className={`${inputCls} min-h-11`} />
+            <input id="show-from" type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} className={`${inputCls} min-h-11`} />
           </div>
           <div className="flex min-w-0 flex-col gap-1">
-            <label htmlFor="solo-to" className={labelCls}>
+            <label htmlFor="show-to" className={labelCls}>
               To
             </label>
-            <input id="solo-to" type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className={`${inputCls} min-h-11`} />
+            <input id="show-to" type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className={`${inputCls} min-h-11`} />
           </div>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -196,7 +195,7 @@ export function SocialSolo({ shows, initialId }: { shows: SoloShow[]; initialId:
         {shows.length === 0 ? (
           <p className="text-radar-purple/80">No published shows with one performer yet.</p>
         ) : matches.length === 0 ? (
-          <p className="text-radar-purple/80">{past || filtered ? "No shows match these filters." : "No upcoming shows with one performer. Tick “Include past shows” to see older ones."}</p>
+          <p className="text-radar-purple/80">{past || filtered ? "No shows match these filters." : "No upcoming shows. Tick “Include past shows” to see older ones."}</p>
         ) : (
           <ul aria-label="Shows" className="-mx-2 flex max-h-[420px] flex-col overflow-y-auto xl:max-h-[640px]">
             {matches.map((s) => {
@@ -214,6 +213,9 @@ export function SocialSolo({ shows, initialId }: { shows: SoloShow[]; initialId:
                       {s.tourName && <span className="rounded-full bg-radar-purple px-2 py-0.5 text-xs font-extrabold text-white">Tour</span>}
                     </span>
                     <span className="font-extrabold break-words">{s.performer.name}</span>
+                    {s.lineup.length > 0 && (
+                      <span className="text-sm break-words text-radar-purple/80">With {s.lineup.map((c) => c.name).join(", ")}</span>
+                    )}
                     <span className="break-words">{s.title}</span>
                     <span className="text-sm break-words text-radar-purple/75">
                       {[s.venue, s.city].filter(Boolean).join(", ")} {s.countryCode && <span aria-label={s.country}>{flagOf(s.countryCode)}</span>}
@@ -226,9 +228,9 @@ export function SocialSolo({ shows, initialId }: { shows: SoloShow[]; initialId:
         )}
       </section>
 
-      <section aria-labelledby="make-solo" className={`${card} flex min-w-0 flex-col gap-4`}>
-        <h2 id="make-solo" className="text-heading font-extrabold">
-          2. Solo show image
+      <section aria-labelledby="make-show" className={`${card} flex min-w-0 flex-col gap-4`}>
+        <h2 id="make-show" className="text-heading font-extrabold">
+          2. Show image
         </h2>
         {!picked ? (
           <p className="text-radar-purple/80">Pick a show to see the image.</p>
@@ -239,7 +241,7 @@ export function SocialSolo({ shows, initialId }: { shows: SoloShow[]; initialId:
               <img
                 key={preview}
                 src={preview}
-                alt={`Solo show image for ${picked.performer.name}, ${picked.title}`}
+                alt={`Show image for ${picked.performer.name}, ${picked.title}`}
                 width={1080}
                 height={1350}
                 onLoad={() => setLoadedSrc(preview)}
@@ -319,9 +321,9 @@ function PosterControls({ frame, onChange }: { frame: PosterFrame; onChange: (f:
 }
 
 /** Instagram caption: pick a template, edit the words, copy. */
-function CaptionBox({ show }: { show: SoloShow }) {
-  const [template, setTemplate] = useState<SoloTemplate>("new");
-  const auto = soloCaption(show, template);
+function CaptionBox({ show }: { show: ShowPost }) {
+  const [template, setTemplate] = useState<ShowPostTemplate>("new");
+  const auto = showPostCaption(show, template);
   const [edited, setEdited] = useState<{ base: string; text: string } | null>(null);
   const text = edited && edited.base === auto ? edited.text : auto;
   const [copied, setCopied] = useState(0);
@@ -339,12 +341,12 @@ function CaptionBox({ show }: { show: SoloShow }) {
   }
 
   return (
-    <section aria-labelledby="solo-caption" className={`${card} flex min-w-0 flex-col gap-4 lg:col-span-2 xl:col-span-1`}>
-      <h2 id="solo-caption" className="text-heading font-extrabold">
+    <section aria-labelledby="show-caption" className={`${card} flex min-w-0 flex-col gap-4 lg:col-span-2 xl:col-span-1`}>
+      <h2 id="show-caption" className="text-heading font-extrabold">
         3. Instagram caption
       </h2>
       <div role="radiogroup" aria-label="Caption template" className="flex flex-wrap gap-2">
-        {SOLO_TEMPLATES.map((t) => (
+        {SHOW_POST_TEMPLATES.map((t) => (
           <button
             key={t.value}
             type="button"
@@ -358,16 +360,16 @@ function CaptionBox({ show }: { show: SoloShow }) {
         ))}
       </div>
       <div className="flex flex-col gap-1">
-        <label htmlFor="solo-caption-text" className={labelCls}>
+        <label htmlFor="show-caption-text" className={labelCls}>
           Caption
         </label>
         <textarea
-          id="solo-caption-text"
+          id="show-caption-text"
           value={text}
           onChange={(e) => setEdited({ base: auto, text: e.target.value })}
           rows={14}
           maxLength={CAPTION_MAX}
-          aria-describedby="solo-caption-count"
+          aria-describedby="show-caption-count"
           className="w-full rounded-button border-2 border-radar-purple/25 bg-white px-4 py-3 text-base text-radar-purple focus:border-radar-purple"
         />
         <div className="flex flex-wrap items-start justify-between gap-2">
@@ -376,7 +378,12 @@ function CaptionBox({ show }: { show: SoloShow }) {
               ? "You can change the words here before copying. Picking another template starts it again."
               : `This ${show.performer.kind === "group" ? "group" : "comedian"} has no Instagram link, so the Follow line is left out. Add it on their profile to include it.`}
           </p>
-          <p id="solo-caption-count" className="shrink-0 text-xs font-bold text-radar-purple/70">
+          {show.lineup.some((c) => !instagramHandle(c.instagram_url)) && (
+            <p className="text-xs text-radar-purple/70">
+              No Instagram link for {show.lineup.filter((c) => !instagramHandle(c.instagram_url)).map((c) => c.name).join(", ")}, so the Lineup line shows their name.
+            </p>
+          )}
+          <p id="show-caption-count" className="shrink-0 text-xs font-bold text-radar-purple/70">
             {count.toLocaleString("en-US")} / {CAPTION_MAX.toLocaleString("en-US")}
           </p>
         </div>

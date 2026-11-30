@@ -12,7 +12,7 @@ with `ImageResponse` from `next/og` (Satori + Resvg). Super admin only (with 2-s
 | Text rules (name split, possessive, font auto-fit) | `src/lib/social/text.ts` (tested in `text.test.ts`) |
 | Fonts, logo, photo as data URL, super admin check | `src/lib/social/server.ts` |
 | Image route | `src/app/api/admin/social/<template>/[slug or showId]/route.tsx` |
-| Admin page (one tab per template) | `src/app/admin/(panel)/social/page.tsx` + `src/components/admin/social-images.tsx` (Comedian feature), `social-solo.tsx` (Solo show) |
+| Admin page (one tab per template) | `src/app/admin/(panel)/social/page.tsx` + `src/components/admin/social-images.tsx` (Comedian feature), `social-show.tsx` (Show) |
 | Arabic text (word order, joined letters) | `src/lib/social/arabic.ts` (tested in `arabic.test.ts`) |
 | Render test (real PNG, checks the size) | `src/lib/social/render.test.ts` |
 
@@ -94,17 +94,20 @@ Every upcoming show, date and venue for {FirstName}, all in one place. New dates
 
 ---
 
-## 2. Solo show (`solo-show`)
+## 2. Show (`show`)
 
-Reference: `docs/social-templates/solo-show.png`. Tab **Solo show** on `/admin/social` (`?tab=solo&show=<id>`).
-Route: `GET /api/admin/social/solo-show/[showId]` → 1080 × 1350 PNG, super admin only (403 otherwise).
+(Called "Solo show" until 2026-11-30; renamed because it is also used for club shows. Old `?tab=solo` links still open it.)
+
+Reference: `docs/social-templates/show.png`. Tab **Show** on `/admin/social` (`?tab=show&show=<id>`).
+Route: `GET /api/admin/social/show/[showId]` → 1080 × 1350 PNG, super admin only (403 otherwise).
 Query: `zoom` (1–3, default 1), `posX` and `posY` (which part of the poster shows, in %, 0–100, default 50 and 50),
 `download=1` (file name `comedy-radar-<show-slug>-<yyyy-mm-dd>.png`, logged in the Activity log as
-`generate_social_image` with template `solo_show`, on the comedian or group).
-Code: `src/lib/social/solo-show.tsx` (drawing), `src/lib/social/solo.ts` (data, dates, names, captions; tested in `solo.test.ts`).
+`generate_social_image` with template `show_post` (`solo_show` before 2026-11-30), on the main act).
+Code: `src/lib/social/show-post-image.tsx` (drawing), `src/lib/social/show-post.ts` (data, dates, names, captions; tested in `show-post.test.ts`).
 
-**Which shows.** Exactly one performer (declined links do not count): a comedian, or a group /
-comedy club (e.g. Cairo Comedy Club). Shows with two or more performers are left out. Standalone shows and tour dates. The tab lists published and sold-out shows,
+**Which shows.** Any show with at least one performer (declined links do not count). The **main act** (name on the
+image, {FullName}, {HandleLine}, {NameTag}) is the group / comedy club when there is one (e.g. Cairo Jazz Club),
+else the headliner (billing order 1). The other comedians are the **lineup** (billing order) and go in {LineupLine}. Standalone shows and tour dates. The tab lists published and sold-out shows,
 upcoming by default (soonest first), with **Include past shows** to add older ones (newest first).
 Search: comedian or group / club (English or Arabic), show title or tour name. Filters: country, city, date range.
 Each row: date, comedian or group, show title, venue, city + flag, and a **Tour** tag for tour dates.
@@ -171,11 +174,12 @@ Each row: date, comedian or group, show title, venue, city + flag, and a **Tour*
 No handle, prices, "get tickets" wording, labels or pills: Comedy Radar does not sell tickets.
 
 **Instagram captions** (template buttons above the caption box; editable, **Copy caption**, character counter
-out of 2,200). Built by `soloCaption` in `src/lib/social/solo.ts`. Same placeholders as the Comedian Feature
+out of 2,200). Built by `showPostCaption` in `src/lib/social/show-post.ts`. Same placeholders as the Comedian Feature
 ({FirstName}, {FullName}, {FirstNamePossessive}, {HandleLine}, {NameTag}), plus {ShowTitle}, {Weekday} (Thursday),
 {Day} (3), {Month} (December), {Time} (8:00 PM), {Venue}, {City}, {Country}, {CityTag} (city in lower case with only
 letters and digits: `riyadh`, `6thofoctober`) and {TourLine} (`Part of {TourName}.` for a tour date; the
-whole line is left out otherwise, like {HandleLine}).
+whole line is left out otherwise, like {HandleLine}) and {LineupLine} (`🎤 Lineup: @hamzabahaa, @ghadasalah, …`: each
+lineup comedian's Instagram handle, or their name when they have none; left out when there is no lineup).
 
 Template 1, **New show**:
 
@@ -189,6 +193,7 @@ Template 1, **New show**:
 
 🎟 Show details and ticket link: link in bio
 {HandleLine}
+{LineupLine}
 
 #standupcomedy #comedyradar #{CityTag}comedy {NameTag}
 ```
@@ -205,6 +210,7 @@ Tag the friend you're going with 👇
 
 🎟 Show details and ticket link: link in bio
 {HandleLine}
+{LineupLine}
 
 #standupcomedy #comedyradar #{CityTag}comedy {NameTag}
 ```

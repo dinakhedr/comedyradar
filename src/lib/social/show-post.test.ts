@@ -6,16 +6,16 @@ import {
   posterFrameOf,
   showDateParts,
   sizedFlagSvg,
-  soloCaption,
-  soloFileName,
-  soloNameLayout,
-  toSoloShow,
-  type RawSoloShow,
-  type SoloShow,
-} from "./solo";
+  showPostCaption,
+  showPostFileName,
+  showNameLayout,
+  toShowPost,
+  type RawShowPost,
+  type ShowPost,
+} from "./show-post";
 
 const comedian = { id: "c1", name: "Taha Desouky", name_ar: "طه دسوقي", slug: "taha-desouky", photo_url: null, instagram_url: "https://instagram.com/tahadesouky" };
-const raw = (over: Partial<RawSoloShow> = {}): RawSoloShow => ({
+const raw = (over: Partial<RawShowPost> = {}): RawShowPost => ({
   id: "s1",
   slug: "ana-zay-elfol-maly-riyadh",
   title: "Ana Zay Elfol Maly",
@@ -31,36 +31,61 @@ const raw = (over: Partial<RawSoloShow> = {}): RawSoloShow => ({
   ...over,
 });
 
-describe("toSoloShow", () => {
+describe("toShowPost", () => {
   it("keeps a show with exactly one comedian, place from the venue", () => {
-    const s = toSoloShow(raw())!;
+    const s = toShowPost(raw())!;
     expect(s.performer).toMatchObject({ name: "Taha Desouky", kind: "comedian" });
     expect([s.venue, s.city, s.country, s.countryCode]).toEqual(["Venue name", "Riyadh", "Saudi Arabia", "SA"]);
     expect(s.tourName).toBeNull();
   });
   it("keeps a show by one group or comedy club", () => {
     const club = { id: "g1", name: "Cairo Comedy Club", name_ar: null, slug: "cairo-comedy-club", photo_url: "https://x/club.png", instagram_url: null };
-    const s = toSoloShow(raw({ show_performers: [{ comedian_id: null, group_id: "g1", link_status: "accepted", comedians: null, comedy_groups: club }] }))!;
+    const s = toShowPost(raw({ show_performers: [{ comedian_id: null, group_id: "g1", link_status: "accepted", comedians: null, comedy_groups: club }] }))!;
     expect(s.performer).toEqual({ ...club, kind: "group" });
     // A group link without its row (e.g. not readable) is skipped.
-    expect(toSoloShow(raw({ show_performers: [{ comedian_id: null, group_id: "g", link_status: "accepted", comedians: null }] }))).toBeNull();
+    expect(toShowPost(raw({ show_performers: [{ comedian_id: null, group_id: "g", link_status: "accepted", comedians: null }] }))).toBeNull();
   });
-  it("skips shows with two or more performers, ignores declined links", () => {
-    const two = raw().show_performers!.concat({ comedian_id: "c2", group_id: null, link_status: "accepted", comedians: { ...comedian, id: "c2" } });
-    expect(toSoloShow(raw({ show_performers: two }))).toBeNull();
-    const declined = raw().show_performers!.concat({ comedian_id: "c2", group_id: null, link_status: "declined", comedians: { ...comedian, id: "c2" } });
-    expect(toSoloShow(raw({ show_performers: declined }))).not.toBeNull();
-    expect(toSoloShow(raw({ show_performers: [] }))).toBeNull();
+  it("keeps a club with its lineup: club is the main act, comedians in billing order", () => {
+    const club = { id: "g9", name: "Cairo Jazz Club", name_ar: null, slug: "cairo-jazz-club", photo_url: null, instagram_url: "https://www.instagram.com/cairojazzclub/" };
+    const hamza = { ...comedian, id: "c2", name: "Hamza Bahaa", instagram_url: "https://instagram.com/hamzabahaa" };
+    const ghada = { ...comedian, id: "c3", name: "Ghada Salah", instagram_url: null };
+    const s = toShowPost(
+      raw({
+        show_performers: [
+          { comedian_id: "c3", group_id: null, link_status: "accepted", billing_order: 3, comedians: ghada },
+          { comedian_id: "c2", group_id: null, link_status: "pending", billing_order: 2, comedians: hamza },
+          { comedian_id: null, group_id: "g9", link_status: "accepted", billing_order: 1, comedians: null, comedy_groups: club },
+          { comedian_id: "c1", group_id: null, link_status: "declined", billing_order: 4, comedians: comedian },
+        ],
+      }),
+    )!;
+    expect(s.performer).toMatchObject({ name: "Cairo Jazz Club", kind: "group" });
+    expect(s.lineup.map((c) => c.name)).toEqual(["Hamza Bahaa", "Ghada Salah"]);
+    const caption = showPostCaption(s);
+    expect(caption).toContain("📸 Follow @cairojazzclub\n🎤 Lineup: @hamzabahaa, Ghada Salah\n");
+    expect(showPostCaption(s, "save")).toContain("🎤 Lineup: @hamzabahaa, Ghada Salah");
+  });
+  it("a lineup without a club: the headliner is the main act", () => {
+    const two = raw().show_performers!.concat({ comedian_id: "c2", group_id: null, link_status: "accepted", billing_order: 2, comedians: { ...comedian, id: "c2", name: "Ali Quandil" } });
+    const s = toShowPost(raw({ show_performers: two }))!;
+    expect(s.performer.name).toBe("Taha Desouky");
+    expect(s.lineup.map((c) => c.name)).toEqual(["Ali Quandil"]);
+    expect(toShowPost(raw({ show_performers: [] }))).toBeNull();
+  });
+  it("a one-act show has an empty lineup and no Lineup line", () => {
+    const s = toShowPost(raw())!;
+    expect(s.lineup).toEqual([]);
+    expect(showPostCaption(s)).not.toContain("Lineup");
   });
   it("uses the tour name when the title is empty, and the tour poster when the show has none", () => {
-    const s = toSoloShow(raw({ title: " ", tour_id: "t", tours: { name: "Let's Make It Personal", poster_url: "https://x/tour.jpg", poster_tall_url: null } }))!;
+    const s = toShowPost(raw({ title: " ", tour_id: "t", tours: { name: "Let's Make It Personal", poster_url: "https://x/tour.jpg", poster_tall_url: null } }))!;
     expect(s.title).toBe("Let's Make It Personal");
     expect(s.tourName).toBe("Let's Make It Personal");
     expect(s.poster).toBe("https://x/tour.jpg");
-    expect(toSoloShow(raw({ poster_url: "https://x/own.jpg", tour_id: "t", tours: { name: "T", poster_url: "https://x/tour.jpg", poster_tall_url: null } }))!.poster).toBe("https://x/own.jpg");
+    expect(toShowPost(raw({ poster_url: "https://x/own.jpg", tour_id: "t", tours: { name: "T", poster_url: "https://x/tour.jpg", poster_tall_url: null } }))!.poster).toBe("https://x/own.jpg");
   });
   it("falls back to the show's city when there is no venue", () => {
-    const s = toSoloShow(raw({ venues: null }))!;
+    const s = toShowPost(raw({ venues: null }))!;
     expect([s.venue, s.city]).toEqual(["", "Jeddah"]);
   });
 });
@@ -75,30 +100,30 @@ describe("dates", () => {
     expect(showDateParts("2026-12-03T22:30:00Z").time).toBe("12:30 AM");
   });
   it("makes the file name", () => {
-    expect(soloFileName("ana-zay-elfol-maly-riyadh", "2026-12-03T18:00:00Z")).toBe("comedy-radar-ana-zay-elfol-maly-riyadh-2026-12-03.png");
-    expect(soloFileName("", "2026-12-03T18:00:00Z")).toBe("comedy-radar-show-2026-12-03.png");
+    expect(showPostFileName("ana-zay-elfol-maly-riyadh", "2026-12-03T18:00:00Z")).toBe("comedy-radar-ana-zay-elfol-maly-riyadh-2026-12-03.png");
+    expect(showPostFileName("", "2026-12-03T18:00:00Z")).toBe("comedy-radar-show-2026-12-03.png");
   });
 });
 
-describe("soloNameLayout", () => {
+describe("showNameLayout", () => {
   it("one line at 64px for a normal name", () => {
-    expect(soloNameLayout("Taha Desouky")).toMatchObject({ first: "Taha", last: "Desouky", size: 64, twoLines: false });
+    expect(showNameLayout("Taha Desouky")).toMatchObject({ first: "Taha", last: "Desouky", size: 64, twoLines: false });
   });
   it("shrinks before going to two lines", () => {
-    const l = soloNameLayout("Mohamed Abdelrahman");
+    const l = showNameLayout("Mohamed Abdelrahman");
     expect(l.twoLines).toBe(false);
     expect(l.size).toBeLessThan(64);
     expect(l.size).toBeGreaterThanOrEqual(44);
   });
   it("two lines when even 44px is too wide", () => {
-    expect(soloNameLayout("Mohamed Abdel Rahman El Sayed")).toMatchObject({ first: "Mohamed", last: "Abdel Rahman El Sayed", twoLines: true });
+    expect(showNameLayout("Mohamed Abdel Rahman El Sayed")).toMatchObject({ first: "Mohamed", last: "Abdel Rahman El Sayed", twoLines: true });
   });
 });
 
 describe("captions", () => {
-  const show = toSoloShow(raw())! as SoloShow;
+  const show = toShowPost(raw())! as ShowPost;
   it("New show", () => {
-    expect(soloCaption(show, "new")).toBe(
+    expect(showPostCaption(show, "new")).toBe(
       [
         "Taha Desouky is on the radar 📡",
         "",
@@ -115,7 +140,7 @@ describe("captions", () => {
   });
   it("Save the date, with a tour line and no Instagram", () => {
     const s = { ...show, tourName: "Let's Make It Personal", performer: { ...show.performer, instagram_url: null } };
-    expect(soloCaption(s, "save")).toBe(
+    expect(showPostCaption(s, "save")).toBe(
       [
         "Save the date: Taha live in Riyadh 🎤",
         "",
@@ -131,10 +156,10 @@ describe("captions", () => {
     );
   });
   it("a club keeps its whole name in Save the date", () => {
-    const s: SoloShow = { ...show, performer: { id: "g1", name: "Cairo Comedy Club", name_ar: null, slug: "cairo-comedy-club", photo_url: null, instagram_url: null, kind: "group" } };
-    expect(soloCaption(s, "save").split("\n")[0]).toBe("Save the date: Cairo Comedy Club live in Riyadh 🎤");
-    expect(soloCaption(s).split("\n")[0]).toBe("Cairo Comedy Club is on the radar 📡");
-    expect(soloCaption(s)).toContain("#CairoComedyClub");
+    const s: ShowPost = { ...show, performer: { id: "g1", name: "Cairo Comedy Club", name_ar: null, slug: "cairo-comedy-club", photo_url: null, instagram_url: null, kind: "group" } };
+    expect(showPostCaption(s, "save").split("\n")[0]).toBe("Save the date: Cairo Comedy Club live in Riyadh 🎤");
+    expect(showPostCaption(s).split("\n")[0]).toBe("Cairo Comedy Club is on the radar 📡");
+    expect(showPostCaption(s)).toContain("#CairoComedyClub");
   });
   it("city tag", () => {
     expect(cityTag("6th of October")).toBe("6thofoctober");

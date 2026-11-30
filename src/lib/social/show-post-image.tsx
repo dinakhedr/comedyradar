@@ -1,12 +1,12 @@
 /**
- * Solo show Instagram template (1080 × 1350), drawn with next/og.
+ * Show Instagram template (1080 × 1350), drawn with next/og.
  * Every value here comes from docs/social-templates.md (template 2): change both together.
  * Satori only understands flexbox and inline styles, so there are no classes.
  */
 import { arabicGlyphs, hasArabic, isRtl, wordsLeftToRight, wrapLines } from "./arabic";
-import { coverPlacement, DEFAULT_POSTER_FRAME, INFO_WIDTH, showDateParts, soloNameLayout, type PosterFrame } from "./solo";
+import { coverPlacement, DEFAULT_POSTER_FRAME, INFO_WIDTH, showDateParts, showNameLayout, type PosterFrame } from "./show-post";
 
-export const SOLO_SIZE = { width: 1080, height: 1350 } as const;
+export const SHOW_POST_SIZE = { width: 1080, height: 1350 } as const;
 
 const PURPLE = "#2B0B4F";
 const YELLOW = "#FFD60A";
@@ -29,7 +29,7 @@ function venueNameSize(text: string): number {
 /** Country badge height: border 3 + padding 14 + flag 43 + padding 14 + border 3. */
 const BADGE_H = 77;
 
-export type SoloShowInput = {
+export type ShowPostInput = {
   name: string;
   title: string;
   startsAt: string;
@@ -128,9 +128,9 @@ function Line({ text, family, weight, size, maxWidth, rtl }: { text: string; fam
   );
 }
 
-export function SoloShowImage({ name, title, startsAt, timeZone, venue, area = "", city, country, poster, flag, logo, frame = DEFAULT_POSTER_FRAME }: SoloShowInput) {
+export function ShowPostImage({ name, title, startsAt, timeZone, venue, area = "", city, country, poster, flag, logo, frame = DEFAULT_POSTER_FRAME }: ShowPostInput) {
   const d = showDateParts(startsAt, timeZone);
-  const n = soloNameLayout(name);
+  const n = showNameLayout(name);
   // Venue row: the venue name big beside the pin, then "Area, City" small under it.
   // With no venue, the city goes big and the country small.
   const big = venue || city || country;
