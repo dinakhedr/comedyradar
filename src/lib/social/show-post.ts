@@ -1,7 +1,7 @@
 /**
- * Solo show social image (docs/social-templates.md, template 2): which shows
+ * Show social image (docs/social-templates.md, template 2): which shows
  * count, the date parts, text sizes, file name and caption. Pure functions,
- * tested in solo.test.ts and shared by the admin page and the image route.
+ * tested in show-post.test.ts and shared by the admin page and the image route.
  */
 import { pickPosters } from "@/lib/posters";
 import { CHAR_WIDTH, instagramHandle, nameTag, splitName } from "./text";
@@ -10,12 +10,12 @@ import { CHAR_WIDTH, instagramHandle, nameTag, splitName } from "./text";
 export const DEFAULT_TIME_ZONE = "Africa/Cairo";
 
 /** The columns the picker and the image route read (one query shape for both). */
-export const SOLO_SHOW_SELECT =
+export const SHOW_POST_SELECT =
   "id, slug, title, starts_at, status, poster_url, poster_tall_url, tour_id, " +
   "tours(name, poster_url, poster_tall_url), " +
   "venues(name, area, cities(name, countries(code, name))), " +
   "cities(name, countries(code, name)), " +
-  "show_performers(comedian_id, group_id, link_status, comedians(id, name, name_ar, slug, photo_url, instagram_url), " +
+  "show_performers(comedian_id, group_id, link_status, billing_order, comedians(id, name, name_ar, slug, photo_url, instagram_url), " +
   "comedy_groups(id, name, name_ar, slug, photo_url, instagram_url))";
 
 /** Shows that people can see on the site (the default list, with or without past dates). */
@@ -24,9 +24,9 @@ export const PUBLIC_STATUSES = ["published", "sold_out"] as const;
 type Place = { name: string; countries: { code: string; name: string } | null } | null;
 type RawPerson = { id: string; name: string; name_ar: string | null; slug: string; photo_url: string | null; instagram_url: string | null };
 
-/** The one act on the show: a comedian, or a group / comedy club (e.g. Cairo Comedy Club). */
-export type SoloPerformer = RawPerson & { kind: "comedian" | "group" };
-export type RawSoloShow = {
+/** An act on the show: a comedian, or a group / comedy club (e.g. Cairo Comedy Club). */
+export type ShowPerformer = RawPerson & { kind: "comedian" | "group" };
+export type RawShowPost = {
   id: string;
   slug: string;
   title: string | null;
@@ -39,11 +39,18 @@ export type RawSoloShow = {
   venues: { name: string; area?: string | null; cities: Place } | null;
   cities: Place;
   show_performers:
-    | { comedian_id: string | null; group_id: string | null; link_status: string; comedians: RawPerson | null; comedy_groups?: RawPerson | null }[]
+    | {
+        comedian_id: string | null;
+        group_id: string | null;
+        link_status: string;
+        billing_order?: number | null;
+        comedians: RawPerson | null;
+        comedy_groups?: RawPerson | null;
+      }[]
     | null;
 };
 
-export type SoloShow = {
+export type ShowPost = {
   id: string;
   slug: string;
   title: string;
@@ -52,8 +59,10 @@ export type SoloShow = {
   status: string;
   /** The show's own wide poster, else the tour's; null when there is none. */
   poster: string | null;
-  /** The comedian, or the group / club, performing. */
-  performer: SoloPerformer;
+  /** The main act: the group / club when there is one, else the headliner comedian. */
+  performer: ShowPerformer;
+  /** The other comedians on the bill (the lineup), in billing order; empty for a one-act show. */
+  lineup: ShowPerformer[];
   venue: string;
   /** The venue's area inside its city (e.g. Sheikh Zayed), or "". */
   area: string;
@@ -65,21 +74,30 @@ export type SoloShow = {
 };
 
 /**
- * A show for the Solo show tab, or null when it does not have exactly one
- * performer (declined links do not count). The performer can be a comedian
- * or a group / comedy club.
+ * A show for the Show tab, or null when it has no performer (declined links
+ * do not count). The main act is the group / comedy club when there is one,
+ * else the headliner (billing order 1); the other comedians are the lineup.
+ * Example: Cairo Jazz Club with five comedians = club + lineup of five.
  */
-export function toSoloShow(s: RawSoloShow): SoloShow | null {
-  const perf = (s.show_performers ?? []).filter((p) => p.link_status !== "declined");
-  if (perf.length !== 1) return null;
-  const p = perf[0];
-  const performer: SoloPerformer | null =
-    p.comedian_id && p.comedians
-      ? { ...p.comedians, kind: "comedian" }
-      : p.group_id && p.comedy_groups
-        ? { ...p.comedy_groups, kind: "group" }
-        : null;
-  if (!performer) return null;
+export function toShowPost(s: RawShowPost): ShowPost | null {
+  const acts = (s.show_performers ?? [])
+    .filter((p) => p.link_status !== "declined")
+    .map((p, i) => ({
+      order: p.billing_order ?? 1,
+      i,
+      act:
+        p.comedian_id && p.comedians
+          ? ({ ...p.comedians, kind: "comedian" } as ShowPerformer)
+          : p.group_id && p.comedy_groups
+            ? ({ ...p.comedy_groups, kind: "group" } as ShowPerformer)
+            : null,
+    }))
+    .filter((a): a is { order: number; i: number; act: ShowPerformer } => a.act !== null)
+    .sort((a, b) => a.order - b.order || a.i - b.i)
+    .map((a) => a.act);
+  if (acts.length === 0) return null;
+  const performer = acts.find((a) => a.kind === "group") ?? acts[0];
+  const lineup = acts.filter((a) => a !== performer && a.kind === "comedian");
   const city = s.venues?.cities ?? s.cities;
   const tourName = s.tour_id && s.tours?.name ? s.tours.name.trim() : null;
   const title = (s.title ?? "").trim() || tourName || "";
@@ -92,6 +110,7 @@ export function toSoloShow(s: RawSoloShow): SoloShow | null {
     status: s.status,
     poster: pickPosters(s, s.tour_id ? s.tours : null).wide,
     performer,
+    lineup,
     venue: (s.venues?.name ?? "").trim(),
     area: (s.venues?.area ?? "").trim(),
     city: (city?.name ?? "").trim(),
@@ -122,7 +141,7 @@ export function showDateParts(iso: string, timeZone = DEFAULT_TIME_ZONE) {
 }
 
 /** Download file name: comedy-radar-<show-slug>-<yyyy-mm-dd>.png */
-export function soloFileName(slug: string, iso: string, timeZone = DEFAULT_TIME_ZONE): string {
+export function showPostFileName(slug: string, iso: string, timeZone = DEFAULT_TIME_ZONE): string {
   const safe = slug.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/-{2,}/g, "-").replace(/^-+|-+$/g, "").slice(0, 120) || "show";
   return `comedy-radar-${safe}-${showDateParts(iso, timeZone).ymd}.png`;
 }
@@ -135,7 +154,7 @@ export const INFO_WIDTH = 632;
  * column. If it still does not fit, first and last name go on two lines
  * (each line may shrink the same way).
  */
-export function soloNameLayout(name: string): { first: string; last: string; size: number; twoLines: boolean } {
+export function showNameLayout(name: string): { first: string; last: string; size: number; twoLines: boolean } {
   const { first, last } = splitName(name);
   const one = [first, last].filter(Boolean).join(" ");
   const fits = (text: string, size: number) => [...text].length * CHAR_WIDTH * size <= INFO_WIDTH;
@@ -154,18 +173,18 @@ export function cityTag(city: string): string {
     .replace(/[^a-z0-9]+/g, "");
 }
 
-export type SoloTemplate = "new" | "save";
-export const SOLO_TEMPLATES: { value: SoloTemplate; label: string }[] = [
+export type ShowPostTemplate = "new" | "save";
+export const SHOW_POST_TEMPLATES: { value: ShowPostTemplate; label: string }[] = [
   { value: "new", label: "New show" },
   { value: "save", label: "Save the date" },
 ];
 
 /**
- * Instagram caption for the Solo show post. {TourLine} and {HandleLine} are
- * left out (the whole line) when the show is not part of a tour or the
- * performer has no Instagram link.
+ * Instagram caption for the Show post. {TourLine}, {HandleLine} and
+ * {LineupLine} are left out (the whole line) when the show is not part of a
+ * tour, the main act has no Instagram link, or there is no lineup.
  */
-export function soloCaption(show: SoloShow, template: SoloTemplate = "new"): string {
+export function showPostCaption(show: ShowPost, template: ShowPostTemplate = "new"): string {
   const fullName = show.performer.name.replace(/\s+/g, " ").trim();
   // A group or club keeps its whole name ("Cairo Comedy Club live in Cairo"), a comedian goes by first name.
   const first = show.performer.kind === "group" ? fullName : splitName(fullName).first;
@@ -173,6 +192,7 @@ export function soloCaption(show: SoloShow, template: SoloTemplate = "new"): str
   const handle = instagramHandle(show.performer.instagram_url);
   const tourLine = show.tourName ? `Part of ${show.tourName}.` : null;
   const handleLine = handle ? `📸 Follow ${handle}` : null;
+  const lineupLine = lineupText(show.lineup);
   const tagCity = cityTag(show.city);
   const tags = ["#standupcomedy", "#comedyradar", tagCity ? `#${tagCity}comedy` : "", nameTag(fullName)].filter(Boolean).join(" ");
   const place = [show.venue, show.city, show.country].filter(Boolean).join(", ");
@@ -190,6 +210,7 @@ export function soloCaption(show: SoloShow, template: SoloTemplate = "new"): str
           "",
           "🎟 Show details and ticket link: link in bio",
           ...opt(handleLine),
+          ...opt(lineupLine),
           "",
           tags,
         ]
@@ -203,10 +224,20 @@ export function soloCaption(show: SoloShow, template: SoloTemplate = "new"): str
           "",
           "🎟 Show details and ticket link: link in bio",
           ...opt(handleLine),
+          ...opt(lineupLine),
           "",
           tags,
         ];
   return lines.join("\n");
+}
+
+/**
+ * {LineupLine}: "🎤 Lineup: @a, @b, Ghada Salah": each lineup comedian's
+ * Instagram handle, or their name when they have no Instagram link.
+ */
+export function lineupText(lineup: ShowPerformer[]): string | null {
+  if (lineup.length === 0) return null;
+  return `🎤 Lineup: ${lineup.map((c) => instagramHandle(c.instagram_url) ?? c.name.replace(/\s+/g, " ").trim()).join(", ")}`;
 }
 
 /**

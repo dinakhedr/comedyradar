@@ -3,11 +3,11 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { ImageResponse } from "next/og";
-import { SOLO_SIZE, SoloShowImage, type SoloShowInput } from "./solo-show";
-import { imageSize, sizedFlagSvg } from "./solo";
+import { SHOW_POST_SIZE, ShowPostImage, type ShowPostInput } from "./show-post-image";
+import { imageSize, sizedFlagSvg } from "./show-post";
 
 /**
- * Renders the real Solo show template to a PNG and checks its size, for the
+ * Renders the real Show template to a PNG and checks its size, for the
  * cases in docs/social-templates.md: poster, no poster, long name, long
  * country, Arabic title, and flags for Egypt, Saudi Arabia, Jordan and Lebanon.
  * SOCIAL_OUT=dir saves the PNGs; SOCIAL_POSTER=/path/to.jpg uses a real poster.
@@ -17,7 +17,7 @@ const ab = (b: Buffer) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLeng
 const font = async (f: string) => ab(await readFile(join(root, "assets/fonts", f)));
 const svg = async (p: string) => `data:image/svg+xml;base64,${(await readFile(join(root, p))).toString("base64")}`;
 
-async function poster(): Promise<SoloShowInput["poster"]> {
+async function poster(): Promise<ShowPostInput["poster"]> {
   if (process.env.SOCIAL_POSTER) {
     const b = await readFile(process.env.SOCIAL_POSTER);
     return { src: `data:image/jpeg;base64,${b.toString("base64")}`, size: imageSize(b) };
@@ -26,17 +26,17 @@ async function poster(): Promise<SoloShowInput["poster"]> {
   return { src: `data:image/png;base64,${dot}`, size: imageSize(Buffer.from(dot, "base64")) };
 }
 
-async function render(file: string, input: Omit<SoloShowInput, "logo" | "flag" | "poster"> & { code: string; withPoster: boolean }) {
+async function render(file: string, input: Omit<ShowPostInput, "logo" | "flag" | "poster"> & { code: string; withPoster: boolean }) {
   const { code, withPoster, ...rest } = input;
   const res = new ImageResponse(
-    createElement(SoloShowImage, {
+    createElement(ShowPostImage, {
       ...rest,
       poster: withPoster ? await poster() : null,
       flag: `data:image/svg+xml;base64,${Buffer.from(sizedFlagSvg(await readFile(join(root, `node_modules/flag-icons/flags/4x3/${code.toLowerCase()}.svg`), "utf8"))).toString("base64")}`,
       logo: await svg("public/brand/logos/comedy-radar-horizontal-dark.svg"),
     }),
     {
-      ...SOLO_SIZE,
+      ...SHOW_POST_SIZE,
       fonts: [
         { name: "Luckiest Guy", data: await font("LuckiestGuy-Regular.ttf"), weight: 400, style: "normal" },
         { name: "Nunito", data: await font("Nunito-Bold.ttf"), weight: 700, style: "normal" },
@@ -48,14 +48,14 @@ async function render(file: string, input: Omit<SoloShowInput, "logo" | "flag" |
   const png = Buffer.from(await res.arrayBuffer());
   if (process.env.SOCIAL_OUT) {
     const { writeFile } = await import("node:fs/promises");
-    await writeFile(join(process.env.SOCIAL_OUT, `solo-${file}.png`), png);
+    await writeFile(join(process.env.SOCIAL_OUT, `show-${file}.png`), png);
   }
   return png;
 }
 
 const base = { startsAt: "2026-12-03T18:00:00Z", venue: "Venue name", withPoster: true };
 
-describe("Solo show image", () => {
+describe("Show image", () => {
   it.each<[string, Parameters<typeof render>[1]]>([
     ["reference", { ...base, name: "Taha Desouky", title: "Ana Zay Elfol Maly", city: "Riyadh", country: "Saudi Arabia", code: "SA" }],
     ["no-poster", { ...base, withPoster: false, name: "Taha Desouky", title: "Ana Zay Elfol Maly", city: "Cairo", country: "Egypt", code: "EG" }],

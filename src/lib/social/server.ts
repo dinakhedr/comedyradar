@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createClient } from "@/lib/supabase/server";
 import { logoWithoutBackground } from "./share-card";
-import { imageSize, sizedFlagSvg } from "./solo";
+import { imageSize, sizedFlagSvg } from "./show-post";
 
 /**
  * Fonts and logo for the social images. Satori cannot read woff2, so the TTF
