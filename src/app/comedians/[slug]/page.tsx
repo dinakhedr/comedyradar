@@ -327,14 +327,21 @@ async function ComedianContent({ params }: { params: PageProps<"/comedians/[slug
                   </Link>
                 </div>
               </div>
-              {g.otherMembers.length > 0 && (
-                <ul className="flex flex-wrap gap-3 md:gap-4" aria-label={`Other members of ${g.name}`}>
-                  {g.otherMembers.map((m, i) => (
+              {g.members.length > 0 && (
+                <ul className="flex flex-wrap gap-3 md:gap-4" aria-label={`Members of ${g.name}`}>
+                  {g.members.map((m, i) => (
                     <li key={m.id}>
-                      <Link href={`/comedians/${m.slug}`} className="group flex w-[72px] flex-col items-center gap-1 text-center md:w-[88px]">
-                        <Avatar person={m} ring={i % 2 === 0 ? "pink" : "yellow"} size="h-14 w-14 md:h-16 md:w-16" />
-                        <span className="text-xs font-extrabold group-hover:text-spotlight-yellow">{m.name}</span>
-                      </Link>
+                      {m.id === c.id ? (
+                        <span aria-current="page" className="flex w-[72px] flex-col items-center gap-1 text-center md:w-[88px]">
+                          <Avatar person={m} ring={i % 2 === 0 ? "pink" : "yellow"} size="h-14 w-14 md:h-16 md:w-16" />
+                          <span className="text-xs font-extrabold">{m.name}</span>
+                        </span>
+                      ) : (
+                        <Link href={`/comedians/${m.slug}`} className="group flex w-[72px] flex-col items-center gap-1 text-center md:w-[88px]">
+                          <Avatar person={m} ring={i % 2 === 0 ? "pink" : "yellow"} size="h-14 w-14 md:h-16 md:w-16" />
+                          <span className="text-xs font-extrabold group-hover:text-spotlight-yellow">{m.name}</span>
+                        </Link>
+                      )}
                     </li>
                   ))}
                 </ul>

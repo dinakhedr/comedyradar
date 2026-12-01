@@ -18,7 +18,7 @@ export type Podcast = {
   links: { label: string; url: string }[];
 };
 
-export type ComedianGroup = Person & { otherMembers: Person[]; member_count: number; upcoming_count: number };
+export type ComedianGroup = Person & { members: Person[]; member_count: number; upcoming_count: number };
 
 export type ComedianDetail = Socials & {
   id: string;
@@ -105,7 +105,7 @@ export async function getComedian(slug: string): Promise<ComedianDetail | null> 
       .map((m) => person(m.comedians!));
     return {
       ...person(g),
-      otherMembers: members.filter((m) => m.id !== c.id),
+      members,
       member_count: members.length,
       upcoming_count: showRows.filter((s) => (s.group_ids ?? []).includes(g.id)).length,
     };
