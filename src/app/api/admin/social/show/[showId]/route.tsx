@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import { SHOW_POST_SIZE, ShowPostImage } from "@/lib/social/show-post-image";
 import { flagDataUrl, imageDataUrl, socialAssets, superAdminClient } from "@/lib/social/server";
-import { posterFrameOf, SHOW_POST_SELECT, showPostFileName, toShowPost, type RawShowPost } from "@/lib/social/show-post";
+import { posterFrameOf, SHOW_POST_SELECT, showPostFileName, showPostHeadings, toShowPost, type RawShowPost } from "@/lib/social/show-post";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const plain = (body: string, status: number) => new Response(body, { status, headers: { "cache-control": "no-store" } });
@@ -47,11 +47,12 @@ export async function GET(request: Request, ctx: RouteContext<"/api/admin/social
   const headers: Record<string, string> = { "cache-control": "private, no-store" };
   if (download) headers["content-disposition"] = `attachment; filename="${showPostFileName(show.slug, show.startsAt, show.timeZone)}"`;
 
+  const headings = showPostHeadings(show);
   return new ImageResponse(
     (
       <ShowPostImage
-        name={show.performer.name}
-        title={show.title}
+        name={headings.name}
+        title={headings.title}
         startsAt={show.startsAt}
         timeZone={show.timeZone}
         venue={show.venue}

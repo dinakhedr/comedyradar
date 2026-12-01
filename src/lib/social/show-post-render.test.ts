@@ -66,6 +66,8 @@ describe("Show image", () => {
     ["area", { ...base, name: "Taha Desouky", title: "Ana zay el fol maly", venue: "The Theatre", area: "Sheikh Zayed", city: "Giza", country: "Egypt", code: "EG" }],
     ["long-venue", { ...base, name: "Mohamed Helmy", title: "Plus One Middle East Tour", venue: "Al Manara International Conference Center", area: "New Cairo", city: "Cairo", country: "Egypt", code: "EG" }],
     ["club", { ...base, name: "Cairo Comedy Club", title: "No Pressure VOL.3", venue: "ROOM Art Space – Garden City", area: "Garden City", city: "Cairo", country: "Egypt", code: "EG" }],
+    // "Show all comedians equally": the show name is the big line, the lineup the small one (Dina, 2026-12-01).
+    ["equal-lineup", { ...base, name: "Egyptian Standup Comedy Show", title: "Badr Nour, Fekry Tarek, Reem Nabil", venue: "SOL Sky Bar", area: "Umm Hurair", city: "Dubai", country: "United Arab Emirates", code: "AE" }],
     ["uae", { ...base, name: "Taha Desouky", title: "Let's Make It Personal", city: "Abu Dhabi", country: "United Arab Emirates", code: "AE" }],
   ])("renders %s at 1080 × 1350", async (file, input) => {
     const png = await render(file, input);
