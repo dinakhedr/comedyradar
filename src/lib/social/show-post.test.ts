@@ -104,6 +104,12 @@ describe("toShowPost", () => {
       expect(caption).not.toContain("Follow");
       expect(caption).toContain("🎤 Lineup: @tahadesouky, @fekrytarekfekry, @reem.naabil\n");
     }
+    // The show name leads the caption instead of the main act, and is not repeated.
+    const fresh = showPostCaption(equal, "new");
+    expect(fresh.startsWith("Ana Zay Elfol Maly is on the radar 📡\n\n🗓 ")).toBe(true);
+    expect(fresh.split("Ana Zay Elfol Maly").length).toBe(2);
+    const save = showPostCaption(equal, "save");
+    expect(save).toMatch(/^Save the date: Ana Zay Elfol Maly live in .+ 🎤\n\n[A-Z][a-z]+day /);
     // Tick off: as before.
     expect(showPostCaption(toShowPost(raw({ show_performers: rows }))!)).toContain("📸 Follow @tahadesouky\n🎤 Lineup: @fekrytarekfekry, @reem.naabil\n");
     // The image: show title big, lineup small; without the tick, the main act big.
