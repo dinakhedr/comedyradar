@@ -72,6 +72,25 @@ describe("toShowPost", () => {
     expect(s.lineup.map((c) => c.name)).toEqual(["Ali Quandil"]);
     expect(toShowPost(raw({ show_performers: [] }))).toBeNull();
   });
+  it("lists special guests right after the main act, then the rest of the lineup", () => {
+    const hakeem = { ...comedian, id: "c2", name: "Hakeem Diab", instagram_url: "https://instagram.com/hakeem.diab1" };
+    const fatma = { ...comedian, id: "c3", name: "Fatma Maarouf", instagram_url: "https://instagram.com/fatmamarouf" };
+    const rows = (guests: string[]) =>
+      raw().show_performers!.concat(
+        { comedian_id: "c2", group_id: null, link_status: "accepted", billing_order: 2, is_special_guest: guests.includes("c2"), comedians: hakeem },
+        { comedian_id: "c3", group_id: null, link_status: "accepted", billing_order: 3, is_special_guest: guests.includes("c3"), comedians: fatma },
+      );
+    const one = toShowPost(raw({ show_performers: rows(["c2"]) }))!;
+    expect(one.lineup.map((c) => c.special_guest)).toEqual([true, false]);
+    expect(showPostCaption(one)).toContain("📸 Follow @tahadesouky\n🌟 Special guest: @hakeem.diab1\n🎤 Lineup: @fatmamarouf\n");
+    expect(showPostCaption(one, "save")).toContain("📸 Follow @tahadesouky\n🌟 Special guest: @hakeem.diab1\n🎤 Lineup: @fatmamarouf\n");
+    // Everyone in the lineup is a special guest: no Lineup line, plural label.
+    const both = showPostCaption(toShowPost(raw({ show_performers: rows(["c2", "c3"]) }))!);
+    expect(both).not.toContain("Lineup");
+    expect(both).toContain("🌟 Special guests: @hakeem.diab1, @fatmamarouf\n");
+    // No guests: no Special guest line.
+    expect(showPostCaption(toShowPost(raw({ show_performers: rows([]) }))!)).not.toContain("Special guest");
+  });
   it("a one-act show has an empty lineup and no Lineup line", () => {
     const s = toShowPost(raw())!;
     expect(s.lineup).toEqual([]);

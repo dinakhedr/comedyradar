@@ -15,7 +15,7 @@ export const SHOW_POST_SELECT =
   "tours(name, poster_url, poster_tall_url), " +
   "venues(name, area, cities(name, countries(code, name))), " +
   "cities(name, countries(code, name)), " +
-  "show_performers(comedian_id, group_id, link_status, billing_order, comedians(id, name, name_ar, slug, photo_url, instagram_url), " +
+  "show_performers(comedian_id, group_id, link_status, billing_order, is_special_guest, comedians(id, name, name_ar, slug, photo_url, instagram_url), " +
   "comedy_groups(id, name, name_ar, slug, photo_url, instagram_url))";
 
 /** Shows that people can see on the site (the default list, with or without past dates). */
@@ -25,7 +25,7 @@ type Place = { name: string; countries: { code: string; name: string } | null } 
 type RawPerson = { id: string; name: string; name_ar: string | null; slug: string; photo_url: string | null; instagram_url: string | null };
 
 /** An act on the show: a comedian, or a group / comedy club (e.g. Cairo Comedy Club). */
-export type ShowPerformer = RawPerson & { kind: "comedian" | "group" };
+export type ShowPerformer = RawPerson & { kind: "comedian" | "group"; /** Starred in the lineup by the super admin. */ special_guest?: boolean };
 export type RawShowPost = {
   id: string;
   slug: string;
@@ -44,6 +44,7 @@ export type RawShowPost = {
         group_id: string | null;
         link_status: string;
         billing_order?: number | null;
+        is_special_guest?: boolean | null;
         comedians: RawPerson | null;
         comedy_groups?: RawPerson | null;
       }[]
@@ -87,7 +88,7 @@ export function toShowPost(s: RawShowPost): ShowPost | null {
       i,
       act:
         p.comedian_id && p.comedians
-          ? ({ ...p.comedians, kind: "comedian" } as ShowPerformer)
+          ? ({ ...p.comedians, kind: "comedian", special_guest: p.is_special_guest === true } as ShowPerformer)
           : p.group_id && p.comedy_groups
             ? ({ ...p.comedy_groups, kind: "group" } as ShowPerformer)
             : null,
@@ -182,7 +183,9 @@ export const SHOW_POST_TEMPLATES: { value: ShowPostTemplate; label: string }[] =
 /**
  * Instagram caption for the Show post. {TourLine}, {HandleLine} and
  * {LineupLine} are left out (the whole line) when the show is not part of a
- * tour, the main act has no Instagram link, or there is no lineup.
+ * tour, the main act has no Instagram link, or there is no lineup. Special
+ * guests get their own line right after the main act's Follow line, before
+ * the rest of the lineup (Dina, 2026-12-01).
  */
 export function showPostCaption(show: ShowPost, template: ShowPostTemplate = "new"): string {
   const fullName = show.performer.name.replace(/\s+/g, " ").trim();
@@ -192,7 +195,8 @@ export function showPostCaption(show: ShowPost, template: ShowPostTemplate = "ne
   const handle = instagramHandle(show.performer.instagram_url);
   const tourLine = show.tourName ? `Part of ${show.tourName}.` : null;
   const handleLine = handle ? `📸 Follow ${handle}` : null;
-  const lineupLine = lineupText(show.lineup);
+  const lineupLine = lineupText(show.lineup.filter((c) => !c.special_guest));
+  const guestLine = specialGuestText(show.lineup);
   const tagCity = cityTag(show.city);
   const tags = ["#standupcomedy", "#comedyradar", tagCity ? `#${tagCity}comedy` : "", nameTag(fullName)].filter(Boolean).join(" ");
   const place = [show.venue, show.city, show.country].filter(Boolean).join(", ");
@@ -210,6 +214,7 @@ export function showPostCaption(show: ShowPost, template: ShowPostTemplate = "ne
           "",
           "🎟 Show details and ticket link: link in bio",
           ...opt(handleLine),
+          ...opt(guestLine),
           ...opt(lineupLine),
           "",
           tags,
@@ -224,6 +229,7 @@ export function showPostCaption(show: ShowPost, template: ShowPostTemplate = "ne
           "",
           "🎟 Show details and ticket link: link in bio",
           ...opt(handleLine),
+          ...opt(guestLine),
           ...opt(lineupLine),
           "",
           tags,
@@ -238,6 +244,17 @@ export function showPostCaption(show: ShowPost, template: ShowPostTemplate = "ne
 export function lineupText(lineup: ShowPerformer[]): string | null {
   if (lineup.length === 0) return null;
   return `🎤 Lineup: ${lineup.map((c) => instagramHandle(c.instagram_url) ?? c.name.replace(/\s+/g, " ").trim()).join(", ")}`;
+}
+
+/**
+ * {GuestLine}: "🌟 Special guest: @a" (or "Special guests: @a, @b") for the
+ * lineup comedians starred as special guests; null when there are none.
+ */
+export function specialGuestText(lineup: ShowPerformer[]): string | null {
+  const guests = lineup.filter((c) => c.special_guest);
+  if (guests.length === 0) return null;
+  const names = guests.map((c) => instagramHandle(c.instagram_url) ?? c.name.replace(/\s+/g, " ").trim()).join(", ");
+  return `🌟 Special guest${guests.length > 1 ? "s" : ""}: ${names}`;
 }
 
 /**
