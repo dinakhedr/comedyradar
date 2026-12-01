@@ -125,7 +125,9 @@ async function storeShow(form: FormData, accountId: string, admin: boolean): Pro
     ({ id, slug } = made);
   }
 
-  await savePerformers(supabase, accountId, id, performer, form.getAll("member_ids").map(String), new Set(form.getAll("keep_lineup").map(String)));
+  // Only the super admin stars special guests (a trigger also guards the column).
+  const special = admin ? new Set(form.getAll("special_guest").map(String)) : undefined;
+  await savePerformers(supabase, accountId, id, performer, form.getAll("member_ids").map(String), new Set(form.getAll("keep_lineup").map(String)), special);
 
   // Duplicate: the copy keeps the posters of the show it came from (read with the same access rules).
   const copyFrom = showId ? "" : text(form.get("copy_from"));

@@ -38,7 +38,7 @@ export type ShowDetail = {
   performers: Performer[];
 };
 
-export type Performer = (Person & { kind: "group"; is_club: boolean; members: Person[] }) | (Person & { kind: "comedian" });
+export type Performer = (Person & { kind: "group"; is_club: boolean; members: Person[] }) | (Person & { kind: "comedian"; special_guest?: boolean });
 
 type Raw = Omit<ShowDetail, "city" | "venue" | "tour" | "performers"> & {
   cities: { name: string; slug: string; countries: { name: string; code: string } };
@@ -46,6 +46,7 @@ type Raw = Omit<ShowDetail, "city" | "venue" | "tour" | "performers"> & {
   tours: { name: string; slug: string; status: string; poster_url: string | null; poster_tall_url: string | null } | null;
   show_performers: {
     billing_order: number;
+    is_special_guest: boolean | null;
     comedians: (Person & { status: string }) | null;
     comedy_groups:
       | (Person & {
@@ -78,7 +79,7 @@ export async function getShow(slug: string): Promise<ShowDetail | null> {
         "price_max, currency, ticket_url, poster_url, poster_tall_url, language, age_rating, " +
         "cities!inner(name, slug, countries!inner(name, code)), " +
         "venues(name, slug, address, map_url, capacity, status), tours(name, slug, status, poster_url, poster_tall_url), " +
-        `show_performers(billing_order, comedians(${PERSON}), ` +
+        `show_performers(billing_order, is_special_guest, comedians(${PERSON}), ` +
         `comedy_groups(${PERSON}, is_club, group_members(display_order, left_on, comedians(${PERSON}))))`,
     )
     .eq("slug", slug)
@@ -102,7 +103,7 @@ export async function getShow(slug: string): Promise<ShowDetail | null> {
           .map((m) => person(m.comedians!));
         return [{ kind: "group" as const, ...person(g), is_club: g.is_club === true, members }];
       }
-      if (pub(p.comedians)) return [{ kind: "comedian" as const, ...person(p.comedians) }];
+      if (pub(p.comedians)) return [{ kind: "comedian" as const, ...person(p.comedians), special_guest: p.is_special_guest === true }];
       return [];
     });
 
