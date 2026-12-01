@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useId, useState, useTransition } from "react";
+import { useActionState, useEffect, useId, useState, useTransition } from "react";
 import { adminCreateProfile, createProfile, findComedians, type CreateState } from "@/app/actions/profiles";
 import { adminEditPath } from "@/lib/admin-paths";
 import { errorCls, FormMessage, inputCls, labelCls } from "@/components/auth/fields";
@@ -78,14 +78,18 @@ export function MemberPicker({
   label = "Members already on Comedy Radar",
   hint = "A member who manages their own page is asked first, and shows on the group page once they accept.",
   listLabel = "Members added",
+  onChange,
 }: {
   initial: { id: string; name: string }[];
   label?: string;
   hint?: string;
   listLabel?: string;
+  /** Told whenever the list changes (the show form's live preview uses it). */
+  onChange?: (members: { id: string; name: string }[]) => void;
 }) {
   const id = useId();
   const [members, setMembers] = useState(initial);
+  useEffect(() => onChange?.(members), [members, onChange]);
   const [q, setQ] = useState("");
   const [found, setFound] = useState<{ id: string; name: string; status: string }[] | null>(null);
   const [pending, start] = useTransition();

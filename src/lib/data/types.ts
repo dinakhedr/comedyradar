@@ -22,6 +22,8 @@ export type ShowRow = {
   comedian_ids: string[];
   group_ids: string[];
   performer_count: number;
+  /** Every act on the bill, main act first (billing order). */
+  lineup_names: string[];
 };
 
 export type TourRow = {

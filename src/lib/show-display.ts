@@ -69,6 +69,23 @@ export function performerHref(show: ShowRow): string | null {
   return show.headliner_type === "group" ? `/groups/${show.headliner_slug}` : `/comedians/${show.headliner_slug}`;
 }
 
+/**
+ * The rest of the lineup after the main act, for the show card (Dina, 2026-12-01, option A):
+ * the card reads "Badr Nour, Fekry Tarek, Reem Nabil". Empty when the main act is alone.
+ */
+export function lineupRest(show: Pick<ShowRow, "headliner_name" | "lineup_names">): string[] {
+  const names = show.lineup_names ?? [];
+  if (names.length < 2) return [];
+  // The view lists the main act first; drop it however it is spelled there.
+  return names[0] === show.headliner_name ? names.slice(1) : names.filter((n) => n !== show.headliner_name);
+}
+
+/** "A", "A and B", "A, B and C". */
+export function joinNames(names: string[]): string {
+  if (names.length < 2) return names[0] ?? "";
+  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+
 /** Where "Get tickets" goes: the official seller, or the show page when there is no link. */
 export function ticketLink(show: ShowRow): { href: string; external: boolean } {
   if (show.ticket_url) return { href: withReferral(show.ticket_url, show.slug), external: true };
