@@ -218,13 +218,17 @@ export function showPostCaption(show: ShowPost, template: ShowPostTemplate = "ne
   const tags = ["#standupcomedy", "#comedyradar", tagCity ? `#${tagCity}comedy` : "", nameTag(fullName)].filter(Boolean).join(" ");
   const place = [show.venue, show.city, show.country].filter(Boolean).join(", ");
   const opt = (v: string | null) => (v ? [v] : []);
+  // Same rule as the image: with the tick on a comedian's show, the show name leads the caption
+  // ("Egyptian Standup Comedy Show is on the radar 📡") and is not repeated under it (Dina, 2026-12-01).
+  const showLed = show.equalLineup && show.performer.kind === "comedian" && !!show.title;
+  const when = `${d.weekdayLong} ${d.day} ${d.monthLong}, ${d.time}${show.venue ? ` at ${show.venue}` : ""}.`;
 
   const lines =
     template === "new"
       ? [
-          `${fullName} is on the radar 📡`,
+          `${showLed ? show.title : fullName} is on the radar 📡`,
           "",
-          show.title,
+          ...(showLed ? [] : [show.title]),
           `🗓 ${d.weekdayLong} ${d.day} ${d.monthLong} · ${d.time}`,
           ...(place ? [`📍 ${place}`] : []),
           ...opt(tourLine),
@@ -237,9 +241,9 @@ export function showPostCaption(show: ShowPost, template: ShowPostTemplate = "ne
           tags,
         ]
       : [
-          `Save the date: ${first} live in ${show.city || show.country} 🎤`,
+          `Save the date: ${showLed ? show.title : first} live in ${show.city || show.country} 🎤`,
           "",
-          `${show.title} · ${d.weekdayLong} ${d.day} ${d.monthLong}, ${d.time}${show.venue ? ` at ${show.venue}` : ""}.`,
+          showLed ? when : `${show.title} · ${when}`,
           ...opt(tourLine),
           "",
           "Tag the friend you're going with 👇",
