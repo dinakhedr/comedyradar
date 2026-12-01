@@ -6,7 +6,7 @@ import {
   posterFrameOf,
   showDateParts,
   sizedFlagSvg,
-  showPostCaption,
+  showPostCaption, showPostHeadings,
   showPostFileName,
   showNameLayout,
   toShowPost,
@@ -106,6 +106,13 @@ describe("toShowPost", () => {
     }
     // Tick off: as before.
     expect(showPostCaption(toShowPost(raw({ show_performers: rows }))!)).toContain("📸 Follow @tahadesouky\n🎤 Lineup: @fekrytarekfekry, @reem.naabil\n");
+    // The image: show title big, lineup small; without the tick, the main act big.
+    expect(showPostHeadings(equal)).toEqual({ name: "Ana Zay Elfol Maly", title: "Taha Desouky, Fekry Tarek, Reem Nabil" });
+    expect(showPostHeadings(toShowPost(raw({ show_performers: rows }))!)).toEqual({ name: "Taha Desouky", title: "Ana Zay Elfol Maly" });
+    // A club or group show keeps its name big even with the tick.
+    const club = { ...comedian, id: "g1", name: "Cairo Comedy Club", instagram_url: null };
+    const clubShow = toShowPost(raw({ equal_lineup: true, show_performers: [{ comedian_id: null, group_id: "g1", link_status: "accepted", billing_order: 1, comedians: null, comedy_groups: club }, ...rows.slice(1)] }))!;
+    expect(showPostHeadings(clubShow)).toEqual({ name: "Cairo Comedy Club", title: "Ana Zay Elfol Maly" });
     // A one-act show ignores the tick.
     expect(showPostCaption(toShowPost(raw({ equal_lineup: true }))!)).toContain("📸 Follow @tahadesouky");
   });

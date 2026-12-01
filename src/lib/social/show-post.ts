@@ -126,6 +126,17 @@ export function toShowPost(s: RawShowPost): ShowPost | null {
   };
 }
 
+/**
+ * The two text lines under the date: the main act big and the show title small, or, for a
+ * show with "Show all comedians equally" ticked, the show title big and the lineup small
+ * ("Badr Nour, Fekry Tarek, Reem Nabil"), unless the main act is a club or group (Dina, 2026-12-01).
+ */
+export function showPostHeadings(show: Pick<ShowPost, "performer" | "lineup" | "title" | "equalLineup">): { name: string; title: string } {
+  // Only when the main act is a comedian: a club or group show keeps its name big.
+  if (!show.equalLineup || !show.title || show.performer.kind === "group") return { name: show.performer.name, title: show.title };
+  return { name: show.title, title: [show.performer, ...show.lineup].map((p) => p.name.replace(/\s+/g, " ").trim()).join(", ") };
+}
+
 /** Date parts in the city's time zone: THU / 03 / DEC / 8:00 PM, and the long forms for captions. */
 export function showDateParts(iso: string, timeZone = DEFAULT_TIME_ZONE) {
   const d = new Date(iso);
