@@ -1,7 +1,8 @@
 /**
  * Filters, sort and pages of the All shows page (docs/website-spec.md, 7.1).
  * Everything lives in the address, e.g.
- * /shows?when=weekend&zone=local&city=cairo&sort=new&page=2, so results can be shared.
+ * /shows?when=weekend&zone=local&in=eg&city=cairo&sort=new&page=2, so results can be shared.
+ * The country uses ?in= so it stays apart from the header country menu (?country=).
  */
 import { cairoMidnight, cairoParts, whenRange } from "./dates";
 
@@ -20,6 +21,8 @@ export type ShowsFilters = {
   from: string | null;
   to: string | null;
   zone: ShowsZone;
+  /** Country code (EG, SA…), from ?in=sa. */
+  country: string | null;
   city: string | null;
   /** Performer filter: a comedian or a group, by slug. */
   comedian: string | null;
@@ -37,6 +40,7 @@ export const DEFAULT_FILTERS: ShowsFilters = {
   from: null,
   to: null,
   zone: "all",
+  country: null,
   city: null,
   comedian: null,
   group: null,
@@ -86,6 +90,7 @@ const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v
 const oneOf = <T extends string>(v: string, list: { value: T }[], fallback: T): T =>
   list.some((o) => o.value === v) ? (v as T) : fallback;
 const slug = (v: string) => (/^[a-z0-9-]{1,80}$/.test(v) ? v : null);
+const countryCode = (v: string) => (/^[a-zA-Z]{2}$/.test(v) ? v.toUpperCase() : null);
 const isoDay = (v: string) => (/^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) ? v : null);
 
 /** Reads the filters from the address; anything unknown falls back to the default. */
@@ -104,6 +109,7 @@ export function parseShowsFilters(raw: Raw, preset: { city?: string } = {}): Sho
     from: when === "dates" ? from : null,
     to: when === "dates" ? to : null,
     zone: oneOf(first(raw.zone), ZONE_OPTIONS, "all"),
+    country: preset.city ? null : countryCode(first(raw.in)),
     city: preset.city ?? slug(first(raw.city)),
     comedian,
     group: comedian ? null : slug(first(raw.group)),
@@ -133,6 +139,7 @@ export function showsHref(
     if (f.to) p.set("to", f.to);
   }
   if (f.zone !== "all") p.set("zone", f.zone);
+  if (f.country && base === "/shows") p.set("in", f.country.toLowerCase());
   // On /shows/city/[city] the city is part of the path.
   if (f.city && base === "/shows") p.set("city", f.city);
   if (f.comedian) p.set("comedian", f.comedian);
@@ -175,7 +182,7 @@ export function showsWindow(f: Pick<ShowsFilters, "when" | "from" | "to">, now: 
 
 /** Number of filters set beyond "when" and sort (the "Filters (N)" button on mobile). */
 export function countMoreFilters(f: ShowsFilters): number {
-  return [f.zone !== "all", !!f.city, !!(f.comedian || f.group), f.type !== "all", !!f.lang, f.hideSoldOut].filter(
+  return [f.zone !== "all", !!f.country, !!f.city, !!(f.comedian || f.group), f.type !== "all", !!f.lang, f.hideSoldOut].filter(
     Boolean,
   ).length;
 }
@@ -185,11 +192,12 @@ export type FilterChip = { label: string; remove: Partial<ShowsFilters> };
 /** Removable chips for the active filters (mobile). Labels for city and performer are passed in. */
 export function activeChips(
   f: ShowsFilters,
-  names: { city?: string | null; performer?: string | null } = {},
+  names: { country?: string | null; city?: string | null; performer?: string | null } = {},
 ): FilterChip[] {
   const chips: FilterChip[] = [];
   if (f.q) chips.push({ label: `“${f.q}”`, remove: { q: "" } });
   if (f.when === "dates") chips.push({ label: datesLabel(f.from, f.to), remove: { when: "all", from: null, to: null } });
+  if (f.country) chips.push({ label: names.country ?? f.country, remove: { country: null, city: null } });
   if (f.city) chips.push({ label: names.city ?? f.city, remove: { city: null } });
   if (f.zone !== "all") chips.push({ label: ZONE_OPTIONS.find((o) => o.value === f.zone)!.label, remove: { zone: "all" } });
   if (f.comedian || f.group)

@@ -5,6 +5,7 @@ import { ShowCard } from "../show-card";
 import { getCities } from "@/lib/data/home";
 import { countUpcomingShows, getPerformerOptions, getShowsPage, type PerformerOption } from "@/lib/data/shows";
 import type { City, ShowRow } from "@/lib/data/types";
+import { countriesOf, flagOf } from "@/lib/countries";
 import { cardBadge, type BadgeInfo } from "@/lib/show-display";
 import {
   activeChips,
@@ -128,16 +129,42 @@ function CityControl({ c, id }: { c: Ctx; id: string }) {
       </Link>
     );
   }
+  // With a country picked, only its cities are listed (no country headings).
+  const country = shownCountry(c);
+  const cities = country ? c.cities.filter((x) => x.country_code === country) : c.cities;
   const options: NavOption[] = [
     { value: "", label: "All cities", href: href(c, { city: null }) },
-    ...c.cities.map((city) => ({
+    ...cities.map((city) => ({
       value: city.slug,
       label: city.name,
-      href: href(c, { city: city.slug }),
-      group: city.country_name,
+      // Picking a city also picks its country.
+      href: href(c, { city: city.slug, country: city.country_code }),
+      group: country ? undefined : city.country_name,
     })),
   ];
   return <NavSelect id={id} label="City" value={c.f.city ?? ""} options={options} className="md:w-auto" />;
+}
+
+/** The country shown in the Country menu: the picked one, or the picked city's country. */
+function shownCountry(c: Ctx): string | null {
+  return c.f.country ?? c.cities.find((x) => x.slug === c.f.city)?.country_code ?? null;
+}
+
+/** Country menu, before the City menu: All countries, then Egypt, then A to Z. */
+function CountryControl({ c, id }: { c: Ctx; id: string }) {
+  if (c.lockedCity) return null;
+  const options: NavOption[] = [
+    { value: "", label: "🌍 All countries", href: href(c, { country: null, city: null }) },
+    ...countriesOf(c.cities).map((x) => {
+      const keepCity = c.cities.some((y) => y.slug === c.f.city && y.country_code === x.code);
+      return {
+        value: x.code,
+        label: `${flagOf(x.code)} ${x.name}`,
+        href: href(c, { country: x.code, city: keepCity ? c.f.city : null }),
+      };
+    }),
+  ];
+  return <NavSelect id={id} label="Country" value={shownCountry(c) ?? ""} options={options} className="md:w-auto" />;
 }
 
 function MoreControls({ c, idPrefix }: { c: Ctx; idPrefix: string }) {
@@ -253,7 +280,8 @@ export async function ShowsListing({ searchParams, city }: { searchParams: SP; c
   const now = new Date();
   const cityName = cities.find((x) => x.slug === f.city)?.name ?? null;
   const performerName = performers.find((p) => p.slug === (f.comedian ?? f.group))?.name ?? null;
-  const chips = activeChips(f, { city: cityName, performer: performerName }).filter((x) => !(city && "city" in x.remove));
+  const countryName = cities.find((x) => x.country_code === f.country)?.country_name ?? null;
+  const chips = activeChips(f, { country: countryName, city: cityName, performer: performerName }).filter((x) => !(city && "city" in x.remove));
   const moreCount = countMoreFilters(f) - (city ? 1 : 0);
   const pages = Math.max(1, Math.ceil(total / SHOWS_PER_PAGE));
   const page = Math.min(f.page, pages);
@@ -292,6 +320,7 @@ export async function ShowsListing({ searchParams, city }: { searchParams: SP; c
           <div role="group" aria-label="Where" className="flex flex-wrap items-center gap-2.5">
             <span className={rowLabel}>WHERE</span>
             <ZoneChips c={c} />
+            <CountryControl c={c} id="d-country" />
             <CityControl c={c} id="d-city" />
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2.5">
@@ -326,6 +355,7 @@ export async function ShowsListing({ searchParams, city }: { searchParams: SP; c
               <div className="flex flex-wrap gap-2">
                 <ZoneChips c={c} />
               </div>
+              <CountryControl c={c} id="m-country" />
               <CityControl c={c} id="m-city" />
             </div>
             <div role="group" aria-label="More filters" className="flex flex-col gap-2.5">

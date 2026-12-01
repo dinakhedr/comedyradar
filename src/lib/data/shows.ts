@@ -52,6 +52,7 @@ export async function getShowsPage(f: ShowsFilters): Promise<ShowsPage> {
   let q = db.from("v_upcoming_shows").select(SHOW_COLUMNS, { count: "exact" }).gte("starts_at", from.toISOString());
   if (to) q = q.lt("starts_at", to.toISOString());
   if (f.zone !== "all") q = q.eq("zone", f.zone);
+  if (f.country) q = q.eq("country_code", f.country);
   if (f.city) q = q.eq("city_slug", f.city);
   if (f.type !== "all") q = q.eq("headliner_type", f.type);
   if (f.lang) q = q.ilike("language", LANGUAGE_OPTIONS.find((o) => o.value === f.lang)!.label);
