@@ -57,7 +57,7 @@ export type EditableShow = {
   signal_request: string | null;
   tour_id: string | null;
   performer: string | null;
-  lineup: { id: string; name: string; link_status: string }[];
+  lineup: { id: string; name: string; link_status: string; special_guest: boolean }[];
 };
 
 /** A show this account manages, for the edit form (or to copy into a new one). */
@@ -69,14 +69,14 @@ export async function getEditableShow(id: string): Promise<EditableShow | null> 
     .select(
       "id, slug, title, description, starts_at, doors_at, city_id, venue_id, ticket_url, price_min, price_max, currency, language, " +
         "age_rating, good_to_know, poster_url, poster_tall_url, status, signal, signal_request, tour_id, " +
-        "show_performers(comedian_id, group_id, billing_order, link_status, comedians(name), comedy_groups(name))",
+        "show_performers(comedian_id, group_id, billing_order, link_status, is_special_guest, comedians(name), comedy_groups(name))",
     )
     .eq("id", id)
     .maybeSingle();
   if (error) console.error("getEditableShow", error.message);
   if (!data) return null;
   type Raw = Omit<EditableShow, "performer" | "lineup"> & {
-    show_performers: { comedian_id: string | null; group_id: string | null; billing_order: number; link_status: string; comedians: { name: string } | null; comedy_groups: { name: string } | null }[];
+    show_performers: { comedian_id: string | null; group_id: string | null; billing_order: number; link_status: string; is_special_guest: boolean | null; comedians: { name: string } | null; comedy_groups: { name: string } | null }[];
   };
   const { show_performers, ...s } = data as unknown as Raw;
   const sorted = [...(show_performers ?? [])].sort((a, b) => a.billing_order - b.billing_order);
@@ -88,7 +88,7 @@ export async function getEditableShow(id: string): Promise<EditableShow | null> 
     lineup: sorted
       .slice(1)
       .filter((p) => p.comedian_id)
-      .map((p) => ({ id: p.comedian_id!, name: p.comedians?.name ?? "A comedian", link_status: p.link_status })),
+      .map((p) => ({ id: p.comedian_id!, name: p.comedians?.name ?? "A comedian", link_status: p.link_status, special_guest: p.is_special_guest === true })),
   };
 }
 

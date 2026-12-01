@@ -243,7 +243,7 @@ function DetailsPanel({ show }: { show: ShowDetail }) {
 function OnStage({ show }: { show: ShowDetail }) {
   if (show.performers.length === 0) return null;
   const group = show.performers.find((p) => p.kind === "group") ?? null;
-  const comedians: Person[] = [
+  const comedians: (Person & { special_guest?: boolean })[] = [
     ...(group && group.kind === "group" ? group.members : []),
     ...show.performers.filter((p) => p.kind === "comedian"),
   ].filter((p, i, all) => all.findIndex((x) => x.id === p.id) === i);

@@ -8,6 +8,7 @@ import { card, outlineBtn, yellowBtn } from "@/components/dashboard/ui";
 import { MemberPicker } from "@/components/profiles/create-form";
 import { PerformerPicker } from "@/components/shows/performer-picker";
 import { ShowCard } from "@/components/show-card";
+import { StarIcon } from "@/components/icons";
 import { PosterFields } from "./poster-fields";
 import type { ShowRow } from "@/lib/data/types";
 import type { ManagedProfile } from "@/lib/dashboard";
@@ -144,10 +145,29 @@ export function ShowForm({
               <p className={labelCls}>Also in the lineup</p>
               <ul className="flex flex-wrap gap-2">
                 {lineup.map((m) => (
-                  <li key={m.id} className="flex items-center gap-1 rounded-full bg-lavender py-1 pr-1 pl-3 text-sm font-bold">
+                  <li key={m.id} className={`flex items-center gap-1 rounded-full py-1 pr-1 pl-3 text-sm font-bold ${m.special_guest ? "bg-spotlight-yellow" : "bg-lavender"}`}>
                     {m.name}
                     {m.link_status === "pending" && " · waiting"}
+                    {m.special_guest && (
+                      <span className="ml-1 rounded-md bg-radar-purple px-1.5 py-[2px] text-[10px] font-extrabold tracking-wider text-white uppercase">Special guest</span>
+                    )}
                     <input type="hidden" name="keep_lineup" value={m.id} />
+                    {/* Special guest star: super admin only (Dina, 2026-12-01). */}
+                    {admin && (
+                      <>
+                        {m.special_guest && <input type="hidden" name="special_guest" value={m.id} />}
+                        <button
+                          type="button"
+                          aria-pressed={!!m.special_guest}
+                          title={m.special_guest ? "Remove special guest" : "Mark as special guest"}
+                          onClick={() => setLineup((l) => l.map((x) => (x.id === m.id ? { ...x, special_guest: !x.special_guest } : x)))}
+                          className={`flex h-8 w-8 items-center justify-center rounded-full hover:bg-white ${m.special_guest ? "text-radar-purple" : "text-radar-purple/50"}`}
+                        >
+                          <StarIcon size={18} className={m.special_guest ? "fill-current" : ""} />
+                          <span className="sr-only">{m.special_guest ? `Remove ${m.name} as special guest` : `Mark ${m.name} as special guest`}</span>
+                        </button>
+                      </>
+                    )}
                     <button type="button" onClick={() => setLineup((l) => l.filter((x) => x.id !== m.id))} className="flex h-8 w-8 items-center justify-center rounded-full hover:bg-white">
                       <span aria-hidden="true">×</span>
                       <span className="sr-only">Remove {m.name}</span>
@@ -155,6 +175,7 @@ export function ShowForm({
                   </li>
                 ))}
               </ul>
+              {admin && <p className="text-sm text-radar-plum">Click the star to mark a special guest. It shows on the public show page after you save.</p>}
             </div>
           )}
           <MemberPicker

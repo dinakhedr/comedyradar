@@ -167,6 +167,27 @@ select pg_temp.check((select link_status = 'accepted' from public.show_performer
                       where id = '50000000-0000-0000-0000-000000000001'),
                      'tagged profile admin accepts');
 
+-- Special guest flag: only the super admin stars a lineup comedian.
+reset role;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+update public.show_performers set is_special_guest = true where id = '50000000-0000-0000-0000-000000000001';
+reset role;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+update public.show_performers set is_special_guest = true where id = '50000000-0000-0000-0000-000000000001';
+reset role;
+select pg_temp.check((select not is_special_guest from public.show_performers where id = '50000000-0000-0000-0000-000000000001'),
+                     'the show manager and the tagged comedian cannot mark a special guest');
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
+set local request.jwt.claim.aal = 'aal2';
+update public.show_performers set is_special_guest = true where id = '50000000-0000-0000-0000-000000000001';
+reset role;
+select pg_temp.check((select is_special_guest from public.show_performers where id = '50000000-0000-0000-0000-000000000001'),
+                     'the super admin marks a special guest');
+set local request.jwt.claim.aal = '';
+
 -- ---------------------------------------------------------------- dashboard team
 -- B is in A's dashboard team with "All profiles · Moderator" (set up as the
 -- database owner; through the API a membership only starts from an accepted

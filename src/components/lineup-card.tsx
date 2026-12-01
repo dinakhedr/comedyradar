@@ -24,7 +24,13 @@ export function Avatar({ person, ring, size }: { person: Person; ring: keyof typ
  * "On stage" / "On this tour": the group card ("View group page") and a
  * circle for each comedian, each linking to their page.
  */
-export function LineupCard({ group, comedians }: { group: (Person & { is_club?: boolean }) | null; comedians: Person[] }) {
+export function LineupCard({
+  group,
+  comedians,
+}: {
+  group: (Person & { is_club?: boolean }) | null;
+  comedians: (Person & { special_guest?: boolean })[];
+}) {
   return (
     <div
       className={`flex flex-col gap-3.5 rounded-[18px] bg-radar-plum p-4 md:rounded-[24px] md:p-6 ${
@@ -55,7 +61,17 @@ export function LineupCard({ group, comedians }: { group: (Person & { is_club?: 
           {comedians.map((c, i) => (
             <li key={c.id}>
               <Link href={`/comedians/${c.slug}`} className="group flex flex-col items-center gap-1.5 text-center">
-                <Avatar person={c} ring={i % 2 === 0 ? "pink" : "yellow"} size="h-[72px] w-[72px] md:h-[88px] md:w-[88px]" />
+                {c.special_guest ? (
+                  // Special guest (Dina, 2026-12-01): yellow ring and a yellow label on the bottom of the photo.
+                  <span className="relative mb-1.5 block">
+                    <Avatar person={c} ring="yellow" size="h-[72px] w-[72px] md:h-[88px] md:w-[88px]" />
+                    <span className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 rounded-md bg-spotlight-yellow px-1.5 py-[2px] text-[9px] font-extrabold tracking-wider whitespace-nowrap text-radar-purple uppercase md:px-2 md:text-[10px]">
+                      Special guest
+                    </span>
+                  </span>
+                ) : (
+                  <Avatar person={c} ring={i % 2 === 0 ? "pink" : "yellow"} size="h-[72px] w-[72px] md:h-[88px] md:w-[88px]" />
+                )}
                 <span className="text-[13px] font-extrabold group-hover:text-spotlight-yellow md:text-[15px]">{c.name}</span>
               </Link>
             </li>
