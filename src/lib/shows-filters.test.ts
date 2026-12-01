@@ -60,6 +60,24 @@ describe("parseShowsFilters", () => {
     expect(parseShowsFilters({ from: "2026-12-05" }).from).toBeNull();
   });
 
+  it("reads the country from ?in= as an upper-case code", () => {
+    expect(parseShowsFilters({ in: "sa" }).country).toBe("SA");
+    expect(parseShowsFilters({ in: "saudi" }).country).toBeNull();
+    expect(parseShowsFilters({ in: "sa" }, { city: "cairo" }).country).toBeNull();
+  });
+
+  it("writes the country as ?in= before the city", () => {
+    expect(showsHref(DEFAULT_FILTERS, { country: "SA", city: "riyadh" })).toBe("/shows?in=sa&city=riyadh");
+    expect(showsHref({ ...DEFAULT_FILTERS, country: "SA" }, {}, "/shows/city/riyadh")).toBe("/shows/city/riyadh");
+  });
+
+  it("has a removable country chip that also clears the city", () => {
+    const chips = activeChips({ ...DEFAULT_FILTERS, country: "SA", city: "riyadh" }, { country: "Saudi Arabia", city: "Riyadh" });
+    expect(chips.map((c) => c.label)).toEqual(["Saudi Arabia", "Riyadh"]);
+    expect(chips[0].remove).toEqual({ country: null, city: null });
+    expect(countMoreFilters({ ...DEFAULT_FILTERS, country: "SA" })).toBe(1);
+  });
+
   it("uses the city of the path on /shows/city/[city]", () => {
     expect(parseShowsFilters({ city: "giza" }, { city: "alexandria" }).city).toBe("alexandria");
   });
