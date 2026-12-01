@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { ShowRow } from "@/lib/data/types";
-import { cardBadge, countryLabel, placeBadge } from "./show-display";
+import { cardBadge, countryLabel, placeBadge, typeBadge } from "./show-display";
 
 const show = (over: Partial<ShowRow> = {}): ShowRow => ({
   id: "1", slug: "s", title: "T", starts_at: "2026-12-01T18:00:00Z", status: "published", zone: "local",
   display_signal: "none", ticket_url: null, poster_url: null, tour_id: null, city_name: "Cairo", city_slug: "cairo",
   country_code: "EG", venue_name: null, headliner_type: "comedian", headliner_name: "A", headliner_slug: "a",
-  headliner_photo_url: null, comedian_ids: [], group_ids: [], performer_count: 1, ...over,
+  headliner_photo_url: null, headliner_is_club: false, comedian_ids: [], group_ids: [], performer_count: 1, ...over,
 });
 
 describe("card pills", () => {
@@ -23,5 +23,13 @@ describe("card pills", () => {
   it("uses short country names", () => {
     expect(countryLabel("gb")).toBe("UK");
     expect(countryLabel("JO")).toBe("Jordan");
+  });
+});
+
+describe("club shows", () => {
+  it("say Club show in teal when the group is a comedy club", () => {
+    expect(cardBadge(show({ headliner_type: "group" }))).toEqual({ label: "Group show", tone: "purple", icon: "group" });
+    expect(cardBadge(show({ headliner_type: "group", headliner_is_club: true }))).toEqual({ label: "Club show", tone: "teal", icon: "group" });
+    expect(typeBadge(show({ headliner_type: "group", headliner_is_club: true }))).toEqual({ label: "Club show", tone: "teal" });
   });
 });

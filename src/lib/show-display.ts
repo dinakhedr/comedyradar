@@ -24,6 +24,11 @@ export function placeBadge(show: Pick<ShowRow, "country_code">): BadgeInfo | nul
   return { label: countryLabel(show.country_code), tone: "white", icon: "place" };
 }
 
+/** "Group show" pill, or a teal "Club show" one when the group is a comedy club (Dina, 2026-12-01). */
+export function groupShowBadge(show: { headliner_is_club?: boolean | null }, tone: BadgeTone): BadgeInfo {
+  return show.headliner_is_club ? { label: "Club show", tone: "teal", icon: "group" } : { label: "Group show", tone, icon: "group" };
+}
+
 /** The one badge on a Coming up card (sold out, signal, group show or visiting). */
 export function cardBadge(show: ShowRow): BadgeInfo | null {
   const place = placeBadge(show);
@@ -32,7 +37,7 @@ export function cardBadge(show: ShowRow): BadgeInfo | null {
   if (show.display_signal === "strong") return { label: "Strong", tone: "pink", icon: "strong" };
   if (show.display_signal === "fading") return { label: "Fading", tone: "pink", icon: "fading" };
   if (show.display_signal === "new") return { label: "New", tone: "yellow", icon: "new" };
-  if (show.headliner_type === "group") return { label: "Group show", tone: "purple", icon: "group" };
+  if (show.headliner_type === "group") return groupShowBadge(show, "purple");
   if (show.zone === "inbound") return { label: "Visiting", tone: "pink", icon: "visiting" };
   return null;
 }
@@ -46,9 +51,9 @@ export function signalBadge(show: ShowRow): BadgeInfo | null {
   return null;
 }
 
-/** Type badge on a Spotlight slide (GROUP SHOW, LINEUP, VISITING, ON TOUR, SOLO). */
+/** Type badge on a Spotlight slide (GROUP SHOW or CLUB SHOW, LINEUP, VISITING, ON TOUR, SOLO). */
 export function typeBadge(show: ShowRow): BadgeInfo {
-  if (show.headliner_type === "group") return { label: "Group show", tone: "purple" };
+  if (show.headliner_type === "group") return show.headliner_is_club ? { label: "Club show", tone: "teal" } : { label: "Group show", tone: "purple" };
   if (show.zone === "inbound") return { label: "Visiting", tone: "purple" };
   if (show.zone === "outbound") return { label: "On tour", tone: "purple" };
   if (show.performer_count > 1) return { label: "Lineup", tone: "purple" };

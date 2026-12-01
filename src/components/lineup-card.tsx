@@ -3,10 +3,17 @@ import type { Person } from "@/lib/data/show";
 import { Badge } from "./badge";
 import { CoverImage } from "./placeholder-image";
 
-export function Avatar({ person, ring, size }: { person: Person; ring: "yellow" | "pink"; size: string }) {
+const RING = { yellow: "border-spotlight-yellow", pink: "border-laugh-pink", teal: "border-club-teal" } as const;
+
+/** Ring colour for a show's main act: teal for a comedy club, yellow for a group, pink for a comedian. */
+export function actRing(p: { kind: "group" | "comedian"; is_club?: boolean }): keyof typeof RING {
+  return p.kind === "comedian" ? "pink" : p.is_club ? "teal" : "yellow";
+}
+
+export function Avatar({ person, ring, size }: { person: Person; ring: keyof typeof RING; size: string }) {
   return (
     <span
-      className={`block shrink-0 overflow-hidden rounded-full border-[3px] ${ring === "yellow" ? "border-spotlight-yellow" : "border-laugh-pink"} ${size}`}
+      className={`block shrink-0 overflow-hidden rounded-full border-[3px] ${RING[ring]} ${size}`}
     >
       <CoverImage src={person.photo_url} alt="" iconSize={28} className="h-full w-full" tone="deep" />
     </span>
@@ -17,7 +24,7 @@ export function Avatar({ person, ring, size }: { person: Person; ring: "yellow" 
  * "On stage" / "On this tour": the group card ("View group page") and a
  * circle for each comedian, each linking to their page.
  */
-export function LineupCard({ group, comedians }: { group: Person | null; comedians: Person[] }) {
+export function LineupCard({ group, comedians }: { group: (Person & { is_club?: boolean }) | null; comedians: Person[] }) {
   return (
     <div
       className={`flex flex-col gap-3.5 rounded-[18px] bg-radar-plum p-4 md:rounded-[24px] md:p-6 ${
@@ -34,11 +41,11 @@ export function LineupCard({ group, comedians }: { group: Person | null; comedia
           />
           <div className="flex flex-col gap-1">
             <div className="flex items-center gap-1.5">
-              <Badge tone="yellow">Group</Badge>
+              {group.is_club ? <Badge tone="teal">Club</Badge> : <Badge tone="yellow">Group</Badge>}
               <span className="text-[17px] font-extrabold">{group.name}</span>
             </div>
             <Link href={`/groups/${group.slug}`} className="text-small font-extrabold text-spotlight-yellow hover:text-white">
-              View group page ›
+              {group.is_club ? "View club page ›" : "View group page ›"}
             </Link>
           </div>
         </div>

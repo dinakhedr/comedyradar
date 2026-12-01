@@ -116,6 +116,7 @@ export function ShowForm({
     headliner_name: picked?.name ?? null,
     headliner_slug: null,
     headliner_photo_url: null,
+    headliner_is_club: false,
     comedian_ids: [],
     group_ids: [],
     performer_count: 1 + lineup.length,

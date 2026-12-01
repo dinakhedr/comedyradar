@@ -17,6 +17,8 @@ export type ShowRow = {
   headliner_name: string | null;
   headliner_slug: string | null;
   headliner_photo_url: string | null;
+  /** The main act is a group ticked as a comedy club. */
+  headliner_is_club: boolean;
   comedian_ids: string[];
   group_ids: string[];
   performer_count: number;

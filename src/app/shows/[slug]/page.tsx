@@ -4,7 +4,7 @@ import { contactHref } from "@/lib/contact";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CardPill } from "@/components/badge";
-import { Avatar, LineupCard } from "@/components/lineup-card";
+import { Avatar, LineupCard, actRing } from "@/components/lineup-card";
 import { NewsletterBand } from "@/components/newsletter-band";
 import { CoverImage } from "@/components/placeholder-image";
 import { ShowCard } from "@/components/show-card";
@@ -142,13 +142,13 @@ function PerformerRow({ show }: { show: ShowDetail }) {
   const href = main.kind === "group" ? `/groups/${main.slug}` : `/comedians/${main.slug}`;
   const sub =
     main.kind === "group"
-      ? `Comedy group${main.members.length ? ` · ${main.members.length} comedians` : ""}`
+      ? `${main.is_club ? "Comedy club" : "Comedy group"}${main.members.length ? ` · ${main.members.length} comedians` : ""}`
       : show.performers.length > 1
         ? `With ${show.performers.length - 1} more on the lineup`
         : "Comedian";
   return (
     <div className="flex items-center gap-3">
-      <Avatar person={main} ring={main.kind === "group" ? "yellow" : "pink"} size="h-11 w-11 md:h-12 md:w-12" />
+      <Avatar person={main} ring={actRing(main)} size="h-11 w-11 md:h-12 md:w-12" />
       <div className="flex min-w-0 flex-col">
         <Link href={href} className="text-[17px] font-extrabold text-spotlight-yellow hover:text-white md:text-[19px]">
           {main.name}
