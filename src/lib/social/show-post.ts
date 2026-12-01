@@ -11,7 +11,7 @@ export const DEFAULT_TIME_ZONE = "Africa/Cairo";
 
 /** The columns the picker and the image route read (one query shape for both). */
 export const SHOW_POST_SELECT =
-  "id, slug, title, starts_at, status, poster_url, poster_tall_url, tour_id, " +
+  "id, slug, title, starts_at, status, poster_url, poster_tall_url, tour_id, equal_lineup, " +
   "tours(name, poster_url, poster_tall_url), " +
   "venues(name, area, cities(name, countries(code, name))), " +
   "cities(name, countries(code, name)), " +
@@ -35,6 +35,8 @@ export type RawShowPost = {
   poster_url: string | null;
   poster_tall_url: string | null;
   tour_id: string | null;
+  /** "Show all comedians equally" (super admin tick on Edit show). */
+  equal_lineup?: boolean | null;
   tours: { name: string; poster_url: string | null; poster_tall_url: string | null } | null;
   venues: { name: string; area?: string | null; cities: Place } | null;
   cities: Place;
@@ -64,6 +66,8 @@ export type ShowPost = {
   performer: ShowPerformer;
   /** The other comedians on the bill (the lineup), in billing order; empty for a one-act show. */
   lineup: ShowPerformer[];
+  /** "Show all comedians equally": the caption lists the main act in the lineup, with no Follow line. */
+  equalLineup: boolean;
   venue: string;
   /** The venue's area inside its city (e.g. Sheikh Zayed), or "". */
   area: string;
@@ -112,6 +116,7 @@ export function toShowPost(s: RawShowPost): ShowPost | null {
     poster: pickPosters(s, s.tour_id ? s.tours : null).wide,
     performer,
     lineup,
+    equalLineup: s.equal_lineup === true && lineup.length > 0,
     venue: (s.venues?.name ?? "").trim(),
     area: (s.venues?.area ?? "").trim(),
     city: (city?.name ?? "").trim(),
@@ -194,8 +199,9 @@ export function showPostCaption(show: ShowPost, template: ShowPostTemplate = "ne
   const d = showDateParts(show.startsAt, show.timeZone);
   const handle = instagramHandle(show.performer.instagram_url);
   const tourLine = show.tourName ? `Part of ${show.tourName}.` : null;
-  const handleLine = handle ? `📸 Follow ${handle}` : null;
-  const lineupLine = lineupText(show.lineup.filter((c) => !c.special_guest));
+  // "Show all comedians equally" (Dina, 2026-12-01): no Follow line, the main act leads the Lineup line.
+  const handleLine = handle && !show.equalLineup ? `📸 Follow ${handle}` : null;
+  const lineupLine = lineupText([...(show.equalLineup ? [show.performer] : []), ...show.lineup.filter((c) => !c.special_guest)]);
   const guestLine = specialGuestText(show.lineup);
   const tagCity = cityTag(show.city);
   const tags = ["#standupcomedy", "#comedyradar", tagCity ? `#${tagCity}comedy` : "", nameTag(fullName)].filter(Boolean).join(" ");

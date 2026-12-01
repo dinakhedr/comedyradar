@@ -91,6 +91,24 @@ describe("toShowPost", () => {
     // No guests: no Special guest line.
     expect(showPostCaption(toShowPost(raw({ show_performers: rows([]) }))!)).not.toContain("Special guest");
   });
+  it("lists everyone in the lineup, with no Follow line, when the show lists all comedians equally", () => {
+    const fekry = { ...comedian, id: "c2", name: "Fekry Tarek", instagram_url: "https://instagram.com/fekrytarekfekry" };
+    const reem = { ...comedian, id: "c3", name: "Reem Nabil", instagram_url: "https://instagram.com/reem.naabil" };
+    const rows = raw().show_performers!.concat(
+      { comedian_id: "c2", group_id: null, link_status: "accepted", billing_order: 2, comedians: fekry },
+      { comedian_id: "c3", group_id: null, link_status: "accepted", billing_order: 3, comedians: reem },
+    );
+    const equal = toShowPost(raw({ equal_lineup: true, show_performers: rows }))!;
+    for (const t of ["new", "save"] as const) {
+      const caption = showPostCaption(equal, t);
+      expect(caption).not.toContain("Follow");
+      expect(caption).toContain("🎤 Lineup: @tahadesouky, @fekrytarekfekry, @reem.naabil\n");
+    }
+    // Tick off: as before.
+    expect(showPostCaption(toShowPost(raw({ show_performers: rows }))!)).toContain("📸 Follow @tahadesouky\n🎤 Lineup: @fekrytarekfekry, @reem.naabil\n");
+    // A one-act show ignores the tick.
+    expect(showPostCaption(toShowPost(raw({ equal_lineup: true }))!)).toContain("📸 Follow @tahadesouky");
+  });
   it("a one-act show has an empty lineup and no Lineup line", () => {
     const s = toShowPost(raw())!;
     expect(s.lineup).toEqual([]);
