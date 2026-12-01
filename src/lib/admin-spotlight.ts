@@ -59,3 +59,46 @@ export function intIn(
   const n = Number(v);
   return n >= min && n <= max ? n : fallback;
 }
+
+/** One row of show_performers with its comedian or group name. */
+export type PlacementAct = {
+  billing_order: number | null;
+  link_status: string | null;
+  comedians: { name: string } | null;
+  comedy_groups: { name: string } | null;
+};
+
+/** The show's main act for the admin Spotlight cards and table. */
+export type PlacementPerformer = {
+  kind: "comedian" | "group";
+  name: string;
+  /** Other comedians on the bill, not counted in name. */
+  more: number;
+};
+
+/**
+ * The main act of a show: the group / comedy club when there is one, else the
+ * first-billed comedian (same rule as Social images). `more` counts the other
+ * comedians when there is no group. Declined links do not count.
+ */
+export function placementPerformer(
+  acts: PlacementAct[] | null | undefined,
+): PlacementPerformer | null {
+  const list = (acts ?? [])
+    .filter((a) => a.link_status !== "declined")
+    .map((a, i) => ({ a, i }))
+    .sort(
+      (x, y) =>
+        (x.a.billing_order ?? 1) - (y.a.billing_order ?? 1) || x.i - y.i,
+    )
+    .map(({ a }) => a);
+  const group = list.find((a) => a.comedy_groups?.name);
+  if (group) return { kind: "group", name: group.comedy_groups!.name, more: 0 };
+  const comedians = list.filter((a) => a.comedians?.name);
+  if (comedians.length === 0) return null;
+  return {
+    kind: "comedian",
+    name: comedians[0].comedians!.name,
+    more: comedians.length - 1,
+  };
+}

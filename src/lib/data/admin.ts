@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { byCountryName } from "@/lib/countries";
 import { requireAccount } from "./dashboard";
 import type { SiteError } from "@/lib/site-errors";
+import { placementPerformer, type PlacementAct, type PlacementPerformer } from "@/lib/admin-spotlight";
 import { PUBLIC_STATUSES, SHOW_POST_SELECT, toShowPost, type RawShowPost, type ShowPost } from "@/lib/social/show-post";
 
 /**
@@ -461,6 +462,8 @@ export type AdminPlacement = {
   clicks: number;
   is_hidden: boolean;
   state: "live" | "scheduled" | "ended";
+  /** The show's main act (comedian, or group / club), looked up after the RPC. */
+  performer: PlacementPerformer | null;
 };
 export type AdminSpotlight = {
   stats: {
@@ -486,12 +489,30 @@ export async function getAdminSpotlight(): Promise<AdminSpotlight> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("admin_spotlight");
   if (error) console.error("admin_spotlight", error.message);
-  return (data ?? {
+  const out = (data ?? {
     stats: { live: 0, scheduled: 0, views: 0, clicks: 0, revenue: 0 },
     live: [],
     placements: [],
     settings: { slides: 5, seconds: 6 },
   }) as AdminSpotlight;
+  // Comedian or group / club name for each placement's show.
+  const ids = [...new Set([...out.live, ...out.placements].map((p) => p.show_id))];
+  const acts = new Map<string, PlacementAct[]>();
+  if (ids.length) {
+    const { data: rows, error: e2 } = await supabase
+      .from("show_performers")
+      .select("show_id, billing_order, link_status, comedians(name), comedy_groups(name)")
+      .in("show_id", ids);
+    if (e2) console.error("admin_spotlight performers", e2.message);
+    for (const r of (rows ?? []) as unknown as (PlacementAct & { show_id: string })[]) {
+      acts.set(r.show_id, [...(acts.get(r.show_id) ?? []), r]);
+    }
+  }
+  const withAct = (p: AdminPlacement): AdminPlacement => ({
+    ...p,
+    performer: placementPerformer(acts.get(p.show_id)),
+  });
+  return { ...out, live: out.live.map(withAct), placements: out.placements.map(withAct) };
 }
 
 export async function getSpotlightShowOptions(

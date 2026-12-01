@@ -25,6 +25,8 @@ import {
   ExternalIcon,
   EyeIcon,
   EyeOffIcon,
+  MicLineIcon,
+  PeopleIcon,
 } from "@/components/icons";
 import {
   CURRENCIES,
@@ -44,6 +46,26 @@ import { SubmitButton } from "@/components/submit-button";
 import { LinkPending } from "@/components/link-pending";
 
 export const metadata: Metadata = { title: "Spotlight" };
+
+/** The show's comedian (mic) or group / club (two people), under its title. */
+function Performer({ p, small }: { p: AdminPlacement; small?: boolean }) {
+  if (!p.performer) return null;
+  const { kind, name, more } = p.performer;
+  const Icon = kind === "group" ? PeopleIcon : MicLineIcon;
+  return (
+    <p
+      className={`flex items-center gap-1.5 font-bold text-radar-plum ${small ? "my-0.5 text-xs" : "text-sm"}`}
+    >
+      <Icon size={small ? 14 : 16} className="shrink-0 text-laugh-pink" />
+      <span className="break-words">
+        {name}
+        {more > 0 && (
+          <span className="font-normal text-radar-purple/70"> +{more} more</span>
+        )}
+      </span>
+    </p>
+  );
+}
 
 const one = (v: string | string[] | undefined) =>
   (Array.isArray(v) ? v[0] : v) ?? "";
@@ -166,6 +188,7 @@ function LiveNow({ live, slides }: { live: AdminPlacement[]; slides: number }) {
                   {over && <Tag tone="outline">Waiting</Tag>}
                 </p>
                 <p className="font-extrabold break-words">{p.title}</p>
+                <Performer p={p} />
                 <p className="text-xs text-radar-purple/75">
                   {formatShowDate(new Date(p.show_at))} · {p.city}
                 </p>
@@ -578,6 +601,7 @@ async function Content({
                         <span className="block font-extrabold break-words">
                           {p.title}
                         </span>
+                        <Performer p={p} small />
                         <span className="block text-xs text-radar-purple/70">
                           {formatShowDate(new Date(p.show_at))} · {p.city}
                         </span>
