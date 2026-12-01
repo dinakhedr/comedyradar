@@ -86,6 +86,8 @@ export function ShowForm({
   const lineupStart = admin && !show && copy ? copy.lineup.map((m) => ({ id: m.id, name: m.name })) : [];
   // Comedians tagged with "Add comedians to the lineup", for the live preview.
   const [tagged, setTagged] = useState(lineupStart);
+  // "Show all comedians equally" (Dina, 2026-12-01): the show page lists the lineup like the main act.
+  const [equal, setEqual] = useState(src?.equal_lineup ?? false);
   // A week from now, for the preview until a date is picked.
   const [placeholderIso] = useState(() => new Date(Date.now() + 7 * 86_400_000).toISOString());
 
@@ -189,6 +191,15 @@ export function ShowForm({
             hint="Tag other comedians on the bill. Those who manage their own page are asked first, and show once they accept."
             listLabel="Comedians to tag"
           />
+          {admin && lineup.length + tagged.length > 0 && (
+            <label className="flex items-start gap-3">
+              <input type="checkbox" name="equal_lineup" checked={equal} onChange={(ev) => setEqual(ev.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-radar-purple" />
+              <span className="flex flex-col">
+                <span className="font-extrabold">Show all comedians equally</span>
+                <span className="text-sm text-radar-plum">List the whole lineup like the main act at the top of the show page.</span>
+              </span>
+            </label>
+          )}
         </section>
 
         <section aria-labelledby="about" className={`${card} flex flex-col gap-4`}>

@@ -188,6 +188,26 @@ select pg_temp.check((select is_special_guest from public.show_performers where 
                      'the super admin marks a special guest');
 set local request.jwt.claim.aal = '';
 
+-- "Show all comedians equally": only the super admin ticks it.
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+update public.shows set equal_lineup = true
+ where id = (select show_id from public.show_performers where id = '50000000-0000-0000-0000-000000000001');
+reset role;
+select pg_temp.check((select not s.equal_lineup from public.shows s join public.show_performers sp on sp.show_id = s.id
+                      where sp.id = '50000000-0000-0000-0000-000000000001'),
+                     'the show manager cannot tick show all comedians equally');
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
+set local request.jwt.claim.aal = 'aal2';
+update public.shows set equal_lineup = true
+ where id = (select show_id from public.show_performers where id = '50000000-0000-0000-0000-000000000001');
+reset role;
+select pg_temp.check((select s.equal_lineup from public.shows s join public.show_performers sp on sp.show_id = s.id
+                      where sp.id = '50000000-0000-0000-0000-000000000001'),
+                     'the super admin ticks show all comedians equally');
+set local request.jwt.claim.aal = '';
+
 -- ---------------------------------------------------------------- dashboard team
 -- B is in A's dashboard team with "All profiles · Moderator" (set up as the
 -- database owner; through the API a membership only starts from an accepted
