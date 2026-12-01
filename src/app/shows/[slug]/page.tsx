@@ -137,10 +137,29 @@ function TicketCta({ show, id, compact = false }: { show: ShowDetail; id?: strin
   );
 }
 
+function performerPageHref(p: ShowDetail["performers"][number]) {
+  return p.kind === "group" ? `/groups/${p.slug}` : `/comedians/${p.slug}`;
+}
+
 function PerformerRow({ show }: { show: ShowDetail }) {
   const main = show.performers[0];
   if (!main) return null;
-  const href = main.kind === "group" ? `/groups/${main.slug}` : `/comedians/${main.slug}`;
+  // "Show all comedians equally" (Dina, 2026-12-01, option B): everyone side by side, like the main act.
+  if (show.equal_lineup && show.performers.length > 1) {
+    return (
+      <ul aria-label="Lineup" className="flex flex-wrap gap-x-6 gap-y-3">
+        {show.performers.map((p) => (
+          <li key={`${p.kind}:${p.id}`} className="flex items-center gap-3">
+            <Avatar person={p} ring={actRing(p)} size="h-11 w-11 md:h-12 md:w-12" />
+            <Link href={performerPageHref(p)} className="text-[17px] font-extrabold text-spotlight-yellow hover:text-white md:text-[19px]">
+              {p.name}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    );
+  }
+  const href = performerPageHref(main);
   const sub =
     main.kind === "group"
       ? `${main.is_club ? "Comedy club" : "Comedy group"}${main.members.length ? ` · ${main.members.length} comedians` : ""}`

@@ -108,6 +108,8 @@ async function storeShow(form: FormData, accountId: string, admin: boolean): Pro
     tour_id: values.tour_id,
     // The admin form has no signal request: a creator's open request stays as it is.
     ...(admin ? {} : { signal_request: values.signal_request }),
+    // "Show all comedians equally" is a super admin tick (a trigger also guards the column).
+    ...(admin ? { equal_lineup: form.get("equal_lineup") === "on" } : {}),
   };
 
   let id = showId;
