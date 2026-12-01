@@ -38,7 +38,7 @@ export type ShowDetail = {
   performers: Performer[];
 };
 
-export type Performer = (Person & { kind: "group"; members: Person[] }) | (Person & { kind: "comedian" });
+export type Performer = (Person & { kind: "group"; is_club: boolean; members: Person[] }) | (Person & { kind: "comedian" });
 
 type Raw = Omit<ShowDetail, "city" | "venue" | "tour" | "performers"> & {
   cities: { name: string; slug: string; countries: { name: string; code: string } };
@@ -50,6 +50,7 @@ type Raw = Omit<ShowDetail, "city" | "venue" | "tour" | "performers"> & {
     comedy_groups:
       | (Person & {
           status: string;
+          is_club: boolean | null;
           group_members: {
             display_order: number;
             left_on: string | null;
@@ -78,7 +79,7 @@ export async function getShow(slug: string): Promise<ShowDetail | null> {
         "cities!inner(name, slug, countries!inner(name, code)), " +
         "venues(name, slug, address, map_url, capacity, status), tours(name, slug, status, poster_url, poster_tall_url), " +
         `show_performers(billing_order, comedians(${PERSON}), ` +
-        `comedy_groups(${PERSON}, group_members(display_order, left_on, comedians(${PERSON}))))`,
+        `comedy_groups(${PERSON}, is_club, group_members(display_order, left_on, comedians(${PERSON}))))`,
     )
     .eq("slug", slug)
     .in("status", ["published", "sold_out", "cancelled"])
@@ -99,7 +100,7 @@ export async function getShow(slug: string): Promise<ShowDetail | null> {
           .filter((m) => !m.left_on && pub(m.comedians))
           .sort((a, b) => a.display_order - b.display_order)
           .map((m) => person(m.comedians!));
-        return [{ kind: "group" as const, ...person(g), members }];
+        return [{ kind: "group" as const, ...person(g), is_club: g.is_club === true, members }];
       }
       if (pub(p.comedians)) return [{ kind: "comedian" as const, ...person(p.comedians) }];
       return [];

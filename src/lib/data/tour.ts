@@ -45,7 +45,7 @@ type Raw = {
   poster_tall_url: string | null;
   comedians: RawPerson | null;
   comedy_groups:
-    | (RawPerson & { group_members: { display_order: number; left_on: string | null; comedians: RawPerson | null }[] })
+    | (RawPerson & { is_club: boolean | null; group_members: { display_order: number; left_on: string | null; comedians: RawPerson | null }[] })
     | null;
   shows: {
     id: string;
@@ -78,7 +78,7 @@ export async function getTour(slug: string): Promise<TourDetail | null> {
     .from("tours")
     .select(
       `id, slug, name, description, poster_url, poster_tall_url, comedians(${PERSON}), ` +
-        `comedy_groups(${PERSON}, group_members(display_order, left_on, comedians(${PERSON}))), ` +
+        `comedy_groups(${PERSON}, is_club, group_members(display_order, left_on, comedians(${PERSON}))), ` +
         "shows(id, slug, title, starts_at, status, zone, signal, created_at, ticket_url, " +
         "cities!inner(name, countries!inner(name, code)), venues(name, status))",
     )
@@ -95,6 +95,7 @@ export async function getTour(slug: string): Promise<TourDetail | null> {
     owner = {
       kind: "group",
       ...person(g),
+      is_club: g.is_club === true,
       members: [...g.group_members]
         .filter((m) => !m.left_on && pub(m.comedians))
         .sort((a, b) => a.display_order - b.display_order)

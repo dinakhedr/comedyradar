@@ -20,6 +20,10 @@ describe("showBadges", () => {
       "In Egypt",
     ]);
   });
+  it("a comedy club gets a teal Club show pill", () => {
+    const badges = showBadges(base, [{ kind: "group", is_club: true }], now);
+    expect(badges[1]).toEqual({ label: "Club show", tone: "teal", icon: "group" });
+  });
   it("cancelled replaces the signal; lineup and visiting", () => {
     const labels = showBadges({ ...base, status: "cancelled", zone: "inbound" }, [{ kind: "comedian" }, { kind: "comedian" }], now).map(
       (b) => b.label,

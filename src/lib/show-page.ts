@@ -1,5 +1,5 @@
 /** Pure helpers for the show page (spec 6.1). No database access here. */
-import type { BadgeInfo } from "./show-display";
+import { groupShowBadge, type BadgeInfo } from "./show-display";
 import { TIME_ZONE, formatTime } from "./dates";
 
 type Signal = "none" | "new" | "strong" | "fading";
@@ -14,7 +14,7 @@ export function displaySignal(signal: Signal, createdAt: string, now: Date, days
 
 export function showBadges(
   show: { status: Status; zone: Zone; signal: Signal; created_at: string },
-  performers: { kind: "group" | "comedian" }[],
+  performers: { kind: "group" | "comedian"; is_club?: boolean }[],
   now: Date,
 ): BadgeInfo[] {
   const badges: BadgeInfo[] = [];
@@ -28,7 +28,7 @@ export function showBadges(
     if (signal === "new") badges.push({ label: "New", tone: "yellow", icon: "new" });
   }
   const kind = performers[0]?.kind;
-  if (kind === "group") badges.push({ label: "Group show", tone: "plum", icon: "group" });
+  if (kind === "group") badges.push(groupShowBadge({ headliner_is_club: performers[0].kind === "group" && performers[0].is_club }, "plum"));
   else if (performers.length > 1) badges.push({ label: "Lineup", tone: "plum", icon: "lineup" });
   else if (performers.length) badges.push({ label: "Solo", tone: "plum", icon: "solo" });
   if (show.zone === "outbound") badges.push({ label: "On tour", tone: "plum", icon: "tour" });

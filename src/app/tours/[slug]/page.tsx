@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Badge } from "@/components/badge";
-import { Avatar, LineupCard } from "@/components/lineup-card";
+import { Avatar, LineupCard, actRing } from "@/components/lineup-card";
 import { NewsletterBand } from "@/components/newsletter-band";
 import { PosterImage } from "@/components/placeholder-image";
 import { ShareButton } from "@/components/share-button";
@@ -154,8 +154,8 @@ async function TourContent({ params }: { params: PageProps<"/tours/[slug]">["par
           >
             <div className="flex flex-col gap-3.5 md:gap-4">
               <div className="flex flex-wrap gap-1.5 md:gap-2">
-                <Badge tone={owner.kind === "group" ? "yellow" : "pink"} size="md">
-                  {owner.kind === "group" ? "Group tour" : "Comedian tour"}
+                <Badge tone={owner.kind === "comedian" ? "pink" : owner.is_club ? "teal" : "yellow"} size="md">
+                  {owner.kind === "comedian" ? "Comedian tour" : owner.is_club ? "Club tour" : "Group tour"}
                 </Badge>
                 {zone && (
                   <Badge tone="purple" size="md">
@@ -165,14 +165,14 @@ async function TourContent({ params }: { params: PageProps<"/tours/[slug]">["par
               </div>
               <h1 className="font-display text-[36px] leading-[1.02] md:text-[56px] md:leading-none"><bdi lang={langOf(tour.name)}>{tour.name}</bdi></h1>
               <div className="flex items-center gap-3">
-                <Avatar person={owner} ring={owner.kind === "group" ? "yellow" : "pink"} size="h-11 w-11 md:h-[52px] md:w-[52px]" />
+                <Avatar person={owner} ring={actRing(owner)} size="h-11 w-11 md:h-[52px] md:w-[52px]" />
                 <div className="flex min-w-0 flex-col">
                   <Link href={ownerHref} className="text-[17px] font-extrabold text-spotlight-yellow hover:text-white md:text-xl">
                     {owner.name}
                   </Link>
                   <span className="text-[13px] text-lavender-text md:text-small">
                     {owner.kind === "group"
-                      ? `Comedy group${owner.members.length ? ` · ${owner.members.length} comedians` : ""}`
+                      ? `${owner.is_club ? "Comedy club" : "Comedy group"}${owner.members.length ? ` · ${owner.members.length} comedians` : ""}`
                       : "Comedian"}
                   </span>
                 </div>
