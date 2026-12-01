@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { ShowRow } from "@/lib/data/types";
-import { cardBadge, countryLabel, placeBadge, typeBadge } from "./show-display";
+import { cardBadge, countryLabel, joinNames, lineupRest, placeBadge, typeBadge } from "./show-display";
 
 const show = (over: Partial<ShowRow> = {}): ShowRow => ({
   id: "1", slug: "s", title: "T", starts_at: "2026-12-01T18:00:00Z", status: "published", zone: "local",
   display_signal: "none", ticket_url: null, poster_url: null, tour_id: null, city_name: "Cairo", city_slug: "cairo",
   country_code: "EG", venue_name: null, headliner_type: "comedian", headliner_name: "A", headliner_slug: "a",
-  headliner_photo_url: null, headliner_is_club: false, comedian_ids: [], group_ids: [], performer_count: 1, ...over,
+  headliner_photo_url: null, headliner_is_club: false, comedian_ids: [], group_ids: [], performer_count: 1, lineup_names: ["A"], ...over,
 });
 
 describe("card pills", () => {
@@ -31,5 +31,23 @@ describe("club shows", () => {
     expect(cardBadge(show({ headliner_type: "group" }))).toEqual({ label: "Group show", tone: "purple", icon: "group" });
     expect(cardBadge(show({ headliner_type: "group", headliner_is_club: true }))).toEqual({ label: "Club show", tone: "teal", icon: "group" });
     expect(typeBadge(show({ headliner_type: "group", headliner_is_club: true }))).toEqual({ label: "Club show", tone: "teal" });
+  });
+});
+
+describe("lineup on the card", () => {
+  it("is empty when the main act is alone", () => {
+    expect(lineupRest(show())).toEqual([]);
+    expect(lineupRest(show({ lineup_names: [] }))).toEqual([]);
+  });
+  it("lists everyone after the main act, in order", () => {
+    expect(lineupRest(show({ headliner_name: "Badr Nour", lineup_names: ["Badr Nour", "Fekry Tarek", "Reem Nabil"] }))).toEqual(["Fekry Tarek", "Reem Nabil"]);
+  });
+  it("copes with rows from before the lineup column existed", () => {
+    expect(lineupRest(show({ lineup_names: undefined as unknown as string[] }))).toEqual([]);
+  });
+  it("joins names the way people say them", () => {
+    expect(joinNames(["A"])).toBe("A");
+    expect(joinNames(["A", "B"])).toBe("A and B");
+    expect(joinNames(["A", "B", "C"])).toBe("A, B and C");
   });
 });

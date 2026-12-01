@@ -20,6 +20,7 @@ import { getRelatedShows, getShow, type Person, type ShowDetail } from "@/lib/da
 import type { ShowRow } from "@/lib/data/types";
 import { audienceLine, formatLongDate, formatPrice, paragraphs, showBadges, ticketSite, timeLine } from "@/lib/show-page";
 import { SITE_URL } from "@/lib/site";
+import { joinNames } from "@/lib/show-display";
 import { detailOpenGraph, langOf, posterOrBackup, sharePath } from "@/lib/seo";
 import { TrackView } from "@/components/page-tracker";
 
@@ -144,7 +145,7 @@ function PerformerRow({ show }: { show: ShowDetail }) {
     main.kind === "group"
       ? `${main.is_club ? "Comedy club" : "Comedy group"}${main.members.length ? ` · ${main.members.length} comedians` : ""}`
       : show.performers.length > 1
-        ? `With ${show.performers.length - 1} more on the lineup`
+        ? `With ${joinNames(show.performers.slice(1).map((p) => p.name))}`
         : "Comedian";
   return (
     <div className="flex items-center gap-3">

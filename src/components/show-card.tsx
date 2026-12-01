@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ShowRow } from "@/lib/data/types";
 import { showCardDate } from "@/lib/dates";
-import { cardBadge, performerHref, showHref, type BadgeInfo } from "@/lib/show-display";
+import { cardBadge, lineupRest, performerHref, showHref, type BadgeInfo } from "@/lib/show-display";
 import { CardPill } from "./badge";
 import { InfoIcon } from "./icons";
 import { PosterImage } from "./placeholder-image";
@@ -19,6 +19,9 @@ export function ShowCard({ show, now, badge: override }: { show: ShowRow; now: D
   const date = showCardDate(new Date(show.starts_at), now);
   const performer = performerHref(show);
   const place = [show.venue_name, show.city_name].filter(Boolean).join(", ");
+  // Whole lineup on one line, main act first (Dina, 2026-12-01, option A); cut with "…" when long.
+  const rest = lineupRest(show);
+  const names = show.headliner_name ? [show.headliner_name, ...rest].join(", ") : undefined;
 
   return (
     <article className="relative flex items-center gap-3 rounded-2xl bg-radar-plum p-3 md:flex-col md:items-stretch md:gap-0 md:overflow-hidden md:rounded-card md:p-0">
@@ -53,7 +56,7 @@ export function ShowCard({ show, now, badge: override }: { show: ShowRow; now: D
             <bdi lang={langOf(show.title)}>{show.title}</bdi>
           </Link>
         </h3>
-        <p className="truncate text-[13px] text-lavender-text md:text-[15px] md:font-bold md:text-white">
+        <p className="truncate text-[13px] text-lavender-text md:text-[15px] md:font-bold md:text-white" title={rest.length ? names : undefined}>
           {show.headliner_name &&
             (performer ? (
               <Link href={performer} className="hover:underline">
@@ -62,6 +65,7 @@ export function ShowCard({ show, now, badge: override }: { show: ShowRow; now: D
             ) : (
               show.headliner_name
             ))}
+          {rest.length > 0 && `, ${rest.join(", ")}`}
           <span className="md:hidden">
             {show.headliner_name ? " · " : ""}
             {show.city_name}

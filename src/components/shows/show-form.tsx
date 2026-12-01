@@ -83,6 +83,9 @@ export function ShowForm({
   // The card preview shows the wide poster, or the tall one if that is all there is.
   const [poster, setPoster] = useState<string | null>(src?.poster_url ?? src?.poster_tall_url ?? null);
   const [lineup, setLineup] = useState(show?.lineup ?? []);
+  const lineupStart = admin && !show && copy ? copy.lineup.map((m) => ({ id: m.id, name: m.name })) : [];
+  // Comedians tagged with "Add comedians to the lineup", for the live preview.
+  const [tagged, setTagged] = useState(lineupStart);
   // A week from now, for the preview until a date is picked.
   const [placeholderIso] = useState(() => new Date(Date.now() + 7 * 86_400_000).toISOString());
 
@@ -120,7 +123,8 @@ export function ShowForm({
     headliner_is_club: false,
     comedian_ids: [],
     group_ids: [],
-    performer_count: 1 + lineup.length,
+    performer_count: 1 + lineup.length + tagged.length,
+    lineup_names: picked ? [picked.name, ...lineup.map((m) => m.name), ...tagged.map((m) => m.name)] : [],
   };
 
   const verifiedPick = !!picked?.verified;
@@ -179,7 +183,8 @@ export function ShowForm({
             </div>
           )}
           <MemberPicker
-            initial={admin && !show && copy ? copy.lineup.map((m) => ({ id: m.id, name: m.name })) : []}
+            initial={lineupStart}
+            onChange={setTagged}
             label="Add comedians to the lineup"
             hint="Tag other comedians on the bill. Those who manage their own page are asked first, and show once they accept."
             listLabel="Comedians to tag"
