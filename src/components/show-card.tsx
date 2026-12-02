@@ -19,7 +19,8 @@ export function ShowCard({ show, now, badge: override }: { show: ShowRow; now: D
   const date = showCardDate(new Date(show.starts_at), now);
   const performer = performerHref(show);
   const place = [show.venue_name, show.city_name].filter(Boolean).join(", ");
-  // Whole lineup on one line, main act first (Dina, 2026-12-01, option A); cut with "…" when long.
+  // Whole lineup on one line, main act first (Dina, 2026-12-01, option A), only when
+  // "Show all comedians equally" is ticked (2026-12-02); cut with "…" when long.
   const rest = lineupRest(show);
   const names = show.headliner_name ? [show.headliner_name, ...rest].join(", ") : undefined;
 

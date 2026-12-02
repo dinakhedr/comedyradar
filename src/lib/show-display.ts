@@ -71,9 +71,12 @@ export function performerHref(show: ShowRow): string | null {
 
 /**
  * The rest of the lineup after the main act, for the show card (Dina, 2026-12-01, option A):
- * the card reads "Badr Nour, Fekry Tarek, Reem Nabil". Empty when the main act is alone.
+ * the card reads "Badr Nour, Fekry Tarek, Reem Nabil". Only when "Show all comedians equally"
+ * is ticked (Dina, 2026-12-02); otherwise the card names just the main act.
+ * Empty when the main act is alone.
  */
-export function lineupRest(show: Pick<ShowRow, "headliner_name" | "lineup_names">): string[] {
+export function lineupRest(show: Pick<ShowRow, "headliner_name" | "lineup_names" | "equal_lineup">): string[] {
+  if (!show.equal_lineup) return [];
   const names = show.lineup_names ?? [];
   if (names.length < 2) return [];
   // The view lists the main act first; drop it however it is spelled there.

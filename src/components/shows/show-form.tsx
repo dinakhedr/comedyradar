@@ -130,6 +130,7 @@ export function ShowForm({
     performer_count: 1 + lineup.length + tagged.length,
     lineup_names: picked ? [picked.name, ...lineup.map((m) => m.name), ...tagged.map((m) => m.name)] : [],
     free_entry: free,
+    equal_lineup: equal,
   };
 
   const verifiedPick = !!picked?.verified;
