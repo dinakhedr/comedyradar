@@ -17,6 +17,7 @@ import {
   type ComediansFilters,
 } from "@/lib/comedians-filters";
 import { getComediansListing, type ComedianListItem } from "@/lib/data/comedians";
+import { flagOf } from "@/lib/countries";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
@@ -131,8 +132,8 @@ export async function ComediansListing({ searchParams }: { searchParams: SP }) {
   const isFiltered = comediansHref(f) !== "/comedians";
 
   const fromOptions: NavOption[] = [
-    { value: "", label: "From: All countries", href: comediansHref(f, { from: null }) },
-    ...countries.map((c) => ({ value: c.code, label: `From: ${c.name}`, href: comediansHref(f, { from: c.code }) })),
+    { value: "", label: "🌍 All countries", href: comediansHref(f, { from: null }) },
+    ...countries.map((c) => ({ value: c.code, label: `${flagOf(c.code)} ${c.name}`, href: comediansHref(f, { from: c.code }) })),
   ];
   const letterOptions: NavOption[] = [
     { value: "", label: "A–Z: All", href: comediansHref(f, { letter: null }) },
