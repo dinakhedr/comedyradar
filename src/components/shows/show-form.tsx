@@ -80,7 +80,7 @@ export function ShowForm({
   const [cityId, setCityId] = useState(src?.city_id ?? "");
   const [venueId, setVenueId] = useState(src?.venue_id ?? "");
   const [ticket, setTicket] = useState(src?.ticket_url ?? "");
-  // Free Entrance (Dina, 2026-12-02): no tickets to buy, so the price boxes hide and the link is an optional booking link.
+  // Free Entry (Dina, 2026-12-02): no tickets to buy, so the price boxes hide and the link is an optional booking link.
   const [free, setFree] = useState(back ? back.free_entry === "on" : (src?.free_entry ?? false));
   // The card preview shows the wide poster, or the tall one if that is all there is.
   const [poster, setPoster] = useState<string | null>(src?.poster_url ?? src?.poster_tall_url ?? null);
@@ -295,8 +295,8 @@ export function ShowForm({
           <label className={`flex items-start gap-3 rounded-[14px] border-2 px-4 py-3 ${free ? "border-radar-purple bg-lavender" : "border-radar-purple/20"}`}>
             <input type="checkbox" name="free_entry" checked={free} onChange={(ev) => setFree(ev.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-radar-purple" />
             <span className="flex flex-col">
-              <span className="font-extrabold">Free Entrance</span>
-              <span className="text-sm text-radar-plum">No tickets to buy. Public pages say “Free Entrance” instead of Get tickets.</span>
+              <span className="font-extrabold">Free Entry</span>
+              <span className="text-sm text-radar-plum">No tickets to buy. Public pages say “Free Entry” instead of Get tickets.</span>
             </span>
           </label>
           <Field
@@ -308,7 +308,7 @@ export function ShowForm({
           >
             {(id, d) => <input id={id} name="ticket_url" type="url" inputMode="url" maxLength={500} value={ticket} onChange={(ev) => setTicket(ev.target.value)} placeholder="https://" aria-describedby={d} aria-invalid={e.ticket_url ? true : undefined} className={inputCls} />}
           </Field>
-          {/* Hidden (not removed) while Free Entrance is ticked, so unticking brings the prices back. The server ignores them. */}
+          {/* Hidden (not removed) while Free Entry is ticked, so unticking brings the prices back. The server ignores them. */}
           <div className={free ? "hidden" : "grid gap-4 sm:grid-cols-3"}>
             <Field label="Price from" optional error={e.price}>
               {(id, d) => <input id={id} name="price_min" inputMode="decimal" maxLength={10} defaultValue={back?.price_min ?? src?.price_min ?? ""} aria-describedby={d} className={inputCls} />}
@@ -326,7 +326,7 @@ export function ShowForm({
               )}
             </Field>
           </div>
-          <p className="-mt-2 text-sm text-radar-purple/75">{free ? "Price and currency are hidden while Free Entrance is ticked." : "Prices show only on the show page, never on cards."}</p>
+          <p className="-mt-2 text-sm text-radar-purple/75">{free ? "Price and currency are hidden while Free Entry is ticked." : "Prices show only on the show page, never on cards."}</p>
         </section>
 
         <section aria-labelledby="extra" className={`${card} flex flex-col gap-4`}>

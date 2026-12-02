@@ -100,12 +100,12 @@ function ShowPoster({ src, title, cancelled }: { src: string | null; title: stri
 }
 
 function TicketCta({ show, id, compact = false }: { show: ShowDetail; id?: string; compact?: boolean }) {
-  // Free Entrance with no booking link (phone sticky bar): the pink words instead of "Tickets soon".
+  // Free Entry with no booking link (phone sticky bar): the pink words instead of "Tickets soon".
   if (show.free_entry && show.status === "published" && !show.ticket_url) {
     return (
       <span id={id} className="flex shrink-0 items-center gap-1.5 whitespace-nowrap px-2 text-[15px] font-extrabold text-laugh-pink">
         <TicketIcon />
-        Free Entrance
+        Free Entry
       </span>
     );
   }
@@ -141,7 +141,7 @@ function TicketCta({ show, id, compact = false }: { show: ShowDetail; id?: strin
         compact ? "shrink-0 whitespace-nowrap px-[18px] py-3 text-[15px] md:px-7" : "p-4 text-[17px] md:text-lg"
       }`}
     >
-      {/* Free Entrance (Dina, 2026-12-02): the link is a booking link. */}
+      {/* Free Entry (Dina, 2026-12-02): the link is a booking link. */}
       {show.free_entry ? "Book a spot" : "Get tickets"}
     </TrackedLink>
   );
@@ -195,7 +195,7 @@ function DetailsPanel({ show }: { show: ShowDetail }) {
   const cancelled = show.status === "cancelled";
   const price = formatPrice(show.price_min, show.price_max, show.currency);
   const free = show.free_entry;
-  // A free show with no booking link: nothing to press, so the box only says Free Entrance.
+  // A free show with no booking link: nothing to press, so the box only says Free Entry.
   const walkIn = free && show.status === "published" && !show.ticket_url;
   const audience = audienceLine(show.language, show.age_rating);
   const site = ticketSite(show.ticket_url);
@@ -251,7 +251,7 @@ function DetailsPanel({ show }: { show: ShowDetail }) {
               </p>
               {free ? (
                 <p id={walkIn ? "main-tickets" : undefined} className="mt-0.5 whitespace-nowrap text-base font-extrabold text-laugh-pink md:text-lg">
-                  Free Entrance
+                  Free Entry
                 </p>
               ) : (
                 price && <p className="mt-0.5 whitespace-nowrap text-[15px] font-extrabold md:text-base">{price}</p>

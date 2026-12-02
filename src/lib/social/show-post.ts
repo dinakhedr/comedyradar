@@ -37,7 +37,7 @@ export type RawShowPost = {
   tour_id: string | null;
   /** "Show all comedians equally" (super admin tick on Edit show). */
   equal_lineup?: boolean | null;
-  /** Free Entrance (no tickets to buy); ticket_url is then an optional booking link. */
+  /** Free Entry (no tickets to buy); ticket_url is then an optional booking link. */
   free_entry?: boolean | null;
   ticket_url?: string | null;
   tours: { name: string; poster_url: string | null; poster_tall_url: string | null } | null;
@@ -71,9 +71,9 @@ export type ShowPost = {
   lineup: ShowPerformer[];
   /** "Show all comedians equally": the caption lists the main act in the lineup, with no Follow line. */
   equalLineup: boolean;
-  /** Free Entrance: the image and caption say so (Dina, 2026-12-02). */
+  /** Free Entry: the image and caption say so (Dina, 2026-12-02). */
   freeEntry: boolean;
-  /** Free Entrance with a booking link: the caption says booking is needed. */
+  /** Free Entry with a booking link: the caption says booking is needed. */
   bookingNeeded: boolean;
   venue: string;
   /** The venue's area inside its city (e.g. Sheikh Zayed), or "". */
@@ -232,12 +232,12 @@ export function showPostCaption(show: ShowPost, template: ShowPostTemplate = "ne
   const showLed = show.equalLineup && show.performer.kind === "comedian" && !!show.title;
   const when = `${d.weekdayLong} ${d.day} ${d.monthLong}, ${d.time}${show.venue ? ` at ${show.venue}` : ""}.`;
 
-  // Free Entrance (Dina, 2026-12-02): its own line, and no "ticket link" wording.
+  // Free Entry (Dina, 2026-12-02): its own line, and no "ticket link" wording.
   const ticketLines = !show.freeEntry
     ? ["🎟 Show details and ticket link: link in bio"]
     : show.bookingNeeded
-      ? ["🆓 Free Entrance, booking needed: link in bio"]
-      : ["🆓 Free Entrance", "🎟 Show details: link in bio"];
+      ? ["🆓 Free Entry, booking needed: link in bio"]
+      : ["🆓 Free Entry", "🎟 Show details: link in bio"];
 
   const lines =
     template === "new"

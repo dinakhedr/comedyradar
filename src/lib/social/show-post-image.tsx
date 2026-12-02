@@ -46,7 +46,7 @@ export type ShowPostInput = {
   /** The dark horizontal logo SVG as a data URL. */
   logo: string;
   frame?: PosterFrame;
-  /** Free Entrance: a pink line under the venue (Dina, 2026-12-02, option C). */
+  /** Free Entry: a pink line under the venue (Dina, 2026-12-02, option C). */
   freeEntry?: boolean;
 };
 
@@ -100,7 +100,7 @@ function PinIcon() {
   );
 }
 
-/** Pink ticket beside FREE ENTRANCE, the same size as the venue pin. */
+/** Pink ticket beside FREE ENTRY, the same size as the venue pin. */
 function TicketIcon() {
   return (
     <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke={PINK} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
@@ -390,7 +390,7 @@ export function ShowPostImage({ name, title, startsAt, timeZone, venue, area = "
             {freeEntry && (
               <div style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 16, marginTop: 14 }}>
                 <TicketIcon />
-                <div style={{ display: "flex", fontFamily: "Luckiest Guy", fontSize: 40, color: PINK, lineHeight: 1, position: "relative", top: 3 }}>FREE ENTRANCE</div>
+                <div style={{ display: "flex", fontFamily: "Luckiest Guy", fontSize: 40, color: PINK, lineHeight: 1, position: "relative", top: 3 }}>FREE ENTRY</div>
               </div>
             )}
           </div>

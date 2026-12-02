@@ -68,7 +68,7 @@ describe("Show image", () => {
     ["club", { ...base, name: "Cairo Comedy Club", title: "No Pressure VOL.3", venue: "ROOM Art Space – Garden City", area: "Garden City", city: "Cairo", country: "Egypt", code: "EG" }],
     // "Show all comedians equally": the show name is the big line, the lineup the small one (Dina, 2026-12-01).
     ["equal-lineup", { ...base, name: "Egyptian Standup Comedy Show", title: "Badr Nour, Fekry Tarek, Reem Nabil", venue: "SOL Sky Bar", area: "Umm Hurair", city: "Dubai", country: "United Arab Emirates", code: "AE" }],
-    // Free Entrance: pink line under the venue (Dina, 2026-12-02, option C); with a long venue and an area.
+    // Free Entry: pink line under the venue (Dina, 2026-12-02, option C); with a long venue and an area.
     ["free-entrance", { ...base, name: "Eric Anthony", title: "Comedy Open Mic", venue: "Al Manara International Conference Center", area: "Maadi", city: "Cairo", country: "Egypt", code: "EG", freeEntry: true }],
     ["uae", { ...base, name: "Taha Desouky", title: "Let's Make It Personal", city: "Abu Dhabi", country: "United Arab Emirates", code: "AE" }],
   ])("renders %s at 1080 × 1350", async (file, input) => {

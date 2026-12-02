@@ -15,7 +15,7 @@ const sizes = {
  * Yellow "Get tickets" (or outline "Join waitlist" when sold out); `shortLabels` gives "Tickets" / "Waitlist" (phone cards).
  * `outline` (show cards, Dina 2026-11-28): Get tickets uses the same yellow outline as Join waitlist, so cards have less yellow.
  * Ticket links open the official seller in a new tab and send `get_tickets_click`.
- * Free Entrance shows (Dina, 2026-12-02, option B): a pink ticket icon with "Free Entrance"
+ * Free Entry shows (Dina, 2026-12-02, option B): a pink ticket icon with "Free Entry"
  * ("Free" with `shortLabels`), plain text rather than a button.
  */
 export function TicketButton({
@@ -49,7 +49,7 @@ export function TicketButton({
     return (
       <span className={`inline-flex min-h-11 items-center gap-1.5 font-extrabold whitespace-nowrap text-laugh-pink ${text} ${full ? "w-full justify-center" : ""}`}>
         <TicketIcon size={size === "sm" ? 18 : 20} />
-        {shortLabels ? "Free" : "Free Entrance"}
+        {shortLabels ? "Free" : "Free Entry"}
       </span>
     );
   }

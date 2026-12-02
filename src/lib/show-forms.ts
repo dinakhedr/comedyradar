@@ -92,7 +92,7 @@ export type ShowInput = {
   venue_name: string;
   venue_address: string;
   ticket_url: string;
-  /** "on" when the Free Entrance box is ticked. */
+  /** "on" when the Free Entry box is ticked. */
   free_entry?: string;
   price_min: string;
   price_max: string;
@@ -135,7 +135,7 @@ export type ShowValues = {
   venue_id: string | null;
   new_venue: { name: string; address: string | null } | null;
   ticket_url: string | null;
-  /** Free Entrance: no tickets to buy; ticket_url is then an optional booking link. */
+  /** Free Entry: no tickets to buy; ticket_url is then an optional booking link. */
   free_entry?: boolean;
   price_min: number | null;
   price_max: number | null;

@@ -16,7 +16,7 @@ export type TourDate = {
   signal: "none" | "new" | "strong" | "fading";
   created_at: string;
   ticket_url: string | null;
-  /** Free Entrance: no tickets to buy (ticket_url, if any, is a booking link). */
+  /** Free Entry: no tickets to buy (ticket_url, if any, is a booking link). */
   free_entry: boolean;
   city_name: string;
   country_name: string;

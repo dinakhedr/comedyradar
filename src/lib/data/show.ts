@@ -38,7 +38,7 @@ export type ShowDetail = {
   performers: Performer[];
   /** List the whole lineup like the main act at the top of the page (super admin tick). */
   equal_lineup: boolean;
-  /** Free Entrance: no tickets to buy (ticket_url, if any, is a booking link). */
+  /** Free Entry: no tickets to buy (ticket_url, if any, is a booking link). */
   free_entry: boolean;
 };
 

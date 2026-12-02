@@ -24,7 +24,7 @@ export type ShowRow = {
   performer_count: number;
   /** Every act on the bill, main act first (billing order). */
   lineup_names: string[];
-  /** Free Entrance: no tickets to buy (ticket_url, if any, is a booking link). */
+  /** Free Entry: no tickets to buy (ticket_url, if any, is a booking link). */
   free_entry: boolean;
 };
 

@@ -1,6 +1,6 @@
--- "Free Entrance" tick for shows (Dina, 2026-12-02).
--- When it is on, public pages say "Free Entrance" instead of "Get tickets" / "Tickets soon",
--- the show page hides the price, and the Instagram image and caption say Free Entrance.
+-- "Free Entry" tick for shows (Dina, 2026-12-02).
+-- When it is on, public pages say "Free Entry" instead of "Get tickets" / "Tickets soon",
+-- the show page hides the price, and the Instagram image and caption say Free Entry.
 -- ticket_url stays usable as an optional booking link ("Book a spot").
 -- Adds shows.free_entry and appends it as the last column of v_upcoming_shows
 -- (v_spotlight is re-created so its u.* picks it up). Nothing else changes.

@@ -48,7 +48,7 @@ describe("checkShow", () => {
     expect(checkShow({ ...base, price_min: "500", price_max: "300" }, { now }).errors.price).toBeTruthy();
     expect(checkShow({ ...base, price_min: "abc" }, { now }).errors.price).toBeTruthy();
   });
-  it("Free Entrance drops the prices and keeps the link as a booking link", () => {
+  it("Free Entry drops the prices and keeps the link as a booking link", () => {
     const r = checkShow({ ...base, free_entry: "on", price_min: "abc", price_max: "300", ticket_url: "https://book.example.com" }, { now });
     expect(r.errors.price).toBeUndefined();
     expect(r.values).toMatchObject({ free_entry: true, price_min: null, price_max: null, ticket_url: "https://book.example.com/" });
