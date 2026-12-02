@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Badge } from "../badge";
 import { SearchIcon } from "../icons";
 import { Pagination } from "../pagination";
+import { CountryFlag } from "../country-flag";
 import { CoverImage } from "../placeholder-image";
 import { ProfilesSwitch } from "../profiles-switch";
 import { NavSelect, type NavOption } from "../shows/nav-controls";
@@ -17,6 +18,7 @@ import {
   type ComediansFilters,
 } from "@/lib/comedians-filters";
 import { getComediansListing, type ComedianListItem } from "@/lib/data/comedians";
+import { flagOf } from "@/lib/countries";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
@@ -32,6 +34,11 @@ function ComedianCard({ c }: { c: ComedianListItem }) {
   return (
     <article className="relative flex flex-col overflow-hidden rounded-2xl bg-radar-plum md:rounded-card">
       <CoverImage src={c.photo_url} alt="" tone="deep" iconSize={44} className="h-[150px] w-full md:h-[220px]" />
+      {c.country_code && (
+        <span className="absolute top-2 right-2 flex rounded-lg bg-stage-black/55 p-1 md:top-2.5 md:right-2.5 md:p-1.5">
+          <CountryFlag code={c.country_code} label={c.country_name ?? undefined} className="w-6 md:w-7" />
+        </span>
+      )}
       <div className="flex flex-1 flex-col gap-1.5 p-3 md:gap-2 md:px-[18px] md:pt-4 md:pb-[18px]">
         <h2 className="text-base leading-snug font-extrabold md:text-[19px]">
           <Link href={`/comedians/${c.slug}`} className="after:absolute after:inset-0 hover:text-spotlight-yellow">
@@ -131,8 +138,8 @@ export async function ComediansListing({ searchParams }: { searchParams: SP }) {
   const isFiltered = comediansHref(f) !== "/comedians";
 
   const fromOptions: NavOption[] = [
-    { value: "", label: "From: All countries", href: comediansHref(f, { from: null }) },
-    ...countries.map((c) => ({ value: c.code, label: `From: ${c.name}`, href: comediansHref(f, { from: c.code }) })),
+    { value: "", label: "🌍 All countries", href: comediansHref(f, { from: null }) },
+    ...countries.map((c) => ({ value: c.code, label: `${flagOf(c.code)} ${c.name}`, href: comediansHref(f, { from: c.code }) })),
   ];
   const letterOptions: NavOption[] = [
     { value: "", label: "A–Z: All", href: comediansHref(f, { letter: null }) },

@@ -13,6 +13,8 @@ const nextConfig: NextConfig = {
     ],
     // The backup share image (/og/[kind]/[slug]) uses the same fonts and logo.
     "/og/**": ["./assets/fonts/**", "./public/brand/logos/comedy-radar-horizontal-dark.svg"],
+    // Flag pictures on the public site (/flags/sy.svg).
+    "/flags/**": ["./node_modules/flag-icons/flags/4x3/**"],
   },
   experimental: {
     // Show and tour forms send up to two posters at once. The default 1 MB made
