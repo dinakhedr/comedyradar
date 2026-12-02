@@ -18,6 +18,8 @@ function DateBadge({ date }: { date: TourDate }) {
 
 function Action({ date, performer }: { date: TourDate; performer: string }) {
   const cls = "relative z-10 inline-flex min-h-11 shrink-0 items-center rounded-button px-4 text-sm font-extrabold";
+  // Free Entrance (Dina, 2026-12-02): pink words, like the show cards.
+  if (date.status === "published" && date.free_entry) return <span className="relative z-10 inline-flex min-h-11 shrink-0 items-center px-2 text-sm font-extrabold text-laugh-pink">Free Entrance</span>;
   if (date.status === "published" && date.ticket_url) {
     return (
       <a

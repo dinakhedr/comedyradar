@@ -1096,4 +1096,11 @@ select pg_temp.check((select bool_or((e ->> 'on_homepage')::boolean = false) fro
 set local request.jwt.claim.aal = '';
 reset role;
 
+-- ---------------------------------------------------------------- free entrance flag
+select pg_temp.check((select bool_and(not free_entry) from public.shows), 'shows start without Free Entrance');
+select pg_temp.check(exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'v_upcoming_shows' and column_name = 'free_entry'),
+  'the public show list carries Free Entrance');
+select pg_temp.check(exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'v_spotlight' and column_name = 'free_entry'),
+  'Spotlight carries Free Entrance');
+
 rollback;

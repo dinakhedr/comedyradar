@@ -44,6 +44,7 @@ export type EditableShow = {
   city_id: string;
   venue_id: string | null;
   ticket_url: string | null;
+  free_entry: boolean;
   price_min: number | null;
   price_max: number | null;
   currency: string;
@@ -69,7 +70,7 @@ export async function getEditableShow(id: string): Promise<EditableShow | null> 
     .from("shows")
     .select(
       "id, slug, title, description, starts_at, doors_at, city_id, venue_id, ticket_url, price_min, price_max, currency, language, " +
-        "age_rating, good_to_know, poster_url, poster_tall_url, status, signal, signal_request, tour_id, equal_lineup, " +
+        "age_rating, good_to_know, poster_url, poster_tall_url, status, signal, signal_request, tour_id, equal_lineup, free_entry, " +
         "show_performers(comedian_id, group_id, billing_order, link_status, is_special_guest, comedians(name), comedy_groups(name))",
     )
     .eq("id", id)
@@ -86,6 +87,7 @@ export async function getEditableShow(id: string): Promise<EditableShow | null> 
     ...s,
     good_to_know: s.good_to_know ?? [],
     equal_lineup: s.equal_lineup === true,
+    free_entry: s.free_entry === true,
     performer: main ? (main.group_id ? `g:${main.group_id}` : `c:${main.comedian_id}`) : null,
     lineup: sorted
       .slice(1)

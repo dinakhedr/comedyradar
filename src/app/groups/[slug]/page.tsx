@@ -279,6 +279,8 @@ async function GroupContent({ params }: { params: PageProps<"/groups/[slug]">["p
                     </span>
                     {show.status === "sold_out" ? (
                       <span className="text-[13px] font-extrabold text-lavender-text">Sold out</span>
+                    ) : show.free_entry ? (
+                      <span className="text-[13px] font-extrabold text-laugh-pink">Free Entrance</span>
                     ) : (
                       <TrackedLink
                         href={link.href}

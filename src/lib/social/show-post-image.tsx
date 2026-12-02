@@ -46,6 +46,8 @@ export type ShowPostInput = {
   /** The dark horizontal logo SVG as a data URL. */
   logo: string;
   frame?: PosterFrame;
+  /** Free Entrance: a pink line under the venue (Dina, 2026-12-02, option C). */
+  freeEntry?: boolean;
 };
 
 /** The radar behind everything: centre (900, 230), R 520, 0° = up, clockwise. */
@@ -98,6 +100,16 @@ function PinIcon() {
   );
 }
 
+/** Pink ticket beside FREE ENTRANCE, the same size as the venue pin. */
+function TicketIcon() {
+  return (
+    <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke={PINK} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+      <path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z" />
+      <path d="M10 9v6" strokeDasharray="1.5 2" />
+    </svg>
+  );
+}
+
 /** Arabic letters fall through to Lalezar (site rule); everything else uses the first font. */
 const fontFor = (family: string) => `${family}, Lalezar`;
 
@@ -128,7 +140,7 @@ function Line({ text, family, weight, size, maxWidth, rtl }: { text: string; fam
   );
 }
 
-export function ShowPostImage({ name, title, startsAt, timeZone, venue, area = "", city, country, poster, flag, logo, frame = DEFAULT_POSTER_FRAME }: ShowPostInput) {
+export function ShowPostImage({ name, title, startsAt, timeZone, venue, area = "", city, country, poster, flag, logo, frame = DEFAULT_POSTER_FRAME, freeEntry = false }: ShowPostInput) {
   const d = showDateParts(startsAt, timeZone);
   const n = showNameLayout(name);
   // Venue row: the venue name big beside the pin, then "Area, City" small under it.
@@ -375,6 +387,12 @@ export function ShowPostImage({ name, title, startsAt, timeZone, venue, area = "
                 </div>
               )}
             </div>
+            {freeEntry && (
+              <div style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 16, marginTop: 14 }}>
+                <TicketIcon />
+                <div style={{ display: "flex", fontFamily: "Luckiest Guy", fontSize: 40, color: PINK, lineHeight: 1, position: "relative", top: 3 }}>FREE ENTRANCE</div>
+              </div>
+            )}
           </div>
         </div>
       </div>

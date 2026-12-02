@@ -92,6 +92,8 @@ export type ShowInput = {
   venue_name: string;
   venue_address: string;
   ticket_url: string;
+  /** "on" when the Free Entrance box is ticked. */
+  free_entry?: string;
   price_min: string;
   price_max: string;
   currency: string;
@@ -133,6 +135,8 @@ export type ShowValues = {
   venue_id: string | null;
   new_venue: { name: string; address: string | null } | null;
   ticket_url: string | null;
+  /** Free Entrance: no tickets to buy; ticket_url is then an optional booking link. */
+  free_entry?: boolean;
   price_min: number | null;
   price_max: number | null;
   currency: Currency;
@@ -197,8 +201,10 @@ export function checkShow(f: ShowInput, opts: { now: Date; allowPast?: boolean }
   const ticket = cleanTicketUrl(f.ticket_url);
   if (ticket === "invalid") errors.ticket_url = "Please paste the full ticket link, like https://tickets.example.com/show.";
 
-  const min = price(f.price_min);
-  const max = price(f.price_max);
+  // A free show has no price: the price boxes are hidden and anything left in them is dropped.
+  const free = f.free_entry === "on";
+  const min = free ? null : price(f.price_min);
+  const max = free ? null : price(f.price_max);
   if (min === "invalid" || max === "invalid") errors.price = "Please enter prices as numbers, like 350.";
   else if (min !== null && max !== null && max < min) errors.price = "The highest price should be more than the lowest.";
 
@@ -230,6 +236,7 @@ export function checkShow(f: ShowInput, opts: { now: Date; allowPast?: boolean }
       venue_id: venueId,
       new_venue: newVenue,
       ticket_url: ticket as string | null,
+      free_entry: free,
       price_min: min as number | null,
       price_max: max as number | null,
       currency: currency!,

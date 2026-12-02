@@ -3,6 +3,7 @@ import type { ShowRow } from "@/lib/data/types";
 import { ticketsClickEvent } from "@/lib/analytics-events";
 import { showHref, ticketLink } from "@/lib/show-display";
 import { TrackedLink } from "./analytics/tracked-link";
+import { TicketIcon } from "./icons";
 
 const sizes = {
   sm: "px-4 py-2.5 text-sm",
@@ -14,6 +15,8 @@ const sizes = {
  * Yellow "Get tickets" (or outline "Join waitlist" when sold out); `shortLabels` gives "Tickets" / "Waitlist" (phone cards).
  * `outline` (show cards, Dina 2026-11-28): Get tickets uses the same yellow outline as Join waitlist, so cards have less yellow.
  * Ticket links open the official seller in a new tab and send `get_tickets_click`.
+ * Free Entrance shows (Dina, 2026-12-02, option B): a pink ticket icon with "Free Entrance"
+ * ("Free" with `shortLabels`), plain text rather than a button.
  */
 export function TicketButton({
   show,
@@ -39,6 +42,15 @@ export function TicketButton({
       >
         {shortLabels ? "Waitlist" : "Join waitlist"}
       </Link>
+    );
+  }
+  if (show.free_entry) {
+    const text = size === "sm" ? "text-[15px]" : size === "md" ? "text-base" : "text-lg";
+    return (
+      <span className={`inline-flex min-h-11 items-center gap-1.5 font-extrabold whitespace-nowrap text-laugh-pink ${text} ${full ? "w-full justify-center" : ""}`}>
+        <TicketIcon size={size === "sm" ? 18 : 20} />
+        {shortLabels ? "Free" : "Free Entrance"}
+      </span>
     );
   }
   const link = ticketLink(show);

@@ -117,6 +117,10 @@ Each row: date, comedian or group, show title, venue, city + flag, and a **Tour*
   No poster: the comedian's or the group's photo / logo fills the frame.
 - Caption for a group: the whole name where a comedian's first name goes ("Save the date: Cairo Comedy Club live in Cairo").
 - Title: the show title; if empty, the tour name.
+- Free Entrance (Dina, 2026-12-02, option C): a pink line under the venue rows, 46px pink ticket icon +
+  "FREE ENTRANCE" in Luckiest Guy 40px pink (#FF4D8D), 14px above. Caption: "🆓 Free Entrance" then
+  "🎟 Show details: link in bio" instead of the ticket link line; with a booking link,
+  one line "🆓 Free Entrance, booking needed: link in bio".
 - Date and time from `starts_at` in the city's time zone. Cities have no time zone yet, so every
   city uses Africa/Cairo, like the rest of the site (times are entered in Cairo time). Weekday 3 letters
   (THU), day 2 digits (03), month 3 letters (DEC), time `8:00 PM`.

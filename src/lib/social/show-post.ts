@@ -11,7 +11,7 @@ export const DEFAULT_TIME_ZONE = "Africa/Cairo";
 
 /** The columns the picker and the image route read (one query shape for both). */
 export const SHOW_POST_SELECT =
-  "id, slug, title, starts_at, status, poster_url, poster_tall_url, tour_id, equal_lineup, " +
+  "id, slug, title, starts_at, status, poster_url, poster_tall_url, tour_id, equal_lineup, free_entry, ticket_url, " +
   "tours(name, poster_url, poster_tall_url), " +
   "venues(name, area, cities(name, countries(code, name))), " +
   "cities(name, countries(code, name)), " +
@@ -37,6 +37,9 @@ export type RawShowPost = {
   tour_id: string | null;
   /** "Show all comedians equally" (super admin tick on Edit show). */
   equal_lineup?: boolean | null;
+  /** Free Entrance (no tickets to buy); ticket_url is then an optional booking link. */
+  free_entry?: boolean | null;
+  ticket_url?: string | null;
   tours: { name: string; poster_url: string | null; poster_tall_url: string | null } | null;
   venues: { name: string; area?: string | null; cities: Place } | null;
   cities: Place;
@@ -68,6 +71,10 @@ export type ShowPost = {
   lineup: ShowPerformer[];
   /** "Show all comedians equally": the caption lists the main act in the lineup, with no Follow line. */
   equalLineup: boolean;
+  /** Free Entrance: the image and caption say so (Dina, 2026-12-02). */
+  freeEntry: boolean;
+  /** Free Entrance with a booking link: the caption says booking is needed. */
+  bookingNeeded: boolean;
   venue: string;
   /** The venue's area inside its city (e.g. Sheikh Zayed), or "". */
   area: string;
@@ -117,6 +124,8 @@ export function toShowPost(s: RawShowPost): ShowPost | null {
     performer,
     lineup,
     equalLineup: s.equal_lineup === true && lineup.length > 0,
+    freeEntry: s.free_entry === true,
+    bookingNeeded: s.free_entry === true && !!s.ticket_url,
     venue: (s.venues?.name ?? "").trim(),
     area: (s.venues?.area ?? "").trim(),
     city: (city?.name ?? "").trim(),
@@ -223,6 +232,13 @@ export function showPostCaption(show: ShowPost, template: ShowPostTemplate = "ne
   const showLed = show.equalLineup && show.performer.kind === "comedian" && !!show.title;
   const when = `${d.weekdayLong} ${d.day} ${d.monthLong}, ${d.time}${show.venue ? ` at ${show.venue}` : ""}.`;
 
+  // Free Entrance (Dina, 2026-12-02): its own line, and no "ticket link" wording.
+  const ticketLines = !show.freeEntry
+    ? ["🎟 Show details and ticket link: link in bio"]
+    : show.bookingNeeded
+      ? ["🆓 Free Entrance, booking needed: link in bio"]
+      : ["🆓 Free Entrance", "🎟 Show details: link in bio"];
+
   const lines =
     template === "new"
       ? [
@@ -233,7 +249,7 @@ export function showPostCaption(show: ShowPost, template: ShowPostTemplate = "ne
           ...(place ? [`📍 ${place}`] : []),
           ...opt(tourLine),
           "",
-          "🎟 Show details and ticket link: link in bio",
+          ...ticketLines,
           ...opt(handleLine),
           ...opt(guestLine),
           ...opt(lineupLine),
@@ -248,7 +264,7 @@ export function showPostCaption(show: ShowPost, template: ShowPostTemplate = "ne
           "",
           "Tag the friend you're going with 👇",
           "",
-          "🎟 Show details and ticket link: link in bio",
+          ...ticketLines,
           ...opt(handleLine),
           ...opt(guestLine),
           ...opt(lineupLine),
