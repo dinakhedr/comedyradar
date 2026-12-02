@@ -16,7 +16,7 @@ const tones: Record<BadgeTone, string> = {
 export function Badge({ tone, children, size = "sm" }: { tone: BadgeTone; children: React.ReactNode; size?: "sm" | "md" }) {
   return (
     <span
-      className={`inline-block rounded-md tracking-wider uppercase ${tones[tone]} ${
+      className={`inline-flex items-center gap-1.5 rounded-md tracking-wider uppercase ${tones[tone]} ${
         size === "md" ? "px-2.5 py-1 text-xs" : "px-2 py-[3px] text-[11px]"
       }`}
     >

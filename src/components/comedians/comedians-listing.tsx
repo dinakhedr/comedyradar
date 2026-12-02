@@ -35,9 +35,7 @@ function ComedianCard({ c }: { c: ComedianListItem }) {
     <article className="relative flex flex-col overflow-hidden rounded-2xl bg-radar-plum md:rounded-card">
       <CoverImage src={c.photo_url} alt="" tone="deep" iconSize={44} className="h-[150px] w-full md:h-[220px]" />
       {c.country_code && (
-        <span className="absolute top-2 right-2 flex rounded-lg bg-stage-black/55 p-1 md:top-2.5 md:right-2.5 md:p-1.5">
-          <CountryFlag code={c.country_code} label={c.country_name ?? undefined} className="w-6 md:w-7" />
-        </span>
+        <CountryFlag code={c.country_code} label={c.country_name ?? undefined} className="absolute top-2.5 right-2.5 w-6 md:top-3 md:right-3 md:w-7" />
       )}
       <div className="flex flex-1 flex-col gap-1.5 p-3 md:gap-2 md:px-[18px] md:pt-4 md:pb-[18px]">
         <h2 className="text-base leading-snug font-extrabold md:text-[19px]">
