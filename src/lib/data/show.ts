@@ -38,6 +38,8 @@ export type ShowDetail = {
   performers: Performer[];
   /** List the whole lineup like the main act at the top of the page (super admin tick). */
   equal_lineup: boolean;
+  /** Free Entry: no tickets to buy (ticket_url, if any, is a booking link). */
+  free_entry: boolean;
 };
 
 export type Performer = (Person & { kind: "group"; is_club: boolean; members: Person[] }) | (Person & { kind: "comedian"; special_guest?: boolean });
@@ -78,7 +80,7 @@ export async function getShow(slug: string): Promise<ShowDetail | null> {
     .from("shows")
     .select(
       "id, slug, title, description, starts_at, ends_at, doors_at, good_to_know, status, zone, signal, created_at, updated_at, price_min, " +
-        "price_max, currency, ticket_url, poster_url, poster_tall_url, language, age_rating, equal_lineup, " +
+        "price_max, currency, ticket_url, poster_url, poster_tall_url, language, age_rating, equal_lineup, free_entry, " +
         "cities!inner(name, slug, countries!inner(name, code)), " +
         "venues(name, slug, address, map_url, capacity, status), tours(name, slug, status, poster_url, poster_tall_url), " +
         `show_performers(billing_order, is_special_guest, comedians(${PERSON}), ` +
@@ -122,6 +124,7 @@ export async function getShow(slug: string): Promise<ShowDetail | null> {
     tour: pub(tours) ? { name: tours.name, slug: tours.slug } : null,
     performers,
     equal_lineup: rest.equal_lineup === true,
+    free_entry: rest.free_entry === true,
   };
 }
 

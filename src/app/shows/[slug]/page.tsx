@@ -100,6 +100,15 @@ function ShowPoster({ src, title, cancelled }: { src: string | null; title: stri
 }
 
 function TicketCta({ show, id, compact = false }: { show: ShowDetail; id?: string; compact?: boolean }) {
+  // Free Entry with no booking link (phone sticky bar): the pink words instead of "Tickets soon".
+  if (show.free_entry && show.status === "published" && !show.ticket_url) {
+    return (
+      <span id={id} className="flex shrink-0 items-center gap-1.5 whitespace-nowrap px-2 text-[15px] font-extrabold text-laugh-pink">
+        <TicketIcon />
+        Free Entry
+      </span>
+    );
+  }
   if (show.status !== "published" || !show.ticket_url) {
     const text = show.status === "sold_out" ? "Sold out" : "Tickets soon";
     return (
@@ -132,7 +141,8 @@ function TicketCta({ show, id, compact = false }: { show: ShowDetail; id?: strin
         compact ? "shrink-0 whitespace-nowrap px-[18px] py-3 text-[15px] md:px-7" : "p-4 text-[17px] md:text-lg"
       }`}
     >
-      Get tickets
+      {/* Free Entry (Dina, 2026-12-02): the link is a booking link. */}
+      {show.free_entry ? "Book a spot" : "Get tickets"}
     </TrackedLink>
   );
 }
@@ -184,6 +194,9 @@ function DetailsPanel({ show }: { show: ShowDetail }) {
   const ends = show.ends_at ? new Date(show.ends_at) : null;
   const cancelled = show.status === "cancelled";
   const price = formatPrice(show.price_min, show.price_max, show.currency);
+  const free = show.free_entry;
+  // A free show with no booking link: nothing to press, so the box only says Free Entry.
+  const walkIn = free && show.status === "published" && !show.ticket_url;
   const audience = audienceLine(show.language, show.age_rating);
   const site = ticketSite(show.ticket_url);
   const place = [show.venue?.address, show.city.name, show.city.country_name].filter(Boolean).join(", ");
@@ -234,13 +247,24 @@ function DetailsPanel({ show }: { show: ShowDetail }) {
             <div className="min-w-0">
               <p className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.08em] text-lavender-text">
                 <TicketIcon />
-                Tickets
+                {free ? "Entry" : "Tickets"}
               </p>
-              {price && <p className="mt-0.5 whitespace-nowrap text-[15px] font-extrabold md:text-base">{price}</p>}
+              {free ? (
+                <p id={walkIn ? "main-tickets" : undefined} className="mt-0.5 whitespace-nowrap text-base font-extrabold text-laugh-pink md:text-lg">
+                  Free Entry
+                </p>
+              ) : (
+                price && <p className="mt-0.5 whitespace-nowrap text-[15px] font-extrabold md:text-base">{price}</p>
+              )}
             </div>
-            <TicketCta show={show} id="main-tickets" compact />
+            {!walkIn && <TicketCta show={show} id="main-tickets" compact />}
           </div>
-          {show.status === "published" && site && (
+          {free && show.status === "published" ? (
+            <p className="flex gap-1.5 text-xs text-lavender-text md:text-[13px]">
+              <InfoIcon />
+              <span>{walkIn ? "No ticket needed. Just show up." : "Free, but the organiser asks you to book first."}</span>
+            </p>
+          ) : show.status === "published" && site && (
             <p className="flex gap-1.5 text-xs text-lavender-text md:text-[13px]">
               <InfoIcon />
               <span>
@@ -384,13 +408,21 @@ function eventJsonLd(show: ShowDetail) {
     // Organizers differ per show and are not stored, so the headliner (first
     // billed comedian or group) stands in as the organizer (Dina, 2026-11-30).
     ...(show.performers[0] ? { organizer: performerLd(show.performers[0]) } : {}),
+    ...(show.free_entry ? { isAccessibleForFree: true } : {}),
+    ...(show.free_entry && !show.ticket_url && show.status !== "cancelled"
+      ? { offers: { "@type": "Offer", price: 0, priceCurrency: show.currency, availability: "https://schema.org/InStock" } }
+      : {}),
     ...(show.ticket_url && show.status !== "cancelled"
       ? {
           offers: {
             "@type": "Offer",
             url: show.ticket_url,
             availability: show.status === "sold_out" ? "https://schema.org/SoldOut" : "https://schema.org/InStock",
-            ...(show.price_min != null ? { price: show.price_min, priceCurrency: show.currency } : {}),
+            ...(show.free_entry
+              ? { price: 0, priceCurrency: show.currency }
+              : show.price_min != null
+                ? { price: show.price_min, priceCurrency: show.currency }
+                : {}),
           },
         }
       : {}),

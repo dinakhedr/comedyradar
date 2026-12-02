@@ -6,7 +6,7 @@ const show = (over: Partial<ShowRow> = {}): ShowRow => ({
   id: "1", slug: "s", title: "T", starts_at: "2026-12-01T18:00:00Z", status: "published", zone: "local",
   display_signal: "none", ticket_url: null, poster_url: null, tour_id: null, city_name: "Cairo", city_slug: "cairo",
   country_code: "EG", venue_name: null, headliner_type: "comedian", headliner_name: "A", headliner_slug: "a",
-  headliner_photo_url: null, headliner_is_club: false, comedian_ids: [], group_ids: [], performer_count: 1, lineup_names: ["A"], ...over,
+  headliner_photo_url: null, headliner_is_club: false, comedian_ids: [], group_ids: [], performer_count: 1, lineup_names: ["A"], free_entry: false, ...over,
 });
 
 describe("card pills", () => {

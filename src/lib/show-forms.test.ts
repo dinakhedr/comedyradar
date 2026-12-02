@@ -48,6 +48,12 @@ describe("checkShow", () => {
     expect(checkShow({ ...base, price_min: "500", price_max: "300" }, { now }).errors.price).toBeTruthy();
     expect(checkShow({ ...base, price_min: "abc" }, { now }).errors.price).toBeTruthy();
   });
+  it("Free Entry drops the prices and keeps the link as a booking link", () => {
+    const r = checkShow({ ...base, free_entry: "on", price_min: "abc", price_max: "300", ticket_url: "https://book.example.com" }, { now });
+    expect(r.errors.price).toBeUndefined();
+    expect(r.values).toMatchObject({ free_entry: true, price_min: null, price_max: null, ticket_url: "https://book.example.com/" });
+    expect(checkShow({ ...base, price_min: "200" }, { now }).values).toMatchObject({ free_entry: false, price_min: 200 });
+  });
   it("needs a name for a new venue", () => {
     expect(checkShow({ ...base, venue_id: "new" }, { now }).errors.venue).toBeTruthy();
     expect(checkShow({ ...base, venue_id: "new", venue_name: "Room Art Space" }, { now }).values?.new_venue).toEqual({ name: "Room Art Space", address: null });

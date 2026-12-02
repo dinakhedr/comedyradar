@@ -16,6 +16,8 @@ export type TourDate = {
   signal: "none" | "new" | "strong" | "fading";
   created_at: string;
   ticket_url: string | null;
+  /** Free Entry: no tickets to buy (ticket_url, if any, is a booking link). */
+  free_entry: boolean;
   city_name: string;
   country_name: string;
   country_code: string;
@@ -57,6 +59,7 @@ type Raw = {
     signal: TourDate["signal"];
     created_at: string;
     ticket_url: string | null;
+    free_entry: boolean | null;
     cities: { name: string; countries: { name: string; code: string } };
     venues: { name: string; status: string } | null;
   }[];
@@ -79,7 +82,7 @@ export async function getTour(slug: string): Promise<TourDetail | null> {
     .select(
       `id, slug, name, description, poster_url, poster_tall_url, comedians(${PERSON}), ` +
         `comedy_groups(${PERSON}, is_club, group_members(display_order, left_on, comedians(${PERSON}))), ` +
-        "shows(id, slug, title, starts_at, status, zone, signal, created_at, ticket_url, " +
+        "shows(id, slug, title, starts_at, status, zone, signal, created_at, ticket_url, free_entry, " +
         "cities!inner(name, countries!inner(name, code)), venues(name, status))",
     )
     .eq("slug", slug)
@@ -118,6 +121,7 @@ export async function getTour(slug: string): Promise<TourDetail | null> {
       signal: s.signal,
       created_at: s.created_at,
       ticket_url: s.ticket_url,
+      free_entry: s.free_entry === true,
       city_name: s.cities.name,
       country_name: s.cities.countries.name,
       country_code: s.cities.countries.code,

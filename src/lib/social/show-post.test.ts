@@ -211,6 +211,20 @@ describe("captions", () => {
     expect(showPostCaption(s).split("\n")[0]).toBe("Cairo Comedy Club is on the radar 📡");
     expect(showPostCaption(s)).toContain("#CairoComedyClub");
   });
+  it("Free Entry: its own line, no ticket link wording (Dina, 2026-12-02)", () => {
+    const free = toShowPost(raw({ free_entry: true }))!;
+    expect(free.freeEntry).toBe(true);
+    expect(free.bookingNeeded).toBe(false);
+    expect(showPostCaption(free)).toContain("📍 Venue name, Riyadh, Saudi Arabia\n\n🆓 Free Entry\n🎟 Show details: link in bio\n📸 Follow @tahadesouky");
+    expect(showPostCaption(free, "save")).toContain("👇\n\n🆓 Free Entry\n🎟 Show details: link in bio\n");
+    expect(showPostCaption(free)).not.toContain("ticket link");
+    const booking = toShowPost(raw({ free_entry: true, ticket_url: "https://book.example.com" }))!;
+    expect(booking.bookingNeeded).toBe(true);
+    expect(showPostCaption(booking)).toContain("\n\n🆓 Free Entry, booking needed: link in bio\n📸 Follow @tahadesouky");
+    const paid = toShowPost(raw({ ticket_url: "https://tickets.example.com" }))!;
+    expect(paid.freeEntry).toBe(false);
+    expect(showPostCaption(paid)).toContain("🎟 Show details and ticket link: link in bio");
+  });
   it("city tag", () => {
     expect(cityTag("6th of October")).toBe("6thofoctober");
     expect(cityTag("Abu Dhabi")).toBe("abudhabi");

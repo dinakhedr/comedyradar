@@ -63,6 +63,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/admin/social
         flag={flag}
         logo={logo}
         frame={frame}
+        freeEntry={show.freeEntry}
       />
     ),
     { ...SHOW_POST_SIZE, fonts, headers },
