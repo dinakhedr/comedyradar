@@ -6,6 +6,7 @@ import { Badge } from "@/components/badge";
 import { languageLine, styleLabel } from "@/lib/group-styles";
 import { Avatar } from "@/components/lineup-card";
 import { NewsletterBand } from "@/components/newsletter-band";
+import { CountryFlag } from "@/components/country-flag";
 import { CoverImage } from "@/components/placeholder-image";
 import { ShareButton } from "@/components/share-button";
 import { ShowCard } from "@/components/show-card";
@@ -115,29 +116,36 @@ async function GroupContent({ params }: { params: PageProps<"/groups/[slug]">["p
           </span>
           <div className="flex w-full flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start lg:gap-9">
             <div className="flex flex-col gap-3.5">
-              <div className="flex flex-wrap gap-1.5 md:gap-2">
-                <Badge tone={g.is_club ? "teal" : "yellow"} size="md">
-                  {g.is_club ? "Comedy club" : "Comedy group"}
-                </Badge>
-                {g.country_name && (
-                  <Badge tone="purple" size="md">
-                    From {g.country_name}
+              <div className="flex flex-col gap-1.5 md:gap-2">
+                <div className="flex flex-wrap gap-1.5 md:gap-2">
+                  <Badge tone={g.is_club ? "teal" : "yellow"} size="md">
+                    {g.is_club ? "Comedy club" : "Comedy group"}
                   </Badge>
-                )}
-                {g.tours.length > 0 && (
-                  <Badge tone="pink" size="md">
-                    On tour
-                  </Badge>
-                )}
-                {g.styles.map((s) => (
-                  <Badge key={s} tone="purple" size="md">
-                    {styleLabel(s)}
-                  </Badge>
-                ))}
-                {g.performing_language && (
-                  <Badge tone="outline" size="md">
-                    {languageLine(g.performing_language)}
-                  </Badge>
+                  {g.country_name && (
+                    <Badge tone="purple" size="md">
+                      {g.country_code && <CountryFlag code={g.country_code} className="w-[18px]" />}
+                      {g.country_name}
+                    </Badge>
+                  )}
+                  {g.tours.length > 0 && (
+                    <Badge tone="pink" size="md">
+                      On tour
+                    </Badge>
+                  )}
+                </div>
+                {(g.styles.length > 0 || g.performing_language) && (
+                  <div className="flex flex-wrap gap-1.5 md:gap-2">
+                    {g.styles.map((s) => (
+                      <Badge key={s} tone="purple" size="md">
+                        {styleLabel(s)}
+                      </Badge>
+                    ))}
+                    {g.performing_language && (
+                      <Badge tone="outline" size="md">
+                        {languageLine(g.performing_language)}
+                      </Badge>
+                    )}
+                  </div>
                 )}
               </div>
               <h1 className="font-display text-[44px] leading-none md:text-[64px]">{g.name}</h1>

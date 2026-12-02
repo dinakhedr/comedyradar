@@ -1,6 +1,7 @@
 /**
  * A country's flag as a picture (not an emoji), so it looks the same on every
- * device. Decorative: the country name is always written next to it or on the
+ * device. A thin white edge keeps dark stripes (Syria, Egypt) visible on
+ * dark photos and pills. Decorative: the country name is always written next to it or on the
  * card, so screen readers skip it unless a label is given.
  */
 export function CountryFlag({ code, label, className = "" }: { code: string; label?: string; className?: string }) {
@@ -14,7 +15,7 @@ export function CountryFlag({ code, label, className = "" }: { code: string; lab
       width={24}
       height={18}
       loading="lazy"
-      className={`inline-block aspect-[4/3] rounded-[3px] object-cover ${className}`}
+      className={`inline-block aspect-[4/3] rounded-[3px] object-cover ring-1 ring-white/80 shadow-[0_1px_3px_rgba(0,0,0,0.45)] ${className}`}
     />
   );
 }

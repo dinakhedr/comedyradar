@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Badge } from "../badge";
 import { SearchIcon } from "../icons";
 import { Avatar } from "../lineup-card";
+import { CountryFlag } from "../country-flag";
 import { CoverImage } from "../placeholder-image";
 import { ProfilesSwitch } from "../profiles-switch";
 import { NavSelect } from "../shows/nav-controls";
@@ -30,8 +31,11 @@ function GroupCard({ g }: { g: GroupListItem }) {
   const shown = g.members.slice(0, 5);
   const next = g.next_show_at ? formatShowDate(new Date(g.next_show_at)).split(" · ")[0] : null;
   return (
-    <article className="flex flex-col overflow-hidden rounded-[18px] bg-radar-plum md:rounded-card">
+    <article className="relative flex flex-col overflow-hidden rounded-[18px] bg-radar-plum md:rounded-card">
       <CoverImage src={g.photo_url} alt="" tone="deep" iconSize={48} className="h-[160px] w-full md:h-[200px]" />
+      {g.country_code && (
+        <CountryFlag code={g.country_code} label={g.country_name ?? undefined} className="absolute top-2.5 right-2.5 w-6 md:top-3 md:right-3 md:w-7" />
+      )}
       <div className="flex flex-1 flex-col gap-2 px-4 pt-3.5 pb-4 md:gap-2.5 md:px-5 md:pt-[18px] md:pb-5">
         <div className="flex flex-wrap gap-1.5">
           {g.is_club ? <Badge tone="teal">Club</Badge> : <Badge tone="yellow">Group</Badge>}

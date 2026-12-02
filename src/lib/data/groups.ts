@@ -13,6 +13,9 @@ export type GroupListItem = ListedGroup & {
   photo_url: string | null;
   /** A comedy club: CLUB tag instead of GROUP. */
   is_club: boolean;
+  /** Home country, for the flag on the card photo. */
+  country_code: string | null;
+  country_name: string | null;
   members: Person[];
   next_city_name: string | null;
   /** The group's current tour, when it is on tour. */
@@ -34,7 +37,7 @@ export async function getGroupsListing(): Promise<GroupsListing> {
     db
       .from("comedy_groups")
       .select(
-        "id, name, slug, photo_url, created_at, is_club, styles, performing_language, " +
+        "id, name, slug, photo_url, created_at, is_club, styles, performing_language, countries(code, name), " +
           "group_members(display_order, left_on, link_status, comedians(id, name, slug, photo_url, status))",
       )
       .eq("status", "published")
@@ -58,6 +61,7 @@ export async function getGroupsListing(): Promise<GroupsListing> {
     is_club: boolean | null;
     styles: string[] | null;
     performing_language: string | null;
+    countries: { code: string; name: string } | null;
     group_members: {
       display_order: number;
       left_on: string | null;
@@ -79,6 +83,8 @@ export async function getGroupsListing(): Promise<GroupsListing> {
       slug: g.slug,
       photo_url: g.photo_url,
       is_club: g.is_club === true,
+      country_code: g.countries?.code ?? null,
+      country_name: g.countries?.name ?? null,
       created_at: g.created_at,
       styles: cleanStyles(g.styles),
       performing_language: isGroupLanguage(g.performing_language) ? g.performing_language : null,

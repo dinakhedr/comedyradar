@@ -199,10 +199,8 @@ async function ComedianContent({ params }: { params: PageProps<"/comedians/[slug
               </Badge>
               {c.country_name && (
                 <Badge tone="purple" size="md">
-                  <span className="inline-flex items-center gap-1.5">
-                    {c.country_code && <CountryFlag code={c.country_code} className="w-[18px]" />}
-                    {c.country_name}
-                  </span>
+                  {c.country_code && <CountryFlag code={c.country_code} className="w-[18px]" />}
+                  {c.country_name}
                 </Badge>
               )}
               {thisMonth && (
