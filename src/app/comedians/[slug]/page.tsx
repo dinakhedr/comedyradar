@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { Badge } from "@/components/badge";
 import { Avatar } from "@/components/lineup-card";
 import { NewsletterBand } from "@/components/newsletter-band";
+import { CountryFlag } from "@/components/country-flag";
 import { CoverImage } from "@/components/placeholder-image";
 import { ShareButton } from "@/components/share-button";
 import { ShowCard } from "@/components/show-card";
@@ -198,7 +199,10 @@ async function ComedianContent({ params }: { params: PageProps<"/comedians/[slug
               </Badge>
               {c.country_name && (
                 <Badge tone="purple" size="md">
-                  From {c.country_name}
+                  <span className="inline-flex items-center gap-1.5">
+                    {c.country_code && <CountryFlag code={c.country_code} className="w-[18px]" />}
+                    {c.country_name}
+                  </span>
                 </Badge>
               )}
               {thisMonth && (

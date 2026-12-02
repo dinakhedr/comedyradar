@@ -26,6 +26,7 @@ export type ComedianDetail = Socials & {
   slug: string;
   bio: string | null;
   photo_url: string | null;
+  country_code: string | null;
   country_name: string | null;
   groups: ComedianGroup[];
   shows: ShowRow[];
@@ -65,7 +66,7 @@ export async function getComedian(slug: string): Promise<ComedianDetail | null> 
   const { data, error } = await db
     .from("comedians")
     .select(
-      "id, name, slug, bio, photo_url, website_url, instagram_url, tiktok_url, youtube_url, facebook_url, countries(name), " +
+      "id, name, slug, bio, photo_url, website_url, instagram_url, tiktok_url, youtube_url, facebook_url, countries(code, name), " +
         `group_members(left_on, comedy_groups(${PERSON}, group_members(display_order, left_on, comedians(${PERSON})))), ` +
         "podcast_hosts(podcasts(id, name, slug, description, cover_url, apple_podcasts_url, spotify_url, anghami_url, " +
         `podu_url, youtube_url, is_active, status, podcast_hosts(display_order, comedians(${PERSON}))))`,
@@ -81,7 +82,7 @@ export async function getComedian(slug: string): Promise<ComedianDetail | null> 
     slug: string;
     bio: string | null;
     photo_url: string | null;
-    countries: { name: string } | null;
+    countries: { code: string; name: string } | null;
     group_members: { left_on: string | null; comedy_groups: RawGroup | null }[];
     podcast_hosts: { podcasts: RawPodcast | null }[];
   };
@@ -134,6 +135,7 @@ export async function getComedian(slug: string): Promise<ComedianDetail | null> 
     slug: c.slug,
     bio: c.bio,
     photo_url: c.photo_url,
+    country_code: c.countries?.code ?? null,
     country_name: c.countries?.name ?? null,
     website_url: c.website_url ?? null,
     instagram_url: c.instagram_url,
