@@ -123,7 +123,7 @@ async function GroupContent({ params }: { params: PageProps<"/groups/[slug]">["p
                   </Badge>
                   {g.country_name && (
                     <Badge tone="purple" size="md">
-                      {g.country_code && <CountryFlag code={g.country_code} className="w-[18px]" />}
+                      {g.country_code && <CountryFlag code={g.country_code} className="w-[13px]" />}
                       {g.country_name}
                     </Badge>
                   )}
