@@ -26,6 +26,8 @@ export type ShowRow = {
   lineup_names: string[];
   /** Free Entry: no tickets to buy (ticket_url, if any, is a booking link). */
   free_entry: boolean;
+  /** "Show all comedians equally": the card lists the whole lineup, not just the main act. */
+  equal_lineup: boolean;
 };
 
 export type TourRow = {
