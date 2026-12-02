@@ -52,15 +52,12 @@ function ComedianCard({ c }: { c: ComedianListItem }) {
               </Link>
               {c.groups.length > 1 ? ` +${c.groups.length - 1}` : ""}
             </>
-          ) : c.visiting ? (
-            `Visiting from ${c.country_name}`
           ) : (
             ["Solo comedian", c.country_name].filter(Boolean).join(" · ")
           )}
         </p>
         <div className="flex flex-wrap gap-1">
           {c.on_tour && <Badge tone="pink">On tour</Badge>}
-          {c.visiting && <Badge tone="purple">Visiting</Badge>}
           {c.upcoming_count > 0 ? (
             <Badge tone="yellow">
               {c.upcoming_count} {c.upcoming_count === 1 ? "show" : "shows"}
