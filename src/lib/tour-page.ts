@@ -5,6 +5,7 @@ type DateLike = { starts_at: string; status: string; zone: "local" | "outbound" 
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const WEEKDAYS_LONG = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 /** Upcoming dates (soonest first) and past ones (most recent first). Cancelled dates stay where they fall. */
 export function splitDates<T extends DateLike>(dates: T[], now: Date): { upcoming: T[]; past: T[] } {
@@ -52,11 +53,33 @@ export function tourZoneLabel(dates: DateLike[]): string | null {
   return top === "outbound" ? "On tour abroad" : top === "inbound" ? "Visiting Egypt" : "In Egypt";
 }
 
-/** Date tile and line for one tour date: { day: "28", month: "NOV", line: "Fri · 8:00 PM" }. */
-export function dateTile(startsAt: string): { day: string; month: string; line: string } {
+/** Date tile and line for one tour date: { day: "28", month: "NOV", line: "Fri · 8:00 PM", time: "8:00 PM", weekday: "Friday" }. */
+export function dateTile(startsAt: string): { day: string; month: string; line: string; time: string; weekday: string } {
   const d = new Date(startsAt);
   const p = cairoParts(d);
-  return { day: String(p.day), month: MONTHS[p.month - 1].toUpperCase(), line: `${WEEKDAYS[p.weekday]} · ${formatTime(d)}` };
+  const time = formatTime(d);
+  return { day: String(p.day), month: MONTHS[p.month - 1].toUpperCase(), line: `${WEEKDAYS[p.weekday]} · ${time}`, time, weekday: WEEKDAYS_LONG[p.weekday] };
+}
+
+type CityLike = { city_name: string; country_code: string; country_name: string; venue_name: string | null };
+
+/**
+ * Tour dates grouped by city (Dina, 2026-12-03, option E2): one big city heading, then a small card per date.
+ * Cities keep the order of their first date and dates keep their order. `venue` is set when every date
+ * in the city is at the same venue (shown in the heading); otherwise it is null and each card shows its own venue.
+ */
+export function groupByCity<T extends CityLike>(dates: T[]): { key: string; city: string; country: string; venue: string | null; dates: T[] }[] {
+  const map = new Map<string, { key: string; city: string; country: string; venue: string | null; dates: T[] }>();
+  for (const d of dates) {
+    const key = `${d.country_code}|${d.city_name}`;
+    const g = map.get(key) ?? { key, city: d.city_name, country: d.country_name, venue: null, dates: [] };
+    g.dates.push(d);
+    map.set(key, g);
+  }
+  return [...map.values()].map((g) => {
+    const venues = new Set(g.dates.map((d) => d.venue_name));
+    return { ...g, venue: venues.size === 1 ? g.dates[0].venue_name : null };
+  });
 }
 
 /** "28 Nov" for the past dates list. */
