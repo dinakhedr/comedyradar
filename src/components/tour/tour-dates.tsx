@@ -5,7 +5,7 @@ import { useState } from "react";
 import { trackTicketsClick } from "@/lib/analytics";
 import type { TourDate } from "@/lib/data/tour";
 import { withReferral } from "@/lib/ticket-links";
-import { countryCounts, dateTile } from "@/lib/tour-page";
+import { countryCounts, dateTile, groupByCity } from "@/lib/tour-page";
 import { Badge } from "../badge";
 import { InfoIcon } from "../icons";
 
@@ -17,17 +17,18 @@ function DateBadge({ date }: { date: TourDate }) {
 }
 
 function Action({ date, performer }: { date: TourDate; performer: string }) {
-  const cls = "relative z-10 inline-flex min-h-11 shrink-0 items-center rounded-button px-4 text-sm font-extrabold";
+  const cls = "relative z-10 inline-flex min-h-11 min-w-0 flex-1 items-center justify-center rounded-button px-2 text-[13px] font-extrabold whitespace-nowrap md:px-3 md:text-sm lg:flex-none lg:px-4";
   // Free Entry (Dina, 2026-12-02): pink words, like the show cards.
-  if (date.status === "published" && date.free_entry) return <span className="relative z-10 inline-flex min-h-11 shrink-0 items-center px-2 text-sm font-extrabold text-laugh-pink">Free Entry</span>;
+  if (date.status === "published" && date.free_entry) return <span className="inline-flex min-h-11 flex-1 items-center text-[13px] font-extrabold text-laugh-pink md:text-sm lg:flex-none">Free Entry</span>;
   if (date.status === "published" && date.ticket_url) {
+    // Yellow outline, like the homepage cards (Dina, 2026-12-03).
     return (
       <a
         href={withReferral(date.ticket_url, date.slug)}
         target="_blank"
         rel="noopener"
         data-ticket-show={date.id}
-        className={`${cls} bg-spotlight-yellow text-radar-purple hover:bg-white`}
+        className={`${cls} border-2 border-spotlight-yellow text-spotlight-yellow hover:bg-spotlight-yellow hover:text-radar-purple`}
         onClick={() => trackTicketsClick({ id: date.id, title: date.title, performer, city: date.city_name, zone: date.zone, ticketUrl: date.ticket_url })}
       >
         Get tickets
@@ -35,10 +36,60 @@ function Action({ date, performer }: { date: TourDate; performer: string }) {
     );
   }
   if (date.status === "published") return <span className={`${cls} border-2 border-plum-line text-lavender-text`}>Tickets soon</span>;
-  return null;
+  return (
+    <span className="inline-flex min-h-11 flex-1 items-center lg:flex-none">
+      <DateBadge date={date} />
+    </span>
+  );
 }
 
-/** Tour dates with country chips (spec 6.2, item 3): one compact row per date (Dina, 2026-11-27). */
+/** One small card per date: date square, time and weekday, then Get tickets and More details on one row. */
+function DateCard({ date, performer, showVenue }: { date: TourDate; performer: string; showVenue: boolean }) {
+  const tile = dateTile(date.starts_at);
+  const grey = date.status !== "published";
+  const label = `More details about ${date.city_name}, ${tile.day} ${tile.month}, ${tile.time}`;
+  return (
+    <li className="flex flex-col gap-5 rounded-2xl bg-radar-plum p-2.5 md:gap-6 md:p-3.5">
+      <div className="flex items-center gap-2.5 md:gap-3">
+        <div
+          className={`flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl md:h-[58px] md:w-[58px] ${
+            grey ? "bg-lavender-text/40 text-radar-purple" : "bg-spotlight-yellow text-radar-purple"
+          }`}
+        >
+          <span className="pt-1 font-display text-[21px] leading-none md:text-[26px]">{tile.day}</span>
+          <span className="text-[10px] font-extrabold tracking-wider md:text-[11px]">{tile.month}</span>
+        </div>
+        <div className="min-w-0">
+          <p className={`truncate text-[17px] font-extrabold md:text-[20px] ${date.status === "cancelled" ? "line-through" : ""}`}>{tile.time}</p>
+          <p className="truncate text-[12.5px] text-lavender-text md:text-sm">{tile.weekday}</p>
+          {showVenue && date.venue_name && <p className="truncate text-[12.5px] text-lavender-text md:text-sm">{date.venue_name}</p>}
+        </div>
+      </div>
+      <div className="flex items-center justify-between gap-2">
+        <Action date={date} performer={performer} />
+        {/* Phones and tablets: a small info button. Desktop: icon + "More details" (Dina, 2026-12-03, option E2). */}
+        <Link
+          href={`/shows/${date.slug}`}
+          aria-label={label}
+          title="More details"
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-button border-2 border-plum-line hover:border-white lg:hidden"
+        >
+          <InfoIcon size={20} />
+        </Link>
+        <Link
+          href={`/shows/${date.slug}`}
+          aria-label={label}
+          className="hidden min-h-11 items-center gap-1.5 text-sm font-extrabold whitespace-nowrap underline decoration-white/45 underline-offset-[3px] hover:decoration-white lg:inline-flex"
+        >
+          <InfoIcon size={18} />
+          More details
+        </Link>
+      </div>
+    </li>
+  );
+}
+
+/** Tour dates with country chips (spec 6.2, item 3), grouped by city with a small vertical card per date (Dina, 2026-12-03, option E2). */
 export function TourDates({ dates, performer }: { dates: TourDate[]; performer: string }) {
   const [country, setCountry] = useState<string | null>(null);
   const countries = countryCounts(dates);
@@ -71,51 +122,24 @@ export function TourDates({ dates, performer }: { dates: TourDate[]; performer: 
         </div>
       )}
 
-      <ul className="flex flex-col gap-2.5">
-        {shown.map((date) => {
-          const tile = dateTile(date.starts_at);
-          const grey = date.status !== "published";
-          return (
-            <li key={date.id} className="relative flex items-center gap-3 rounded-2xl bg-radar-plum p-3 md:gap-5 md:rounded-[18px] md:px-4">
-              <div
-                className={`flex h-[60px] w-[56px] shrink-0 flex-col items-center justify-center rounded-xl md:h-[60px] md:w-[60px] ${
-                  grey ? "bg-lavender-text/40 text-radar-purple" : "bg-spotlight-yellow text-radar-purple"
-                }`}
-              >
-                <span className="font-display text-[24px] leading-none md:text-[26px]">{tile.day}</span>
-                <span className="text-[11px] font-extrabold tracking-wider">{tile.month}</span>
-              </div>
-              <div className="flex min-w-0 flex-1 flex-col gap-0.5 md:flex-row md:items-center md:gap-5">
-                <div className="min-w-0 md:w-56 md:shrink-0">
-                  <h3 className={`truncate text-base font-extrabold md:text-lg ${date.status === "cancelled" ? "line-through" : ""}`}>
-                    <Link href={`/shows/${date.slug}`} className="after:absolute after:inset-0 after:content-[''] hover:text-spotlight-yellow">
-                      {date.city_name}
-                    </Link>
-                    <span className="text-[13px] font-bold text-lavender-text md:hidden"> · {tile.line}</span>
-                  </h3>
-                  <p className="hidden truncate text-small text-lavender-text md:block">{date.country_name}</p>
-                </div>
-                <p className="truncate text-[13px] text-lavender-text md:flex-1 md:text-[15px]">
-                  <span className="hidden font-bold text-white md:inline">{tile.line}</span>
-                  {date.venue_name ? <span><span className="hidden md:inline"> · </span>{date.venue_name}</span> : <span className="md:hidden">{date.country_name}</span>}
-                </p>
-              </div>
-              <div className="flex shrink-0 items-center gap-3 md:gap-5">
-                {date.status !== "published" && <DateBadge date={date} />}
-                <Link
-                  href={`/shows/${date.slug}`}
-                  aria-label={`More details about ${date.city_name}, ${tile.line}`}
-                  className="relative z-10 hidden min-h-11 items-center gap-1.5 text-sm font-extrabold underline decoration-white/45 underline-offset-[3px] hover:decoration-white md:inline-flex"
-                >
-                  <InfoIcon size={18} />
-                  More details
-                </Link>
-                <Action date={date} performer={performer} />
-              </div>
-            </li>
-          );
-        })}
-      </ul>
+      <div className="flex flex-col gap-6 md:gap-8">
+        {groupByCity(shown).map((g) => (
+          <section key={g.key} aria-label={`${g.city}, ${g.country}`} className="flex flex-col gap-2.5 md:gap-3">
+            <h3 className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+              <span className="pt-1 font-display text-[20px] leading-none uppercase md:text-[28px]">{g.city}</span>
+              <span className="text-[13px] font-bold text-lavender-text md:text-[15px]">
+                <span className="text-white">{g.country}</span>
+                {g.venue && ` · ${g.venue}`}
+              </span>
+            </h3>
+            <ul className="grid grid-cols-2 gap-2.5 md:grid-cols-3 md:gap-4 lg:grid-cols-4">
+              {g.dates.map((date) => (
+                <DateCard key={date.id} date={date} performer={performer} showVenue={g.venue === null} />
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
     </div>
   );
 }
