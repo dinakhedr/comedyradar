@@ -797,3 +797,15 @@ export async function getAdminInsightsBreakdown(from: string, to: string): Promi
   }
   return (data ?? null) as import("@/lib/insights").Breakdown | null;
 }
+
+/** Most viewed comedians, groups, tours and shows, and shows with most ticket clicks (Insights part 4). */
+export async function getAdminInsightsTop(from: string, to: string): Promise<import("@/lib/insights").TopLists | null> {
+  await requireSuperAdmin();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_insights_top", { p_from: from, p_to: to });
+  if (error) {
+    console.error("admin_insights_top", error.message);
+    return null;
+  }
+  return (data ?? null) as import("@/lib/insights").TopLists | null;
+}

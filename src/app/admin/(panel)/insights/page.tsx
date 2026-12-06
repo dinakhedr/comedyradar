@@ -4,8 +4,9 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { Bars } from "@/components/admin/insights/bars";
 import { DailyChart } from "@/components/admin/insights/daily-chart";
+import { TopListsSection } from "@/components/admin/insights/top-lists";
 import { card } from "@/components/dashboard/ui";
-import { getAdminInsightsBreakdown, getAdminInsightsDaily } from "@/lib/data/admin";
+import { getAdminInsightsBreakdown, getAdminInsightsDaily, getAdminInsightsTop } from "@/lib/data/admin";
 import { flagOf } from "@/lib/countries";
 import {
   cairoToday,
@@ -71,10 +72,11 @@ async function Content({ searchParams }: { searchParams: PageProps<"/admin/insig
   await connection();
   const period = parsePeriod((await searchParams).period);
   const r = periodRange(period, cairoToday());
-  const [cur, prev, mix] = await Promise.all([
+  const [cur, prev, mix, top] = await Promise.all([
     getAdminInsightsDaily(r.from, r.to),
     getAdminInsightsDaily(r.prevFrom, r.prevTo),
     getAdminInsightsBreakdown(r.from, r.to),
+    getAdminInsightsTop(r.from, r.to),
   ]);
   if (!cur) return <p className={card}>The insights could not be loaded. Please reload the page.</p>;
 
@@ -116,6 +118,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/admin/insig
         </p>
       </section>
       <WhereAndHow mix={mix} since={r.from < PEOPLE_SINCE ? dayLabel(PEOPLE_SINCE) : null} />
+      <TopListsSection top={top} />
     </>
   );
 }
@@ -181,7 +184,7 @@ function WhereAndHow({ mix, since }: { mix: Breakdown | null; since: string | nu
   );
 }
 
-/** Super admin Insights: main numbers and daily chart (part 2), sources, places and devices (part 3). */
+/** Super admin Insights: main numbers and daily chart (part 2), sources, places and devices (part 3), top lists (part 4). */
 export default function AdminInsightsPage({ searchParams }: PageProps<"/admin/insights">) {
   return (
     <div className="flex flex-col gap-6">

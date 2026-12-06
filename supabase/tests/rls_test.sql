@@ -1165,6 +1165,8 @@ select pg_temp.check(public.admin_insights_daily(current_date - 7, current_date)
   'a creator cannot read the admin insights');
 select pg_temp.check(public.admin_insights_breakdown(current_date - 7, current_date) is null,
   'a creator cannot read where visitors come from');
+select pg_temp.check(public.admin_insights_top(current_date - 7, current_date) is null,
+  'a creator cannot read the top lists');
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
 set local request.jwt.claim.aal = 'aal2';
 select pg_temp.check((select (e->>'people')::int = 2 and (e->>'views')::int >= 2
@@ -1177,6 +1179,10 @@ select pg_temp.check((select (b->>'views')::int = 3
                              and jsonb_array_length(b->'cities') = 0
                       from (select public.admin_insights_breakdown(current_date - 7, current_date + 1) as b) x),
   'the super admin sees sources, devices and countries; small cities stay hidden');
+select pg_temp.check((select b->'groups'->0->>'slug' = 'style-test' and (b->'groups'->0->>'views')::int >= 2
+                             and (b->'groups'->0->>'people')::int = 2 and jsonb_typeof(b->'shows') = 'array'
+                      from (select public.admin_insights_top(current_date - 7, current_date + 1) as b) x),
+  'the super admin sees the most viewed pages with their unique people');
 set local request.jwt.claim.aal = '';
 reset role;
 
