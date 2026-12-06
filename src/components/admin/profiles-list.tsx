@@ -4,7 +4,10 @@ import { Suspense } from "react";
 import { changeAccess, grantAccess, setProfileStatus } from "@/app/actions/admin-profiles";
 import { inputCls, labelCls } from "@/components/auth/field-classes";
 import { card, outlineBtn, StatTile, Tag, yellowBtn } from "@/components/dashboard/ui";
-import { CloseIcon, EditIcon, ExternalIcon, ImageIcon, MicLineIcon, PeopleIcon, SaveIcon } from "@/components/icons";
+import { CloseIcon, EditIcon, ExternalIcon, ImageIcon, InstagramIcon, MicLineIcon, PeopleIcon, SaveIcon } from "@/components/icons";
+import { CountryFlag } from "@/components/country-flag";
+import { flagOf } from "@/lib/countries";
+import { countriesOfRows, matchesCountry, parseCountryFilter, parseSort, safeInstagram, SORTS, sortProfiles } from "@/lib/admin-profiles-list";
 import { adminEditPath, adminListPath } from "@/lib/admin-paths";
 import { getAdminProfileAccess, getAdminProfiles, type AdminProfileRow } from "@/lib/data/admin";
 import { ErrorNote, SuccessNote } from "@/components/status-note";
@@ -203,6 +206,8 @@ async function Content({ kind, searchParams }: { kind: Kind; searchParams: Promi
   const verified = VERIFIED.some((v) => v.value === one(sp.verified)) ? one(sp.verified) : "";
   // A–Z bar on Comedians, like the public Comedians page.
   const letter = kind === "comedian" && LETTERS.includes(one(sp.letter)) ? one(sp.letter) : "";
+  const country = parseCountryFilter(one(sp.country));
+  const sort = parseSort(one(sp.sort));
   // The numbers count only this kind, whatever the filters say.
   const [data, pendingAll, noAdminAll] = await Promise.all([
     getAdminProfiles({ kind, q, status, verified }),
@@ -211,20 +216,22 @@ async function Content({ kind, searchParams }: { kind: Kind; searchParams: Promi
   ]);
   const total = kind === "group" ? data.stats.groups : data.stats.comedians;
   const noAdmin = noAdminAll.rows.filter((r) => r.status !== "archived").length;
-  const letters = usedLetters(data.rows);
-  const rows = letter ? data.rows.filter((r) => nameLetter(r.name) === letter) : data.rows;
+  const countries = countriesOfRows(data.rows);
+  const inCountry = data.rows.filter((r) => matchesCountry(r, country));
+  const letters = usedLetters(inCountry);
+  const rows = sortProfiles(letter ? inCountry.filter((r) => nameLetter(r.name) === letter) : inCountry, sort);
   const picked = data.rows.find((r) => `${r.kind}:${r.id}` === one(sp.p)) ?? null;
   const msg = MSG[one(sp.msg)];
 
   const link = (over: Record<string, string>) => {
     const u = new URLSearchParams();
-    const all = { q, status, verified, letter, ...over };
+    const all = { q, country: country.toLowerCase(), status, verified, sort, letter, ...over };
     for (const [k, v] of Object.entries(all)) if (v) u.set(k, v);
     const qs = u.toString();
     return qs ? `${base}?${qs}` : base;
   };
   const ret = link(picked ? { p: `${picked.kind}:${picked.id}` } : {});
-  const filtered = q || status || verified || letter;
+  const filtered = q || country || status || verified || letter;
   const noun = kind === "group" ? "groups" : "comedians";
 
   return (
@@ -247,13 +254,27 @@ async function Content({ kind, searchParams }: { kind: Kind; searchParams: Promi
           <h2 id="list" className="sr-only">
             {kind === "group" ? "Groups" : "Comedians"}
           </h2>
-          <form method="get" action={base} className="grid gap-3 md:grid-cols-[2fr_1fr_1fr_auto] md:items-end">
+          <form method="get" action={base} className="grid gap-3 md:grid-cols-2 lg:grid-cols-[2fr_1.1fr_1fr_1fr_1fr_auto] lg:items-end">
             {letter && <input type="hidden" name="letter" value={letter} />}
             <div className="flex flex-col gap-1">
               <label htmlFor="ap-q" className={labelCls}>
                 Search
               </label>
               <input id="ap-q" name="q" defaultValue={q} placeholder="English or Arabic name" className={`${inputCls} min-h-11`} />
+            </div>
+            <div className="flex flex-col gap-1">
+              <label htmlFor="ap-country" className={labelCls}>
+                Country
+              </label>
+              <select id="ap-country" name="country" defaultValue={country.toLowerCase()} className={`${inputCls} min-h-11`}>
+                <option value="">All countries</option>
+                {countries.map((c) => (
+                  <option key={c.code} value={c.code.toLowerCase()}>
+                    {flagOf(c.code)} {c.name}
+                  </option>
+                ))}
+                <option value="none">No country</option>
+              </select>
             </div>
             <div className="flex flex-col gap-1">
               <label htmlFor="ap-status" className={labelCls}>
@@ -281,12 +302,24 @@ async function Content({ kind, searchParams }: { kind: Kind; searchParams: Promi
                 ))}
               </select>
             </div>
+            <div className="flex flex-col gap-1">
+              <label htmlFor="ap-sort" className={labelCls}>
+                Sort
+              </label>
+              <select id="ap-sort" name="sort" defaultValue={sort} className={`${inputCls} min-h-11`}>
+                {SORTS.map((s) => (
+                  <option key={s.value} value={s.value}>
+                    {s.label}
+                  </option>
+                ))}
+              </select>
+            </div>
             <div className="flex gap-2">
               <button type="submit" className={outlineBtn}>
                 Show
               </button>
               {filtered && (
-                <Link href={link({ q: "", status: "", verified: "", letter: "" })} className={`${outlineBtn} border-transparent`}>
+                <Link href={link({ q: "", country: "", status: "", verified: "", letter: "" })} className={`${outlineBtn} border-transparent`}>
                   Clear
                 </Link>
               )}
@@ -328,10 +361,11 @@ async function Content({ kind, searchParams }: { kind: Kind; searchParams: Promi
             <p className="text-radar-purple/80">{filtered ? `No ${noun} match these filters.` : `No ${noun} yet.`}</p>
           ) : (
             <div className="relative -mx-4 overflow-x-auto md:mx-0">
-              <table className="w-full min-w-[560px] text-left text-sm">
+              <table className="w-full min-w-[720px] text-left text-sm">
                 <thead>
                   <tr className="border-b border-radar-purple/15 text-xs tracking-wider text-radar-purple/70 uppercase">
                     <th className="px-4 py-2 font-extrabold md:px-2">Profile</th>
+                    <th className="px-2 py-2 font-extrabold">Country</th>
                     <th className="px-2 py-2 font-extrabold">Status</th>
                     <th className="px-2 py-2 text-right font-extrabold">Admins</th>
                     <th className="px-2 py-2 text-right font-extrabold">Upcoming</th>
@@ -343,6 +377,7 @@ async function Content({ kind, searchParams }: { kind: Kind; searchParams: Promi
                 <tbody>
                   {rows.map((r) => {
                     const on = picked?.id === r.id;
+                    const ig = safeInstagram(r.instagram_url);
                     return (
                       <tr key={`${r.kind}-${r.id}`} className={`border-b border-radar-purple/10 ${on ? "bg-lavender" : ""}`}>
                         <td className="px-4 py-2 md:px-2">
@@ -365,10 +400,34 @@ async function Content({ kind, searchParams }: { kind: Kind; searchParams: Promi
                             </div>
                           </div>
                         </td>
+                        <td className="px-2 py-2">
+                          {r.country_code ? (
+                            <span className="inline-flex items-center gap-2 whitespace-nowrap">
+                              <CountryFlag code={r.country_code} className="w-6" />
+                              {r.country_name}
+                            </span>
+                          ) : (
+                            <span className="text-radar-purple/45" aria-label="No country">—</span>
+                          )}
+                        </td>
                         <td className="px-2 py-2">{statusTag(r)}</td>
                         <td className={`px-2 py-2 text-right font-bold ${r.admins === 0 ? "text-laugh-pink-deep" : ""}`}>{r.admins}</td>
                         <td className="px-2 py-2 text-right">{r.upcoming}</td>
-                        <td className="px-2 py-1 text-right">
+                        <td className="px-2 py-1 text-right whitespace-nowrap">
+                          {ig ? (
+                            <a href={ig} target="_blank" rel="noreferrer" className={iconBtn} aria-label={`${r.name} on Instagram`} title="Instagram">
+                              <InstagramIcon />
+                            </a>
+                          ) : (
+                            <span className="inline-block h-11 w-11" aria-hidden="true" />
+                          )}
+                          {r.status === "published" ? (
+                            <a href={pageOf(r)} target="_blank" rel="noreferrer" className={iconBtn} aria-label={`Open ${r.name}'s public page`} title="Open the public page">
+                              <ExternalIcon />
+                            </a>
+                          ) : (
+                            <span className="inline-block h-11 w-11" aria-hidden="true" />
+                          )}
                           <Link href={adminEditPath(r.kind, r.id)} className={iconBtn} aria-label={`Edit ${r.name}`} title="Edit">
                             <LinkPending><EditIcon /></LinkPending>
                           </Link>

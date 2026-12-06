@@ -134,6 +134,10 @@ export type AdminProfileRow = {
   created_at: string;
   /** The square profile photo, added from the profile tables (not part of admin_profiles). */
   photo_url?: string | null;
+  /** Home country and Instagram link, also added from the profile tables. */
+  country_code?: string | null;
+  country_name?: string | null;
+  instagram_url?: string | null;
 };
 export type AdminProfiles = {
   stats: {
@@ -173,20 +177,26 @@ export async function getAdminProfiles(f: {
     stats: { comedians: 0, groups: 0, no_admin: 0, pending: 0 },
     rows: [],
   }) as AdminProfiles;
-  // Photos for the list: one small read per profile table that has rows (the super admin can read every profile).
-  const photos = new Map<string, string>();
+  // Photo, home country and Instagram for the list: one small read per profile table that has rows (the super admin can read every profile).
+  type Extra = { photo_url: string | null; instagram_url: string | null; countries: { code: string; name: string } | null };
+  const extras = new Map<string, Extra>();
   const kinds = [...new Set(out.rows.map((r) => r.kind))];
   await Promise.all(
     kinds.map(async (k) => {
       const { data: rows, error: e } = await supabase
         .from(k === "group" ? "comedy_groups" : "comedians")
-        .select("id, photo_url")
-        .not("photo_url", "is", null);
-      if (e) console.error("admin profile photos", e.message);
-      for (const r of (rows ?? []) as { id: string; photo_url: string }[]) photos.set(`${k}:${r.id}`, r.photo_url);
+        .select("id, photo_url, instagram_url, countries(code, name)");
+      if (e) console.error("admin profile extras", e.message);
+      for (const r of (rows ?? []) as unknown as (Extra & { id: string })[]) extras.set(`${k}:${r.id}`, r);
     }),
   );
-  for (const r of out.rows) r.photo_url = photos.get(`${r.kind}:${r.id}`) ?? null;
+  for (const r of out.rows) {
+    const x = extras.get(`${r.kind}:${r.id}`);
+    r.photo_url = x?.photo_url ?? null;
+    r.instagram_url = x?.instagram_url?.trim() || null;
+    r.country_code = x?.countries?.code ?? null;
+    r.country_name = x?.countries?.name ?? null;
+  }
   return out;
 }
 
