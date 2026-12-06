@@ -17,7 +17,7 @@ export function niceMax(n: number) {
 
 /**
  * Page views (purple) and ticket clicks (pink) per day, with a yellow dot on
- * days that had a show. Hovering a day shows its numbers (native tooltip).
+ * days that had a show. Hovering a day draws a dotted line and shows its numbers (native tooltip).
  */
 export function DailyChart({ days }: { days: DayRow[] }) {
   const max = niceMax(Math.max(0, ...days.map((d) => Math.max(d.views, d.clicks))));
@@ -63,18 +63,30 @@ export function DailyChart({ days }: { days: DayRow[] }) {
             </text>
           ) : null,
         )}
-        <polyline points={line("views")} fill="none" stroke="#4A1470" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
-        <polyline points={line("clicks")} fill="none" stroke="#FF4D8D" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
-        {days.map((d, i) =>
-          d.shows > 0 ? <circle key={`s${d.day}`} cx={x(i)} cy={y(d.views)} r={4.5} fill="#FFD60A" stroke="#2B0B4F" strokeWidth={1.5} /> : null,
-        )}
         {days.map((d, i) => (
-          <rect key={`h${d.day}`} x={x(i) - slot / 2} y={T} width={slot} height={H - T - B} fill="transparent">
-            <title>
-              {`${dayLabel(d.day)}: ${d.views.toLocaleString("en")} page views, ${d.clicks.toLocaleString("en")} ticket clicks, ${d.people.toLocaleString("en")} people${d.shows ? `, ${d.shows} ${d.shows === 1 ? "show" : "shows"}` : ""}`}
-            </title>
-          </rect>
+          <g key={`h${d.day}`} className="group">
+            <line
+              x1={x(i)}
+              x2={x(i)}
+              y1={T}
+              y2={H - B}
+              stroke="#2B0B4F"
+              strokeWidth={1.5}
+              strokeDasharray="3 4"
+              className="opacity-0 transition-opacity group-hover:opacity-60"
+            />
+            <rect x={x(i) - slot / 2} y={T} width={slot} height={H - T - B} fill="transparent">
+              <title>
+                {`${dayLabel(d.day)}: ${d.views.toLocaleString("en")} page views, ${d.clicks.toLocaleString("en")} ticket clicks, ${d.people.toLocaleString("en")} people${d.shows ? `, ${d.shows} ${d.shows === 1 ? "show" : "shows"}` : ""}`}
+              </title>
+            </rect>
+          </g>
         ))}
+        <polyline pointerEvents="none" points={line("views")} fill="none" stroke="#4A1470" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
+        <polyline pointerEvents="none" points={line("clicks")} fill="none" stroke="#FF4D8D" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
+        {days.map((d, i) =>
+          d.shows > 0 ? <circle pointerEvents="none" key={`s${d.day}`} cx={x(i)} cy={y(d.views)} r={4.5} fill="#FFD60A" stroke="#2B0B4F" strokeWidth={1.5} /> : null,
+        )}
       </svg>
     </figure>
   );
