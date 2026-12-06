@@ -1,3 +1,5 @@
+import { byCountryName } from "./countries";
+
 /** Public venues list (/venues): pure helpers so the order and filter can be tested. */
 
 export type VenueListItem = {
@@ -34,8 +36,47 @@ export function cityChips(list: VenueListItem[]): CityChip[] {
   return [...by.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 }
 
-/** The venues of one city, or all when the city is empty or unknown. */
-export function filterVenues(list: VenueListItem[], city: string): VenueListItem[] {
-  if (!city || !list.some((v) => v.city.slug === city)) return list;
-  return list.filter((v) => v.city.slug === city);
+export type CountryOption = { code: string; name: string; count: number };
+
+/** One entry per country that has venues: Egypt first, then A to Z (byCountryName). */
+export function countryOptions(list: VenueListItem[]): CountryOption[] {
+  const by = new Map<string, CountryOption>();
+  for (const v of list) {
+    const c = by.get(v.country_code) ?? { code: v.country_code, name: v.country_name, count: 0 };
+    c.count++;
+    by.set(v.country_code, c);
+  }
+  return [...by.values()].sort(byCountryName);
+}
+
+export type VenuesPick = { country: string; city: string };
+
+/**
+ * The country and city to show, from the address (?in=lb&city=beirut).
+ * A known city sets its own country; unknown values fall back to all countries.
+ * Country is an upper-case code ("" = all countries), city a slug ("" = all its cities).
+ */
+export function pickVenues(list: VenueListItem[], sp: { in?: unknown; city?: unknown }): VenuesPick {
+  const one = (v: unknown) => (typeof v === "string" ? v : Array.isArray(v) && typeof v[0] === "string" ? v[0] : "");
+  const city = one(sp.city);
+  const byCity = city ? list.find((v) => v.city.slug === city) : undefined;
+  if (byCity) return { country: byCity.country_code, city };
+  const code = one(sp.in).toUpperCase();
+  return { country: list.some((v) => v.country_code === code) ? code : "", city: "" };
+}
+
+/** The venues for the pick: one city, one country, or all. */
+export function filterVenues(list: VenueListItem[], pick: VenuesPick): VenueListItem[] {
+  if (pick.city) return list.filter((v) => v.city.slug === pick.city);
+  if (pick.country) return list.filter((v) => v.country_code === pick.country);
+  return list;
+}
+
+/** The address for a pick (/venues, /venues?in=lb, /venues?in=lb&city=beirut). */
+export function venuesHref(pick: Partial<VenuesPick>): string {
+  const q = new URLSearchParams();
+  if (pick.country) q.set("in", pick.country.toLowerCase());
+  if (pick.country && pick.city) q.set("city", pick.city);
+  const s = q.toString();
+  return s ? `/venues?${s}` : "/venues";
 }
