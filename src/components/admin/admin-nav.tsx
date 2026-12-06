@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  ChartIcon,
   ClipboardCheckIcon,
   ClockIcon,
   HomeIcon,
@@ -23,6 +24,7 @@ type Icon = (p: { className?: string; size?: number }) => React.ReactNode;
 /** Order: things to check first, then content, then people and setup. */
 const ITEMS: { href: string; label: string; icon: Icon; soon?: boolean }[] = [
   { href: "/admin", label: "Overview", icon: HomeIcon },
+  { href: "/admin/insights", label: "Insights", icon: ChartIcon },
   { href: "/admin/review", label: "Review queue", icon: ClipboardCheckIcon },
   { href: "/admin/messages", label: "Messages", icon: MailIcon },
   { href: "/admin/comedians", label: "Comedians", icon: MicLineIcon },

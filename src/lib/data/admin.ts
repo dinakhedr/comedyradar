@@ -773,3 +773,15 @@ export async function getSocialShows(): Promise<ShowPost[]> {
   if (error) console.error("social shows", error.message);
   return ((data ?? []) as unknown as RawShowPost[]).map(toShowPost).filter((s): s is ShowPost => s !== null);
 }
+
+/** Daily numbers for the Insights tab (views, show views, ticket clicks, unique people, shows) between two Cairo days. */
+export async function getAdminInsightsDaily(from: string, to: string): Promise<import("@/lib/insights").DayRow[] | null> {
+  await requireSuperAdmin();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_insights_daily", { p_from: from, p_to: to });
+  if (error) {
+    console.error("admin_insights_daily", error.message);
+    return null;
+  }
+  return (data ?? []) as import("@/lib/insights").DayRow[];
+}

@@ -1159,5 +1159,17 @@ select pg_temp.check(not exists (select 1 from public.visits where visitor like 
 select pg_temp.check((select count(*) = 1 from public.visits where source = 'direct' and device = 'computer' and country = 'EG'),
   'unknown source and device fall back to direct and computer');
 select pg_temp.check((select count(*) = 1 from private.visit_salts), 'only one daily salt is kept');
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select pg_temp.check(public.admin_insights_daily(current_date - 7, current_date) is null,
+  'a creator cannot read the admin insights');
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
+set local request.jwt.claim.aal = 'aal2';
+select pg_temp.check((select (e->>'people')::int = 2 and (e->>'views')::int >= 2
+                      from jsonb_array_elements(public.admin_insights_daily((now() at time zone 'Africa/Cairo')::date - 7, (now() at time zone 'Africa/Cairo')::date + 1)) e
+                      where (e->>'day')::date = (now() at time zone 'Africa/Cairo')::date),
+  'the super admin sees daily views and unique people');
+set local request.jwt.claim.aal = '';
+reset role;
 
 rollback;
