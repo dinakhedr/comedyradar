@@ -155,3 +155,28 @@ export type TopLists = { comedians: TopPage[]; groups: TopPage[]; tours: TopPage
 /** Ticket clicks per show page view, 0–100, or null without views. */
 export const showRate = (s: { views: number; clicks: number }) =>
   s.views > 0 ? Math.min(100, Math.round((s.clicks / s.views) * 100)) : null;
+
+export const ITEM_KINDS = ["comedian", "group", "tour", "show"] as const;
+export type ItemKind = (typeof ITEM_KINDS)[number];
+export const isItemKind = (v: string): v is ItemKind => (ITEM_KINDS as readonly string[]).includes(v);
+export const ITEM_LABELS: Record<ItemKind, string> = { comedian: "Comedian", group: "Group", tour: "Tour", show: "Show" };
+export const PUBLIC_BASE: Record<ItemKind, string> = { comedian: "/comedians", group: "/groups", tour: "/tours", show: "/shows" };
+
+/** The one-item Insights page, keeping the period (30 days is the default and left out). */
+export const itemHref = (kind: ItemKind, slug: string, period: PeriodKey = "30") =>
+  `/admin/insights/${kind}/${encodeURIComponent(slug)}${period === "30" ? "" : `?period=${period}`}`;
+
+export type FoundItem = { kind: ItemKind; name: string; slug: string; note?: string };
+export type ItemInsights = {
+  kind: ItemKind;
+  name: string;
+  slug: string;
+  extra: { club?: boolean; starts_at?: string };
+  daily: DayRow[];
+  prev: DayRow[];
+  breakdown: Breakdown;
+  shows: TopShow[];
+};
+
+/** Search text safe for a PostgREST ilike filter (no commas, brackets or wildcards). */
+export const searchTerm = (q: string) => q.replace(/[%_,().*\\]/g, " ").trim().slice(0, 60);

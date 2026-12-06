@@ -1,13 +1,34 @@
 import Link from "next/link";
 import { card } from "@/components/dashboard/ui";
-import { showRate, type TopLists, type TopPage, type TopShow } from "@/lib/insights";
+import { ExternalIcon } from "@/components/icons";
+import { itemHref, PUBLIC_BASE, showRate, type ItemKind, type PeriodKey, type TopLists, type TopPage, type TopShow } from "@/lib/insights";
 
 const heading = "text-heading font-extrabold";
 const n = (v: number) => v.toLocaleString("en");
 const date = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Cairo" });
 const link = "font-bold underline decoration-radar-purple/25 underline-offset-2 hover:decoration-radar-purple";
 
-function PageList({ id, title, rows, base, empty }: { id: string; title: string; rows: TopPage[]; base: string; empty: string }) {
+/** Name opens its Insights; the small arrow opens the public page in a new tab. */
+function ItemLink({ kind, slug, name, period }: { kind: ItemKind; slug: string; name: string; period: PeriodKey }) {
+  return (
+    <>
+      <Link href={itemHref(kind, slug, period)} className={`${link} truncate`}>
+        {name}
+      </Link>
+      <Link
+        href={`${PUBLIC_BASE[kind]}/${slug}`}
+        target="_blank"
+        aria-label={`Open the public page of ${name}`}
+        title="Open the public page"
+        className="shrink-0 text-radar-purple/50 hover:text-radar-purple"
+      >
+        <ExternalIcon size={14} />
+      </Link>
+    </>
+  );
+}
+
+function PageList({ id, title, rows, kind, empty, period }: { id: string; title: string; rows: TopPage[]; kind: ItemKind; empty: string; period: PeriodKey }) {
   return (
     <section aria-labelledby={id} className={`${card} flex flex-col gap-3`}>
       <h2 id={id} className={heading}>
@@ -31,9 +52,7 @@ function PageList({ id, title, rows, base, empty }: { id: string; title: string;
                 <td className="py-2 font-bold text-radar-purple/60">{i + 1}</td>
                 <td className="max-w-0 py-2 pr-2">
                   <span className="flex min-w-0 items-center gap-1.5">
-                    <Link href={`${base}/${r.slug}`} className={`${link} truncate`} target="_blank">
-                      {r.name}
-                    </Link>
+                    <ItemLink kind={kind} slug={r.slug} name={r.name} period={period} />
                     {r.club && <span className="shrink-0 rounded-full bg-[#2EC4B6] px-1.5 py-0.5 text-[10px] font-extrabold text-radar-purple">CLUB</span>}
                   </span>
                 </td>
@@ -48,14 +67,14 @@ function PageList({ id, title, rows, base, empty }: { id: string; title: string;
   );
 }
 
-function ShowTable({ id, title, rows, note }: { id: string; title: string; rows: TopShow[]; note: string }) {
+export function ShowTable({ id, title, rows, note, period, empty = "No show views in this period." }: { id: string; title: string; rows: TopShow[]; note: string; period: PeriodKey; empty?: string }) {
   return (
     <section aria-labelledby={id} className={`${card} flex flex-col gap-3`}>
       <h2 id={id} className={heading}>
         {title}
       </h2>
       {rows.length === 0 ? (
-        <p className="text-sm text-radar-purple/75">No show views in this period.</p>
+        <p className="text-sm text-radar-purple/75">{empty}</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[560px] text-sm">
@@ -76,10 +95,10 @@ function ShowTable({ id, title, rows, note }: { id: string; title: string; rows:
                 return (
                   <tr key={s.slug} className="border-b border-lavender last:border-0">
                     <td className="py-2 font-bold text-radar-purple/60">{i + 1}</td>
-                    <td className="max-w-[18rem] truncate py-2 pr-2">
-                      <Link href={`/shows/${s.slug}`} className={link} target="_blank">
-                        {s.title}
-                      </Link>
+                    <td className="max-w-[18rem] py-2 pr-2">
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <ItemLink kind="show" slug={s.slug} name={s.title} period={period} />
+                      </span>
                     </td>
                     <td className="py-2 pl-4 whitespace-nowrap">{date(s.starts_at)}</td>
                     <td className="py-2 text-right font-extrabold">{n(s.views)}</td>
@@ -99,18 +118,18 @@ function ShowTable({ id, title, rows, note }: { id: string; title: string; rows:
 }
 
 /** Part 4: most viewed pages and shows with most ticket clicks. */
-export function TopListsSection({ top }: { top: TopLists | null }) {
+export function TopListsSection({ top, period }: { top: TopLists | null; period: PeriodKey }) {
   if (!top) return <p className={card}>The top lists could not be loaded. Please reload the page.</p>;
   return (
     <>
       <div className="flex flex-col gap-6">
-        <ShowTable id="top-shows" title="Most viewed shows" rows={top.shows} note="People are counted since 6 Dec 2026." />
-        <ShowTable id="top-clicks" title="Most ticket clicks" rows={top.clicks} note="Click rate = ticket clicks per show page view." />
+        <ShowTable id="top-shows" title="Most viewed shows" period={period} rows={top.shows} note="People are counted since 6 Dec 2026." />
+        <ShowTable id="top-clicks" title="Most ticket clicks" period={period} rows={top.clicks} note="Click rate = ticket clicks per show page view." />
       </div>
       <div className="grid gap-6 lg:grid-cols-3">
-        <PageList id="top-comedians" title="Most viewed comedians" rows={top.comedians} base="/comedians" empty="No comedian page views in this period." />
-        <PageList id="top-groups" title="Most viewed groups and clubs" rows={top.groups} base="/groups" empty="No group page views in this period." />
-        <PageList id="top-tours" title="Most viewed tours" rows={top.tours} base="/tours" empty="No tour page views in this period." />
+        <PageList id="top-comedians" title="Most viewed comedians" period={period} rows={top.comedians} kind="comedian" empty="No comedian page views in this period." />
+        <PageList id="top-groups" title="Most viewed groups and clubs" period={period} rows={top.groups} kind="group" empty="No group page views in this period." />
+        <PageList id="top-tours" title="Most viewed tours" period={period} rows={top.tours} kind="tour" empty="No tour page views in this period." />
       </div>
     </>
   );

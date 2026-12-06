@@ -1167,6 +1167,10 @@ select pg_temp.check(public.admin_insights_breakdown(current_date - 7, current_d
   'a creator cannot read where visitors come from');
 select pg_temp.check(public.admin_insights_top(current_date - 7, current_date) is null,
   'a creator cannot read the top lists');
+select pg_temp.check(public.admin_insights_entity('group', 'style-test', current_date - 6, current_date, current_date - 13, current_date - 7) is null,
+  'a creator cannot read one page''s insights');
+select pg_temp.check(not has_function_privilege('authenticated', 'private.insights_daily(uuid[], date, date)', 'execute'),
+  'the insights helpers are private');
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
 set local request.jwt.claim.aal = 'aal2';
 select pg_temp.check((select (e->>'people')::int = 2 and (e->>'views')::int >= 2
@@ -1183,6 +1187,14 @@ select pg_temp.check((select b->'groups'->0->>'slug' = 'style-test' and (b->'gro
                              and (b->'groups'->0->>'people')::int = 2 and jsonb_typeof(b->'shows') = 'array'
                       from (select public.admin_insights_top(current_date - 7, current_date + 1) as b) x),
   'the super admin sees the most viewed pages with their unique people');
+select pg_temp.check((select e->>'name' is not null and (e->'daily'->-1->>'people')::int = 2
+                             and (e->'breakdown'->>'views')::int = 3 and jsonb_typeof(e->'shows') = 'array'
+                      from (select public.admin_insights_entity('group', 'style-test',
+                              (now() at time zone 'Africa/Cairo')::date - 6, (now() at time zone 'Africa/Cairo')::date,
+                              (now() at time zone 'Africa/Cairo')::date - 13, (now() at time zone 'Africa/Cairo')::date - 7) as e) x),
+  'the super admin sees one group''s own numbers');
+select pg_temp.check(public.admin_insights_entity('group', 'no-such-group', current_date - 6, current_date, current_date - 13, current_date - 7) is null,
+  'an unknown page gives nothing');
 set local request.jwt.claim.aal = '';
 reset role;
 
