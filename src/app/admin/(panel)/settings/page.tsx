@@ -8,6 +8,7 @@ import { card, Tag, yellowBtn } from "@/components/dashboard/ui";
 import { MAX_SPOTLIGHT_SLIDES } from "@/lib/admin-spotlight";
 import { flagOf } from "@/lib/countries";
 import { CountryCities } from "@/components/admin/country-cities";
+import { MyVisits } from "@/components/admin/my-visits";
 import { getAdminSettings, type AdminSettings } from "@/lib/data/admin";
 import { ErrorNote, SuccessNote } from "@/components/status-note";
 import { SubmitButton } from "@/components/submit-button";
@@ -34,6 +35,7 @@ const SECTIONS = [
   { id: "social", label: "Social and contact" },
   { id: "homepage", label: "Homepage" },
   { id: "locations", label: "Countries and cities" },
+  { id: "visits", label: "My visits" },
   { id: "review", label: "Review rules" },
   { id: "security", label: "Security" },
   { id: "emails", label: "Email templates" },
@@ -331,6 +333,17 @@ async function Content({
         </Card>
 
         <Locations data={data} open={open} msg={locMsg} />
+
+        <Card
+          id="visits"
+          title="My visits"
+          note="When you are signed in, your views and clicks are never counted. Use this for a phone or laptop where you browse the site signed out."
+        >
+          <MyVisits />
+          <p className="text-sm text-radar-purple/75">
+            Do this once on each device and browser you use. It stays until you clear that browser&apos;s data.
+          </p>
+        </Card>
 
         <Card id="review" title="Review rules">
           <form action={saveSettings} className="flex flex-col gap-4">

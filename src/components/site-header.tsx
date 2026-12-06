@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { getCities } from "@/lib/data/home";
 import { getViewer } from "@/lib/data/viewer";
+import { StaffMark } from "@/components/analytics/staff-mark";
 import { AccountMenu } from "./account-menu";
 import { countriesOf } from "@/lib/countries";
 import { CountrySelect } from "./country-select";
@@ -52,7 +53,12 @@ function SignInLink() {
 async function HeaderAccount() {
   const viewer = await getViewer();
   if (!viewer) return <SignInLink />;
-  return <AccountMenu name={viewer.name} isSuperAdmin={viewer.isSuperAdmin} />;
+  return (
+    <>
+      {viewer.isSuperAdmin && <StaffMark />}
+      <AccountMenu name={viewer.name} isSuperAdmin={viewer.isSuperAdmin} />
+    </>
+  );
 }
 
 async function HeaderMobileMenu() {
