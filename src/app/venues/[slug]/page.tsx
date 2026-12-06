@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
 import { Badge } from "@/components/badge";
 import { NewsletterBand } from "@/components/newsletter-band";
@@ -11,7 +11,7 @@ import { ShowCard } from "@/components/show-card";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { VenueLogo, venuePlace } from "@/components/venue-logo";
-import { getVenue, type VenueDetail } from "@/lib/data/venue";
+import { getRenamedVenueSlug, getVenue, type VenueDetail } from "@/lib/data/venue";
 import { formatShowDate } from "@/lib/dates";
 import { SITE_URL } from "@/lib/site";
 import { backupImage, detailOpenGraph } from "@/lib/seo";
@@ -21,7 +21,7 @@ const h2 = "font-display text-[26px] md:text-[36px]";
 const web = (u: string | null) => (u && /^https:\/\//i.test(u) ? u : null);
 
 export async function generateMetadata({ params }: PageProps<"/venues/[slug]">): Promise<Metadata> {
-  const v = await getVenue((await params).slug);
+  const v = await venueOrRedirect((await params).slug);
   if (!v) return { title: "Venue not found" };
   const title = `${v.name}, ${venuePlace(v.area, v.city.name)} — comedy shows`;
   const description = `Upcoming stand-up comedy shows at ${v.name} in ${v.city.name}, with directions and links.`;
@@ -31,6 +31,15 @@ export async function generateMetadata({ params }: PageProps<"/venues/[slug]">):
     alternates: { canonical: `/venues/${v.slug}` },
     openGraph: detailOpenGraph(`/venues/${v.slug}`, title, description, backupImage("venue", v.slug, v.name)),
   };
+}
+
+/** The venue, or a permanent redirect when `slug` is its address from before a rename. */
+async function venueOrRedirect(slug: string): Promise<VenueDetail | null> {
+  const v = await getVenue(slug);
+  if (v) return v;
+  const now = await getRenamedVenueSlug(slug);
+  if (now) permanentRedirect(`/venues/${now}`);
+  return null;
 }
 
 /** Venue page: where it is, its links, and every show there. */
@@ -76,7 +85,7 @@ function jsonLd(v: VenueDetail) {
 
 async function VenueContent({ params }: { params: PageProps<"/venues/[slug]">["params"] }) {
   const { slug } = await params;
-  const v = await getVenue(slug);
+  const v = await venueOrRedirect(slug);
   if (!v) notFound();
   const now = new Date();
   const directions = web(v.map_url);

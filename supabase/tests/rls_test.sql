@@ -898,10 +898,24 @@ select pg_temp.check((select instagram_url = 'https://www.instagram.com/club.two
 select pg_temp.check(public.admin_add_venue((select id from public.cities where name = 'New Giza'), 'Club Three', null, 'https://maps.app.goo.gl/z', 'https://evil.example/x', null, null) = 'bad_value'
                      and public.admin_add_venue((select id from public.cities where name = 'New Giza'), 'Club Three', null, 'https://maps.app.goo.gl/z', null, 'javascript:alert(1)', null) = 'bad_value',
   'Instagram and Facebook must be real links or names');
+select pg_temp.check(public.admin_update_venue((select id from public.venues where name = 'The Room'), 'Lycée Room & Bar', null, null, 'https://maps.app.goo.gl/abc123', null, null, null) = 'ok', 'the super admin renames a venue');
+select pg_temp.check((select slug = 'lycee-room-and-bar-new-giza' from public.venues where name = 'Lycée Room & Bar'),
+  'a renamed venue gets an address that matches its new name');
+select pg_temp.check((select v.name = 'Lycée Room & Bar' from public.venue_old_slugs o join public.venues v on v.id = o.venue_id where o.slug = 'the-room-new-giza'),
+  'the old venue address is kept and points to the venue');
+select pg_temp.check(public.admin_update_venue((select id from public.venues where name = 'Lycée Room & Bar'), 'Lycée Room & Bar', 'New address', null, 'https://maps.app.goo.gl/abc123', null, null, null) = 'ok', 'the super admin edits a renamed venue');
+select pg_temp.check((select count(*) = 1 from public.venue_old_slugs where venue_id = (select id from public.venues where name = 'Lycée Room & Bar')),
+  'saving a venue without renaming it keeps its address');
+select pg_temp.check(public.admin_update_venue((select id from public.venues where name = 'Lycée Room & Bar'), 'The Room', null, null, 'https://maps.app.goo.gl/abc123', null, null, null) = 'ok', 'the super admin renames a venue back');
+select pg_temp.check((select slug = 'the-room-new-giza' from public.venues where name = 'The Room')
+                     and not exists (select 1 from public.venue_old_slugs where slug = 'the-room-new-giza')
+                     and exists (select 1 from public.venue_old_slugs where slug = 'lycee-room-and-bar-new-giza'),
+  'renaming a venue back gives it its first address again');
 select pg_temp.check(public.admin_update_venue((select id from public.venues where name = 'Club Two'), 'Club 2', '5 Main St', 'https://club2.example', 'https://www.google.com/maps/place/club', 'https://instagram.com/club2', '', null) = 'ok',
   'the super admin edits a venue');
-select pg_temp.check((select name = 'Club 2' and address = '5 Main St' and instagram_url = 'https://www.instagram.com/club2' and facebook_url is null from public.venues where slug = 'club-two-new-giza'),
-  'venue edits are saved and the address stays');
+select pg_temp.check((select name = 'Club 2' and address = '5 Main St' and instagram_url = 'https://www.instagram.com/club2' and facebook_url is null from public.venues where slug = 'club-2-new-giza')
+                     and exists (select 1 from public.venue_old_slugs where slug = 'club-two-new-giza'),
+  'venue edits are saved and the web address follows the new name');
 select pg_temp.check(public.admin_update_venue((select id from public.venues where name = 'Club 2'), 'The Room', null, null, 'https://maps.app.goo.gl/z', null, null, null) = 'exists',
   'a venue cannot take the name of another venue in its city');
 -- Venue area and logo
@@ -1102,5 +1116,13 @@ select pg_temp.check(exists (select 1 from information_schema.columns where tabl
   'the public show list carries Free Entry');
 select pg_temp.check(exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'v_spotlight' and column_name = 'free_entry'),
   'Spotlight carries Free Entry');
+
+-- ---------------------------------------------------------------- old venue addresses
+set local role anon;
+select pg_temp.check((select count(*) >= 1 from public.venue_old_slugs), 'visitors can look up an old venue address');
+select pg_temp.check(not has_table_privilege('anon', 'public.venue_old_slugs', 'insert')
+                     and not has_table_privilege('authenticated', 'public.venue_old_slugs', 'delete'),
+  'nobody changes old venue addresses directly');
+reset role;
 
 rollback;
