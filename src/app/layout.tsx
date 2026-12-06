@@ -4,7 +4,8 @@ import localFont from "next/font/local";
 import "./globals.css";
 import Script from "next/script";
 import { Analytics } from "@/components/analytics/analytics";
-import { analyticsEnabled } from "@/lib/analytics-events";
+import { analyticsEnabled, GA_ID } from "@/lib/analytics-events";
+import { gaOptOutScript } from "@/lib/no-count";
 import { TicketClickTracker } from "@/components/page-tracker";
 import { consentDefaultsScript } from "@/lib/consent";
 import { SITE_URL } from "@/lib/site";
@@ -76,7 +77,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* Google Consent Mode v2: everything denied until the visitor accepts. Runs before GA loads. */}
         {analyticsEnabled && (
           <Script id="ga-consent-defaults" strategy="beforeInteractive">
-            {consentDefaultsScript()}
+            {gaOptOutScript(GA_ID) + consentDefaultsScript()}
           </Script>
         )}
         {children}

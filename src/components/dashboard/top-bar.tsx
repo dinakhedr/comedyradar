@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { signOut } from "@/app/actions/auth";
+import { StaffMark } from "@/components/analytics/staff-mark";
 import { profileKey } from "@/lib/dashboard";
 import { countIncomingRequests, getMyProfiles, requireAccount } from "@/lib/data/dashboard";
 import { ProfileSwitcher } from "./profile-switcher";
@@ -20,6 +21,7 @@ export async function TopBar() {
         <span />
       )}
       <div className="flex items-center gap-3">
+        {account.is_super_admin && <StaffMark />}
         {account.is_super_admin && (
           <Link href="/admin" className="min-h-11 content-center rounded-button bg-stage-black px-3 text-sm font-extrabold text-white">
             Admin panel

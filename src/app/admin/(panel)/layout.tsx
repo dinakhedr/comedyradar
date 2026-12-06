@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { signOut } from "@/app/actions/auth";
 import { AdminNav } from "@/components/admin/admin-nav";
+import { StaffMark } from "@/components/analytics/staff-mark";
 import { Logo } from "@/components/logo";
 import { requireSuperAdmin } from "@/lib/data/admin";
 import { SubmitButton } from "@/components/submit-button";
@@ -10,6 +11,7 @@ async function TopBar() {
   const account = await requireSuperAdmin();
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
+      <StaffMark />
       <span className="rounded-md bg-stage-black px-2.5 py-1 text-xs font-extrabold tracking-wider text-white uppercase">Admin panel</span>
       <div className="flex items-center gap-3">
         <span className="hidden text-sm sm:inline">

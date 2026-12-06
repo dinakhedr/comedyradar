@@ -1,6 +1,6 @@
 "use server";
 
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import {
   authMessage,
@@ -11,6 +11,7 @@ import {
   type FieldErrors,
 } from "@/lib/auth-forms";
 import { createClient } from "@/lib/supabase/server";
+import { STAFF_COOKIE } from "@/lib/no-count";
 
 export type AuthState = { ok?: boolean; message?: string; errors?: FieldErrors; email?: string };
 
@@ -105,5 +106,6 @@ export async function updatePassword(_prev: AuthState, form: FormData): Promise<
 export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();
+  (await cookies()).delete(STAFF_COOKIE);
   redirect("/signin");
 }
