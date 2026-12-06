@@ -2,7 +2,8 @@ import Link from "next/link";
 import { VenueLogo, venuePlace } from "../venue-logo";
 import { flagOf } from "@/lib/countries";
 import { getVenuesListing } from "@/lib/data/venues";
-import { cityChips, filterVenues, type VenueListItem } from "@/lib/venues-list";
+import { cityChips, countryOptions, filterVenues, pickVenues, venuesHref, type VenueListItem } from "@/lib/venues-list";
+import { NavSelect } from "../shows/nav-controls";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
@@ -33,14 +34,15 @@ function VenueCard({ v }: { v: VenueListItem }) {
   );
 }
 
-/** Title, city chips and the venue cards. */
+/** Title, country menu, city chips and the venue cards. */
 export async function VenuesListing({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
-  const city = typeof sp.city === "string" ? sp.city : "";
   const all = await getVenuesListing();
-  const chips = cityChips(all);
-  const list = filterVenues(all, city);
-  const active = chips.some((c) => c.slug === city) ? city : "";
+  const pick = pickVenues(all, sp);
+  const countries = countryOptions(all);
+  const inCountry = pick.country ? all.filter((v) => v.country_code === pick.country) : [];
+  const chips = cityChips(inCountry);
+  const list = filterVenues(all, pick);
   return (
     <section aria-labelledby="venues-title" className={`${container} flex flex-col gap-4 pb-10 md:gap-5 md:pb-14`}>
       <div className="flex flex-col gap-2">
@@ -49,23 +51,43 @@ export async function VenuesListing({ searchParams }: { searchParams: SP }) {
         </h1>
         <p className="text-base text-lavender-text md:text-lg">Where stand-up happens. Pick a venue to see its shows.</p>
       </div>
-      {chips.length > 1 && (
-        <nav aria-label="Cities" className="no-scrollbar -mx-[18px] flex gap-2 overflow-x-auto px-[18px] md:mx-0 md:flex-wrap md:px-0">
-          <Link href="/venues" scroll={false} aria-current={active ? undefined : "page"} className={`${chip} ${active ? chipOff : chipOn}`}>
-            All cities ({all.length})
-          </Link>
-          {chips.map((c) => (
-            <Link
-              key={c.slug}
-              href={`/venues?city=${c.slug}`}
-              scroll={false}
-              aria-current={active === c.slug ? "page" : undefined}
-              className={`${chip} ${active === c.slug ? chipOn : chipOff}`}
-            >
-              {c.name} ({c.count})
-            </Link>
-          ))}
-        </nav>
+      {countries.length > 1 && (
+        <div className="flex flex-col gap-2.5 md:flex-row md:flex-wrap md:items-center md:gap-2">
+          <NavSelect
+            id="venues-country"
+            label="Country"
+            value={pick.country}
+            options={[
+              { value: "", label: `🌍 All countries (${all.length})`, href: venuesHref({}) },
+              ...countries.map((c) => ({ value: c.code, label: `${flagOf(c.code)} ${c.name} (${c.count})`, href: venuesHref({ country: c.code }) })),
+            ]}
+            className="md:w-[260px]"
+            selectClassName="bg-radar-plum"
+          />
+          {chips.length > 0 && (
+            <nav aria-label="Cities" className="no-scrollbar -mx-[18px] flex gap-2 overflow-x-auto px-[18px] md:mx-0 md:flex-wrap md:px-0">
+              <Link
+                href={venuesHref({ country: pick.country })}
+                scroll={false}
+                aria-current={pick.city ? undefined : "page"}
+                className={`${chip} ${pick.city ? chipOff : chipOn}`}
+              >
+                All cities ({inCountry.length})
+              </Link>
+              {chips.map((c) => (
+                <Link
+                  key={c.slug}
+                  href={venuesHref({ country: pick.country, city: c.slug })}
+                  scroll={false}
+                  aria-current={pick.city === c.slug ? "page" : undefined}
+                  className={`${chip} ${pick.city === c.slug ? chipOn : chipOff}`}
+                >
+                  {c.name} ({c.count})
+                </Link>
+              ))}
+            </nav>
+          )}
+        </div>
       )}
       {list.length > 0 ? (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">
