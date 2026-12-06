@@ -2,20 +2,26 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { Bars } from "@/components/admin/insights/bars";
 import { DailyChart } from "@/components/admin/insights/daily-chart";
 import { card } from "@/components/dashboard/ui";
-import { getAdminInsightsDaily } from "@/lib/data/admin";
+import { getAdminInsightsBreakdown, getAdminInsightsDaily } from "@/lib/data/admin";
+import { flagOf } from "@/lib/countries";
 import {
   cairoToday,
   change,
   clickRate,
+  countryName,
   dayLabel,
+  DEVICE_LABELS,
   fillDays,
   parsePeriod,
   PEOPLE_SINCE,
   periodRange,
   PERIODS,
+  SOURCE_LABELS,
   sumDays,
+  type Breakdown,
   type PeriodKey,
 } from "@/lib/insights";
 
@@ -65,7 +71,11 @@ async function Content({ searchParams }: { searchParams: PageProps<"/admin/insig
   await connection();
   const period = parsePeriod((await searchParams).period);
   const r = periodRange(period, cairoToday());
-  const [cur, prev] = await Promise.all([getAdminInsightsDaily(r.from, r.to), getAdminInsightsDaily(r.prevFrom, r.prevTo)]);
+  const [cur, prev, mix] = await Promise.all([
+    getAdminInsightsDaily(r.from, r.to),
+    getAdminInsightsDaily(r.prevFrom, r.prevTo),
+    getAdminInsightsBreakdown(r.from, r.to),
+  ]);
   if (!cur) return <p className={card}>The insights could not be loaded. Please reload the page.</p>;
 
   const days = fillDays(cur, r.from, r.to);
@@ -105,11 +115,73 @@ async function Content({ searchParams }: { searchParams: PageProps<"/admin/insig
           Page views count comedian, group, show and tour pages. Hover a day to see its numbers. Your own visits are never counted.
         </p>
       </section>
+      <WhereAndHow mix={mix} since={r.from < PEOPLE_SINCE ? dayLabel(PEOPLE_SINCE) : null} />
     </>
   );
 }
 
-/** Super admin Insights (visitor insights part 2): main numbers and the daily chart. */
+const heading = "text-heading font-extrabold";
+
+/** Part 3: how people found the site, where they are and their device. */
+function WhereAndHow({ mix, since }: { mix: Breakdown | null; since: string | null }) {
+  if (!mix) return <p className={card}>Sources and places could not be loaded. Please reload the page.</p>;
+  const total = mix.views;
+  const none = "No visits with these details yet.";
+  return (
+    <>
+      <section aria-labelledby="sources" className={`${card} flex flex-col gap-3`}>
+        <h2 id="sources" className={heading}>
+          How people found Comedy Radar
+        </h2>
+        <Bars
+          tone="pink"
+          total={total}
+          empty={none}
+          rows={mix.sources.filter((s) => s.views > 0).map((s) => ({
+            label: SOURCE_LABELS[s.key] ?? s.key,
+            value: s.views,
+            extra: `${(s.clicks ?? 0).toLocaleString("en")} ticket clicks`,
+          }))}
+        />
+        <p className="text-sm text-radar-purple/75">
+          Share of page views. &quot;Direct or unknown&quot; includes typed links and apps that hide where the visit came from.
+          {since && ` Counted since ${since}.`}
+        </p>
+      </section>
+      <div className="grid gap-6 lg:grid-cols-3">
+        <section aria-labelledby="countries" className={`${card} flex flex-col gap-3`}>
+          <h2 id="countries" className={heading}>
+            Countries
+          </h2>
+          <Bars
+            total={total}
+            empty={none}
+            rows={mix.countries.map((c) => ({ label: `${flagOf(c.key)} ${countryName(c.key)}`.trim(), value: c.views }))}
+          />
+        </section>
+        <section aria-labelledby="cities" className={`${card} flex flex-col gap-3`}>
+          <h2 id="cities" className={heading}>
+            Cities
+          </h2>
+          <Bars
+            total={total}
+            empty="No city has 3 or more visits yet."
+            rows={mix.cities.map((c) => ({ label: c.key, value: c.views, extra: countryName(c.country ?? "") }))}
+          />
+        </section>
+        <section aria-labelledby="devices" className={`${card} flex flex-col gap-3`}>
+          <h2 id="devices" className={heading}>
+            Phone or computer
+          </h2>
+          <Bars total={total} empty={none} rows={mix.devices.map((d) => ({ label: DEVICE_LABELS[d.key] ?? d.key, value: d.views }))} />
+          <p className="text-sm text-radar-purple/75">City and country are a rough guess from the internet connection, never an exact address.</p>
+        </section>
+      </div>
+    </>
+  );
+}
+
+/** Super admin Insights: main numbers and daily chart (part 2), sources, places and devices (part 3). */
 export default function AdminInsightsPage({ searchParams }: PageProps<"/admin/insights">) {
   return (
     <div className="flex flex-col gap-6">

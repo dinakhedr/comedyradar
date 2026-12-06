@@ -68,3 +68,18 @@ describe("chart scale", () => {
     expect(niceMax(1000)).toBe(1000);
   });
 });
+
+import { countryName, share } from "./insights";
+describe("breakdown helpers", () => {
+  it("names countries", () => {
+    expect(countryName("EG")).toBe("Egypt");
+    expect(countryName("SA")).toBe("Saudi Arabia");
+    expect(countryName("")).toBe("Unknown");
+  });
+  it("gives whole-number shares", () => {
+    expect(share(1, 3)).toBe("33");
+    expect(share(1, 200)).toBe("<1");
+    expect(share(0, 10)).toBe("0");
+    expect(share(5, 0)).toBe("0");
+  });
+});

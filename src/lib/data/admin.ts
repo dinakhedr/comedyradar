@@ -785,3 +785,15 @@ export async function getAdminInsightsDaily(from: string, to: string): Promise<i
   }
   return (data ?? []) as import("@/lib/insights").DayRow[];
 }
+
+/** Sources, devices, countries and cities of page views between two Cairo days (Insights part 3). */
+export async function getAdminInsightsBreakdown(from: string, to: string): Promise<import("@/lib/insights").Breakdown | null> {
+  await requireSuperAdmin();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_insights_breakdown", { p_from: from, p_to: to });
+  if (error) {
+    console.error("admin_insights_breakdown", error.message);
+    return null;
+  }
+  return (data ?? null) as import("@/lib/insights").Breakdown | null;
+}
