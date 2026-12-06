@@ -13,6 +13,7 @@ import {
   setShowStatus,
   setTicketLink,
 } from "@/app/actions/admin-shows";
+import { askDeleteShows } from "@/app/actions/admin-delete";
 import { updateVenue } from "@/app/actions/admin-settings";
 import { LogoPicker } from "@/components/admin/logo-picker";
 import { CitiesFilter, ComedianFilter } from "@/components/admin/show-filters";
@@ -34,6 +35,7 @@ import {
   HomeIcon,
   StarIcon,
   SaveIcon,
+  TrashIcon,
 } from "@/components/icons";
 import {
   CONTENT_STATUSES,
@@ -101,6 +103,10 @@ const MSG: Record<string, string> = {
   venue_exists: "That city already has a venue with this name.",
   venue_bad:
     "Check the venue: a name, a Google Maps link (google.com/maps or maps.app.goo.gl) and, if you add them, a website starting with https://, an Instagram handle or link and a Facebook page link.",
+  show_deleted: "Deleted. The show is gone for good.",
+  shows_deleted: "Deleted. The shows are gone for good.",
+  tour_deleted: "Tour deleted. Its dates stay as single shows.",
+  tour_deleted_dates: "Tour deleted, with all its dates.",
   error: "Something went wrong. Please try again.",
 };
 const iconBtn =
@@ -469,6 +475,14 @@ function BulkBar({ id, ret, tour }: { id: string; ret: string; tour?: boolean })
       >
         Unpublish
       </SubmitButton>
+      <SubmitButton
+        formAction={askDeleteShows}
+        name="bulk"
+        value="delete"
+        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-button border-2 border-[#d12a1f] bg-white px-3 text-sm font-extrabold text-[#d12a1f] hover:bg-[#d12a1f]/10 disabled:opacity-70"
+      >
+        Delete
+      </SubmitButton>
     </form>
   );
 }
@@ -661,6 +675,14 @@ function DatesTable({
                       title="Duplicate: a new show with the same details"
                     >
                       <LinkPending><CopyIcon /></LinkPending>
+                    </Link>
+                    <Link
+                      href={`/admin/shows/delete?ids=${r.id}&ret=${encodeURIComponent(ret)}`}
+                      className={`${iconBtn} hover:text-[#d12a1f]`}
+                      aria-label={`Delete ${r.title}, ${date}`}
+                      title="Delete this show"
+                    >
+                      <LinkPending><TrashIcon /></LinkPending>
                     </Link>
                   </span>
                 </td>
@@ -979,6 +1001,14 @@ function TourBox({
               <LinkPending><EditIcon /></LinkPending>
             </Link>
           )}
+          <Link
+            href={`/admin/shows/tours/${t.id}/edit#delete`}
+            className={`${iconBtn} hover:text-[#d12a1f]`}
+            aria-label={`Delete ${t.name}`}
+            title="Delete this tour"
+          >
+            <LinkPending><TrashIcon /></LinkPending>
+          </Link>
         </span>
       </div>
 
@@ -1539,7 +1569,7 @@ async function Content({
   return (
     <>
       {msg && (
-        ["saved", "created", "declined", "venue_saved", "tour_saved", "tour_renamed", "tour_poster", "dates_added"].includes(msgKey) ? (
+        ["saved", "created", "declined", "venue_saved", "tour_saved", "tour_renamed", "tour_poster", "dates_added", "show_deleted", "shows_deleted", "tour_deleted", "tour_deleted_dates"].includes(msgKey) ? (
           <SuccessNote>{msg}</SuccessNote>
         ) : (
           <ErrorNote>{msg}</ErrorNote>

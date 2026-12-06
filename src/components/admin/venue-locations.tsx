@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Fragment, useActionState, useState, useTransition } from "react";
 import { addVenue, editVenue, setVenueHomepage } from "@/app/actions/admin-settings";
 import { inputCls } from "@/components/auth/field-classes";
-import { EditIcon, HomeIcon, SaveIcon } from "@/components/icons";
+import { EditIcon, HomeIcon, SaveIcon, TrashIcon } from "@/components/icons";
 import { flagOf } from "@/lib/countries";
 import type { AdminSettings, AdminVenueRow } from "@/lib/data/admin";
 import {
@@ -322,6 +322,14 @@ function VenueRow({
         >
           <EditIcon />
         </button>
+        <Link
+          href={`/admin/venues/${v.id}/delete`}
+          aria-label={`Delete ${v.name}`}
+          title="Delete the venue"
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-button hover:bg-lavender hover:text-[#d12a1f]"
+        >
+          <TrashIcon />
+        </Link>
       </span>
     </li>
   );
