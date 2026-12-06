@@ -8,11 +8,56 @@ import { TourForm } from "@/components/tours/tour-form";
 import { requireSuperAdmin } from "@/lib/data/admin";
 import { getAdminTourFormOptions } from "@/lib/data/admin-create";
 import { getEditableTour } from "@/lib/data/my-tours";
+import { deleteTour } from "@/app/actions/admin-delete";
+import { ErrorNote } from "@/components/status-note";
+import { SubmitButton } from "@/components/submit-button";
+import { plural } from "@/lib/admin-delete";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Edit tour" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const STATUS = { draft: "Draft", pending: "In review", published: "Live", archived: "Archived" } as const;
+
+/** Delete for good, with a tick to also delete its dates (Dina, 2026-12-06: option A). */
+async function DeleteTour({ id, name, msg }: { id: string; name: string; msg: string }) {
+  const supabase = await createClient();
+  const { count } = await supabase.from("shows").select("id", { count: "exact", head: true }).eq("tour_id", id);
+  const n = count ?? 0;
+  return (
+    <section id="delete" aria-labelledby="delete-h" className={`${card} flex scroll-mt-6 flex-col gap-3 border-2 border-[#d12a1f]/40`}>
+      <h2 id="delete-h" className="text-heading font-extrabold">
+        Delete this tour
+      </h2>
+      <ul className="list-disc pl-5 text-sm">
+        <li>The tour page and tour posters are removed for good.</li>
+        <li>{n ? `This tour has ${plural(n, "date", "dates")}.` : "This tour has no dates."}</li>
+      </ul>
+      <form action={deleteTour} className="flex flex-col gap-3">
+        <input type="hidden" name="id" value={id} />
+        {n > 0 && (
+          <label className="flex min-h-11 items-start gap-3 text-sm font-bold">
+            <input type="checkbox" name="with_dates" value="yes" className="mt-0.5 h-5 w-5 shrink-0 accent-[#d12a1f]" />
+            <span>
+              Also delete its {plural(n, "date", "dates")}.{" "}
+              <span className="font-normal">Leave it empty to keep {n === 1 ? "it as a single show" : "them as single shows"}.</span>
+            </span>
+          </label>
+        )}
+        <p className="text-sm text-radar-purple/80">This can&apos;t be undone. To only hide the tour, set its Status to Archived instead.</p>
+        <label className="flex min-h-11 items-start gap-3 text-sm font-bold">
+          <input type="checkbox" name="confirm" value="yes" required className="mt-0.5 h-5 w-5 shrink-0 accent-[#d12a1f]" />
+          I understand that {name} will be deleted for good.
+        </label>
+        {msg === "confirm" && <ErrorNote>Please tick the box first.</ErrorNote>}
+        {msg === "error" && <ErrorNote>We couldn&apos;t delete it. Please try again.</ErrorNote>}
+        <SubmitButton className="inline-flex min-h-11 items-center justify-center self-start rounded-button bg-[#d12a1f] px-5 text-[15px] font-extrabold text-white hover:bg-[#b0231a]">
+          Delete tour
+        </SubmitButton>
+      </form>
+    </section>
+  );
+}
 
 async function Content({ params, searchParams }: PageProps<"/admin/shows/tours/[id]/edit">) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
@@ -32,6 +77,7 @@ async function Content({ params, searchParams }: PageProps<"/admin/shows/tours/[
         )}
       </div>
       <TourForm {...options} tour={tour} admin focusDates={sp.add === "1"} />
+      <DeleteTour id={tour.id} name={tour.name} msg={typeof sp.msg === "string" ? sp.msg : ""} />
     </>
   );
 }

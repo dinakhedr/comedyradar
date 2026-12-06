@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { card } from "@/components/dashboard/ui";
 import { StatusLegend, VenueLocations } from "@/components/admin/venue-locations";
 import { getAdminSettings, getAdminVenues } from "@/lib/data/admin";
+import { SuccessNote } from "@/components/status-note";
 
 export const metadata: Metadata = { title: "Venues" };
 
@@ -24,6 +25,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/admin/venue
         </Link>
         .
       </p>
+      {one(sp.msg) === "venue_deleted" && <SuccessNote>Deleted. The venue is gone for good.</SuccessNote>}
       <StatusLegend />
       <p className="text-sm">
         Venues: {data.venues.published} published, {data.venues.pending} waiting.
