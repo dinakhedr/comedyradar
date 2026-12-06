@@ -1125,4 +1125,39 @@ select pg_temp.check(not has_table_privilege('anon', 'public.venue_old_slugs', '
   'nobody changes old venue addresses directly');
 reset role;
 
+-- ---------------------------------------------------------------- visitor insights (part 1)
+update public.comedy_groups set status = 'published' where slug = 'style-test';
+set local role anon;
+select public.record_visit('group_view', (select id from public.comedy_groups where slug = 'style-test'),
+  '203.0.113.7', 'Mozilla/5.0 test', 'eg', 'Cairo', 'instagram', 'phone');
+select public.record_visit('group_view', (select id from public.comedy_groups where slug = 'style-test'),
+  '203.0.113.7', 'Mozilla/5.0 test', 'EG', 'Cairo', 'nonsense', 'fridge');
+select public.record_visit('group_view', (select id from public.comedy_groups where slug = 'style-test'),
+  '198.51.100.9', 'Mozilla/5.0 test', null, null, 'google', 'computer');
+select public.record_visit('comedian_view', '30000000-0000-0000-0000-0000000000ff', '1.1.1.1', 'x', 'EG', null, 'direct', 'phone');
+do $$ begin
+  perform 1 from public.visits;
+  raise exception 'FAILED: anon read visits';
+exception when insufficient_privilege then
+  raise notice 'ok - anon cannot read visits';
+end $$;
+reset role;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+do $$ begin
+  perform 1 from public.visits;
+  raise exception 'FAILED: a creator read visits';
+exception when insufficient_privilege then
+  raise notice 'ok - signed-in accounts cannot read visits directly';
+end $$;
+reset role;
+select pg_temp.check((select count(*) = 3 from public.visits), 'visits are saved only for public pages');
+select pg_temp.check((select count(distinct visitor) = 2 and bool_and(visitor ~ '^[0-9a-f]{16}$') from public.visits),
+  'the same IP and browser on the same day get the same visitor code');
+select pg_temp.check(not exists (select 1 from public.visits where visitor like '%203%' or city like '%203%'),
+  'no IP address is stored');
+select pg_temp.check((select count(*) = 1 from public.visits where source = 'direct' and device = 'computer' and country = 'EG'),
+  'unknown source and device fall back to direct and computer');
+select pg_temp.check((select count(*) = 1 from private.visit_salts), 'only one daily salt is kept');
+
 rollback;

@@ -3,8 +3,35 @@
 import { useEffect } from "react";
 import type { StatKind } from "@/lib/page-stats";
 
+/**
+ * How the visitor reached the site: the first page's referrer and utm_source,
+ * kept for the browser tab so later pages in the same visit report them too.
+ */
+function landing(): { ref: string; utm: string } {
+  const key = "cr-landing";
+  try {
+    const saved = sessionStorage.getItem(key);
+    if (saved) return JSON.parse(saved);
+  } catch {
+    // storage blocked
+  }
+  let utm = "";
+  try {
+    utm = new URLSearchParams(location.search).get("utm_source") ?? "";
+  } catch {
+    // ignore
+  }
+  const value = { ref: document.referrer.slice(0, 300), utm: utm.slice(0, 40) };
+  try {
+    sessionStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // storage blocked
+  }
+  return value;
+}
+
 export function sendStat(kind: StatKind, id: string) {
-  const body = JSON.stringify({ kind, id });
+  const body = JSON.stringify({ kind, id, ...landing() });
   try {
     if (
       navigator.sendBeacon?.(
