@@ -147,3 +147,11 @@ export function share(part: number, total: number): string {
   const p = (part / total) * 100;
   return p < 1 ? "<1" : String(Math.round(p));
 }
+
+export type TopPage = { name: string; slug: string; views: number; people: number; club?: boolean };
+export type TopShow = { title: string; slug: string; starts_at: string; views: number; people: number; clicks: number };
+export type TopLists = { comedians: TopPage[]; groups: TopPage[]; tours: TopPage[]; shows: TopShow[]; clicks: TopShow[] };
+
+/** Ticket clicks per show page view, 0–100, or null without views. */
+export const showRate = (s: { views: number; clicks: number }) =>
+  s.views > 0 ? Math.min(100, Math.round((s.clicks / s.views) * 100)) : null;

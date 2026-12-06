@@ -83,3 +83,12 @@ describe("breakdown helpers", () => {
     expect(share(5, 0)).toBe("0");
   });
 });
+
+import { showRate } from "./insights";
+describe("showRate", () => {
+  it("is clicks per view, capped at 100", () => {
+    expect(showRate({ views: 50, clicks: 11 })).toBe(22);
+    expect(showRate({ views: 2, clicks: 5 })).toBe(100);
+    expect(showRate({ views: 0, clicks: 3 })).toBeNull();
+  });
+});
