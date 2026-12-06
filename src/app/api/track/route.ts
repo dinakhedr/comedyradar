@@ -2,6 +2,7 @@ import { createPublicClient } from "@/lib/supabase/public";
 import { isBot, parseStat } from "@/lib/page-stats";
 import { hasAuthCookie, skipsCounting } from "@/lib/no-count";
 import { createClient } from "@/lib/supabase/server";
+import { deviceOf, ipOf, placeOf, sourceOf, visitHints } from "@/lib/visit-details";
 
 /** The super admin's own visits are never counted (also checked from the session, not only the cookie). */
 async function isSuperAdmin(): Promise<boolean> {
@@ -23,7 +24,9 @@ async function isSuperAdmin(): Promise<boolean> {
 
 /**
  * Counts one page view or "Get tickets" click (sent with navigator.sendBeacon).
- * Only totals per day are kept; nothing about the visitor is stored.
+ * Keeps the daily totals, and (visitor insights) one row per view or ticket
+ * click with country, city, source and device. The IP only goes to the
+ * database to make a visitor code that changes every day; it is never stored.
  */
 export async function POST(request: Request) {
   if (isBot(request.headers.get("user-agent"))) return new Response(null, { status: 204 });
@@ -31,7 +34,7 @@ export async function POST(request: Request) {
   if (skipsCounting(cookie)) return new Response(null, { status: 204 });
   let body: unknown = null;
   try {
-    body = JSON.parse((await request.text()).slice(0, 500));
+    body = JSON.parse((await request.text()).slice(0, 1000));
   } catch {
     return new Response(null, { status: 400 });
   }
@@ -40,8 +43,27 @@ export async function POST(request: Request) {
   if (hasAuthCookie(cookie) && (await isSuperAdmin())) return new Response(null, { status: 204 });
   const db = createPublicClient();
   if (db) {
-    const { error } = await db.rpc("record_page_stat", { p_kind: stat.kind, p_id: stat.id });
-    if (error) console.error("record_page_stat", error.message);
+    const ua = request.headers.get("user-agent");
+    const { ref, utm } = visitHints(body);
+    const { country, city } = placeOf(request.headers);
+    const [counter, visit] = await Promise.all([
+      db.rpc("record_page_stat", { p_kind: stat.kind, p_id: stat.id }),
+      stat.kind.startsWith("spotlight_")
+        ? Promise.resolve({ error: null })
+        : db.rpc("record_visit", {
+            p_kind: stat.kind,
+            p_id: stat.id,
+            p_ip: ipOf(request.headers),
+            p_browser: ua,
+            p_country: country,
+            p_city: city,
+            p_source: sourceOf(ref, utm, ua, request.headers.get("host")),
+            p_device: deviceOf(ua),
+          }),
+    ]);
+    if (counter.error) console.error("record_page_stat", counter.error.message);
+    // Until visits.sql is run the function is missing; the daily totals still count.
+    if (visit.error) console.error("record_visit", visit.error.message);
   }
   return new Response(null, { status: 204 });
 }

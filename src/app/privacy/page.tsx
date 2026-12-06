@@ -99,6 +99,13 @@ export default function PrivacyPage() {
                 used (see section 6).
               </p>
               <p>
+                <strong className="text-white">Visit counts.</strong> When you open a comedian, group, show or tour
+                page, or press Get tickets, we count it with your rough country and city (from your internet
+                connection), the kind of device and the site that sent you (for example Instagram or Google). We do
+                not store your IP address: it is only used to make an anonymous code that changes every day, so we
+                can count unique visitors. We use no cookies for this.
+              </p>
+              <p>
                 <strong className="text-white">Accounts.</strong> Comedians, managers and venues who sign up give us an
                 email address and a password. Passwords are handled by our sign-in provider and stored only as a secure
                 hash: we never see them.
