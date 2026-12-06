@@ -92,3 +92,16 @@ describe("showRate", () => {
     expect(showRate({ views: 0, clicks: 3 })).toBeNull();
   });
 });
+
+import { isItemKind, itemHref, searchTerm } from "./insights";
+describe("one item", () => {
+  it("links to the item page with the period", () => {
+    expect(itemHref("comedian", "badr-nour")).toBe("/admin/insights/comedian/badr-nour");
+    expect(itemHref("show", "a b", "7")).toBe("/admin/insights/show/a%20b?period=7");
+    expect(isItemKind("group")).toBe(true);
+    expect(isItemKind("venue")).toBe(false);
+  });
+  it("cleans search text", () => {
+    expect(searchTerm(" badr,%_(nour) ")).toBe("badr    nour");
+  });
+});

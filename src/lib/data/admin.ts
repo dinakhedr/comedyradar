@@ -809,3 +809,47 @@ export async function getAdminInsightsTop(from: string, to: string): Promise<imp
   }
   return (data ?? null) as import("@/lib/insights").TopLists | null;
 }
+
+/** Comedians, groups, tours and shows whose name matches, for the Insights search (part 5). */
+export async function findInsightItems(q: string): Promise<import("@/lib/insights").FoundItem[]> {
+  await requireSuperAdmin();
+  const { searchTerm } = await import("@/lib/insights");
+  const term = searchTerm(q);
+  if (!term) return [];
+  const supabase = await createClient();
+  const like = `%${term}%`;
+  const [c, g, t, s] = await Promise.all([
+    supabase.from("comedians").select("name, slug").ilike("name", like).order("name").limit(5),
+    supabase.from("comedy_groups").select("name, slug").ilike("name", like).order("name").limit(5),
+    supabase.from("tours").select("name, slug").ilike("name", like).order("name").limit(5),
+    supabase.from("shows").select("title, slug, starts_at").ilike("title", like).order("starts_at", { ascending: false }).limit(8),
+  ]);
+  for (const r of [c, g, t, s]) if (r.error) console.error("findInsightItems", r.error.message);
+  const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Cairo" });
+  return [
+    ...(c.data ?? []).map((r) => ({ kind: "comedian" as const, name: r.name, slug: r.slug })),
+    ...(g.data ?? []).map((r) => ({ kind: "group" as const, name: r.name, slug: r.slug })),
+    ...(t.data ?? []).map((r) => ({ kind: "tour" as const, name: r.name, slug: r.slug })),
+    ...(s.data ?? []).map((r) => ({ kind: "show" as const, name: r.title, slug: r.slug, note: day(r.starts_at) })),
+  ];
+}
+
+/** One comedian, group, tour or show: daily numbers, the period before, sources and places, its shows (Insights part 5). */
+export async function getItemInsights(
+  kind: import("@/lib/insights").ItemKind,
+  slug: string,
+  r: { from: string; to: string; prevFrom: string; prevTo: string },
+): Promise<import("@/lib/insights").ItemInsights | null> {
+  await requireSuperAdmin();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_insights_entity", {
+    p_kind: kind,
+    p_slug: slug,
+    p_from: r.from,
+    p_to: r.to,
+    p_prev_from: r.prevFrom,
+    p_prev_to: r.prevTo,
+  });
+  if (error) console.error("admin_insights_entity", error.message);
+  return (data ?? null) as import("@/lib/insights").ItemInsights | null;
+}
