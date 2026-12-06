@@ -65,3 +65,21 @@ export async function getVenue(slug: string): Promise<VenueDetail | null> {
     past: (past.data ?? []) as PastShow[],
   };
 }
+
+/** The venue's current address when `slug` is an old one (the venue was renamed). */
+export async function getRenamedVenueSlug(slug: string): Promise<string | null> {
+  "use cache";
+  cacheLife(LISTING_CACHE);
+  cacheTag("shows", "cities", `venue:${slug}`);
+  const db = createPublicClient();
+  if (!db) return null;
+  const { data, error } = await db
+    .from("venue_old_slugs")
+    .select("venues!inner(slug, status)")
+    .eq("slug", slug)
+    .eq("venues.status", "published")
+    .maybeSingle();
+  if (error) console.error("getRenamedVenueSlug", error.message);
+  const v = (data as unknown as { venues: { slug: string } } | null)?.venues;
+  return v && v.slug !== slug ? v.slug : null;
+}
