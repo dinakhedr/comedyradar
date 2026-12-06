@@ -12,7 +12,7 @@ with `ImageResponse` from `next/og` (Satori + Resvg). Super admin only (with 2-s
 | Text rules (name split, possessive, font auto-fit) | `src/lib/social/text.ts` (tested in `text.test.ts`) |
 | Fonts, logo, photo as data URL, super admin check | `src/lib/social/server.ts` |
 | Image route | `src/app/api/admin/social/<template>/[slug or showId]/route.tsx` |
-| Admin page (one tab per template) | `src/app/admin/(panel)/social/page.tsx` + `src/components/admin/social-images.tsx` (Comedian feature), `social-show.tsx` (Show) |
+| Admin page (one tab per template) | `src/app/admin/(panel)/social/page.tsx` + `src/components/admin/social-images.tsx` (Comedian feature), `social-show.tsx` (Show), `social-venue-logo.tsx` (Venue logo) |
 | Arabic text (word order, joined letters) | `src/lib/social/arabic.ts` (tested in `arabic.test.ts`) |
 | Render test (real PNG, checks the size) | `src/lib/social/render.test.ts` |
 
@@ -218,3 +218,28 @@ Tag the friend you're going with 👇
 
 #standupcomedy #comedyradar #{CityTag}comedy {NameTag}
 ```
+
+---
+
+## 3. Venue logo (`venue-logo`)
+
+A square logo for a venue that has no logo of its own (Dina, 2026-12-06: option B2, the straight ticket).
+Tab **Venue logo** (`/admin/social?tab=venue`). Nothing is read from the database: Dina types the
+venue name, picks the city (or "No city"), and can change the name size. Download the PNG, then upload
+it as the venue's logo in Venues (the website adds the rounded corners and shadow, "Clean" style).
+
+- Size 1080 × 1080. Background Laugh Pink #FF4D8D.
+- Ticket: Spotlight Yellow #FFD60A, x 86, y 227, 908 × 626, corners 60, a pink half circle (r 72)
+  cut into the middle of each side.
+- Name: Radar Purple #2B0B4F, Luckiest Guy capitals (Arabic in Lalezar), centred in the box
+  x 204, y 290, 672 × 363, line height 1.05, whole words per line, at most 4 lines.
+  Auto size: the biggest size up to 170px where the whole name fits (widths of Luckiest Guy
+  capitals are in `venue-logo.ts`). The slider sets 40 to 220px; a name that needs more than
+  4 lines at that size ends with "…".
+- Stub: a dashed purple line (45% opacity) at y 690, then the city in Nunito 800, 56px, capitals,
+  letter spacing 10, with a small purple star on each side, centred on y 760. No city: line only.
+- Route `/api/admin/social/venue-logo?name=&city=&size=&download=1`. Not logged in the Activity
+  log (it is not about a saved venue).
+- Code: `src/lib/social/venue-logo.ts` (layout, tested in `venue-logo.test.ts` with real PNG renders),
+  `venue-logo-image.tsx` (drawing).
+
