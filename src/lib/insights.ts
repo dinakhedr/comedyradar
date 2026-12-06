@@ -104,3 +104,46 @@ export function change(current: number | null, previous: number | null, kind: "p
 /** Short day label, e.g. "6 Dec". */
 export const dayLabel = (day: string) =>
   toDate(day).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+
+export type BreakdownRow = { key: string; views: number; clicks?: number; country?: string };
+export type Breakdown = {
+  views: number;
+  sources: BreakdownRow[];
+  devices: BreakdownRow[];
+  countries: BreakdownRow[];
+  cities: BreakdownRow[];
+};
+
+export const SOURCE_LABELS: Record<string, string> = {
+  instagram: "Instagram",
+  facebook: "Facebook",
+  google: "Google",
+  whatsapp: "WhatsApp",
+  tiktok: "TikTok",
+  youtube: "YouTube",
+  x: "X",
+  other_search: "Other search engines",
+  comedy_radar: "Inside Comedy Radar",
+  other_site: "Other websites",
+  direct: "Direct or unknown",
+};
+export const DEVICE_LABELS: Record<string, string> = { phone: "Phone", tablet: "Tablet", computer: "Computer" };
+
+let regionNames: Intl.DisplayNames | null = null;
+/** "EG" → "Egypt"; an empty code means the location was not known. */
+export function countryName(code: string) {
+  if (!/^[A-Z]{2}$/.test(code)) return "Unknown";
+  try {
+    regionNames ??= new Intl.DisplayNames(["en"], { type: "region" });
+    return regionNames.of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
+/** Whole-number share of a total, 0 when the total is 0; shares under 1% show as "<1". */
+export function share(part: number, total: number): string {
+  if (total <= 0 || part <= 0) return "0";
+  const p = (part / total) * 100;
+  return p < 1 ? "<1" : String(Math.round(p));
+}

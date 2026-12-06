@@ -1163,12 +1163,20 @@ set local role authenticated;
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
 select pg_temp.check(public.admin_insights_daily(current_date - 7, current_date) is null,
   'a creator cannot read the admin insights');
+select pg_temp.check(public.admin_insights_breakdown(current_date - 7, current_date) is null,
+  'a creator cannot read where visitors come from');
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
 set local request.jwt.claim.aal = 'aal2';
 select pg_temp.check((select (e->>'people')::int = 2 and (e->>'views')::int >= 2
                       from jsonb_array_elements(public.admin_insights_daily((now() at time zone 'Africa/Cairo')::date - 7, (now() at time zone 'Africa/Cairo')::date + 1)) e
                       where (e->>'day')::date = (now() at time zone 'Africa/Cairo')::date),
   'the super admin sees daily views and unique people');
+select pg_temp.check((select (b->>'views')::int = 3
+                             and b->'sources'->0->>'key' in ('instagram', 'direct', 'google')
+                             and jsonb_array_length(b->'devices') = 2
+                             and jsonb_array_length(b->'cities') = 0
+                      from (select public.admin_insights_breakdown(current_date - 7, current_date + 1) as b) x),
+  'the super admin sees sources, devices and countries; small cities stay hidden');
 set local request.jwt.claim.aal = '';
 reset role;
 
