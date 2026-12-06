@@ -305,6 +305,16 @@ export function UserIcon({ className, size = 20 }: IconProps) {
   );
 }
 
+/** Rising line chart, for Insights. */
+export function ChartIcon({ className, size = 20 }: IconProps) {
+  return (
+    <svg {...base(size)} strokeWidth={2} className={className}>
+      <path d="M4 4 V20 H20" />
+      <path d="M7.5 15 L11 11 L14 13.5 L19 8" />
+    </svg>
+  );
+}
+
 export function ClockIcon({ className, size = 20 }: IconProps) {
   return (
     <svg {...base(size)} strokeWidth={2} className={className}>
