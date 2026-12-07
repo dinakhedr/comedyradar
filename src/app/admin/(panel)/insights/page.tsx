@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
-import { connection } from "next/server";
+import { after, connection } from "next/server";
 import { Suspense } from "react";
 import { FindItem } from "@/components/admin/insights/find-item";
+import { InstagramSection } from "@/components/admin/insights/instagram-section";
 import { NumbersAndChart, WhereAndHow } from "@/components/admin/insights/sections";
 import { TopListsSection } from "@/components/admin/insights/top-lists";
 import { card } from "@/components/dashboard/ui";
-import { findInsightItems, getAdminInsightsBreakdown, getAdminInsightsDaily, getAdminInsightsTop } from "@/lib/data/admin";
+import { findInsightItems, getAdminInsightsBreakdown, getAdminInsightsDaily, getAdminInsightsTop, getAdminInstagram } from "@/lib/data/admin";
+import { hasInstagramToday, instagramConnected, saveInstagramToday } from "@/lib/instagram-server";
 import { cairoToday, dayLabel, parsePeriod, PEOPLE_SINCE, periodRange } from "@/lib/insights";
 
 export const metadata: Metadata = { title: "Insights" };
@@ -15,14 +17,20 @@ async function Content({ searchParams }: { searchParams: PageProps<"/admin/insig
   const sp = await searchParams;
   const period = parsePeriod(sp.period);
   const q = (Array.isArray(sp.q) ? sp.q[0] : sp.q)?.trim().slice(0, 60) ?? "";
-  const r = periodRange(period, cairoToday());
-  const [cur, prev, mix, top, found] = await Promise.all([
+  const today = cairoToday();
+  const r = periodRange(period, today);
+  const connected = instagramConnected();
+  const [cur, prev, mix, top, found, ig, igToday] = await Promise.all([
     getAdminInsightsDaily(r.from, r.to),
     getAdminInsightsDaily(r.prevFrom, r.prevTo),
     getAdminInsightsBreakdown(r.from, r.to),
     getAdminInsightsTop(r.from, r.to),
     q ? findInsightItems(q) : Promise.resolve(null),
+    getAdminInstagram(r.from, r.to),
+    connected ? hasInstagramToday() : Promise.resolve(true),
   ]);
+  // Back-up for the daily schedule: if today has no follower count yet, fetch it after the page is sent.
+  if (!igToday) after(() => saveInstagramToday().then(() => undefined));
   if (!cur) return <p className={card}>The insights could not be loaded. Please reload the page.</p>;
 
   return (
@@ -35,6 +43,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/admin/insig
         prev={prev}
         chartNote="Page views count comedian, group, show and tour pages. Hover a day to see its numbers. Your own visits are never counted."
       />
+      <InstagramSection ig={ig} connected={connected} from={r.from} to={r.to} today={today} />
       <WhereAndHow mix={mix} since={r.from < PEOPLE_SINCE ? dayLabel(PEOPLE_SINCE) : null} />
       <TopListsSection top={top} period={period} />
     </>

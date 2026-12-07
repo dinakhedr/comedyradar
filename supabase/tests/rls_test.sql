@@ -1198,4 +1198,37 @@ select pg_temp.check(public.admin_insights_entity('group', 'no-such-group', curr
 set local request.jwt.claim.aal = '';
 reset role;
 
+-- ---------------------------------------------------------------- Instagram followers
+insert into public.instagram_daily (day, followers, posts) values
+  (current_date - 2, 100, 10), (current_date - 1, 104, 11), (current_date - 10, 90, 9);
+insert into public.instagram_status (ok, message, username, token_tag, token_since)
+  values (false, 'test', 'comedy_radar', 'abcdef012345', current_date);
+set local role anon;
+do $$ begin
+  perform 1 from public.instagram_daily;
+  raise exception 'FAILED: anon read instagram_daily';
+exception when insufficient_privilege then
+  raise notice 'ok - anon cannot read instagram followers';
+end $$;
+reset role;
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+do $$ begin
+  insert into public.instagram_daily (day, followers) values (current_date, 5);
+  raise exception 'FAILED: a creator wrote instagram_daily';
+exception when insufficient_privilege then
+  raise notice 'ok - signed-in accounts cannot write instagram followers';
+end $$;
+select pg_temp.check(public.admin_instagram(current_date - 7, current_date) is null,
+  'a creator cannot read the Instagram followers');
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
+set local request.jwt.claim.aal = 'aal2';
+select pg_temp.check((select jsonb_array_length(i->'days') = 2 and (i->>'before')::int = 90
+                             and (i->'days'->-1->>'followers')::int = 104 and i->'status'->>'username' = 'comedy_radar'
+                             and not (i->'status' ? 'token_tag')
+                      from (select public.admin_instagram(current_date - 7, current_date) as i) x),
+  'the super admin sees followers per day, the count before and the status (no token fingerprint)');
+set local request.jwt.claim.aal = '';
+reset role;
+
 rollback;

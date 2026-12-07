@@ -853,3 +853,15 @@ export async function getItemInsights(
   if (error) console.error("admin_insights_entity", error.message);
   return (data ?? null) as import("@/lib/insights").ItemInsights | null;
 }
+
+/** @comedy_radar followers per day between two Cairo days, and the last check (Insights). */
+export async function getAdminInstagram(from: string, to: string): Promise<import("@/lib/instagram").InstagramInsights | null> {
+  await requireSuperAdmin();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_instagram", { p_from: from, p_to: to });
+  if (error) {
+    console.error("admin_instagram", error.message);
+    return null;
+  }
+  return (data ?? null) as import("@/lib/instagram").InstagramInsights | null;
+}
