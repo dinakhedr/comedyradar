@@ -50,7 +50,7 @@ export function tokenEnds(expiresIn: unknown, now: Date): string | null {
   return new Date(now.getTime() + expiresIn * 1000).toLocaleDateString("en-CA", { timeZone: "Africa/Cairo" });
 }
 
-export type FollowerDay = { day: string; followers: number; posts: number | null };
+export type FollowerDay = { day: string; followers: number; posts: number | null; estimated?: boolean };
 export type InstagramStatus = {
   checked_at: string;
   ok: boolean;
@@ -58,6 +58,8 @@ export type InstagramStatus = {
   username: string | null;
   token_since: string | null;
   token_ends: string | null;
+  backfilled_at?: string | null;
+  backfill_note?: string | null;
 };
 export type InstagramInsights = { days: FollowerDay[]; before: number | null; status: InstagramStatus | null };
 
@@ -76,4 +78,48 @@ export function tokenDeadline(status: InstagramStatus | null): string | null {
 /** Days from today to a deadline (negative once passed). */
 export function daysUntil(day: string, today: string) {
   return Math.round((Date.parse(`${day}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000);
+}
+
+/**
+ * Reads GET /{ig-user-id}/insights?metric=follower_count&period=day: new followers per
+ * day. Instagram stamps each value with the end of its day (end_time, US Pacific
+ * midnight), so the value belongs to the calendar day before end_time.
+ */
+export function parseNewFollowers(body: unknown): { day: string; gained: number }[] {
+  const data = body && typeof body === "object" && Array.isArray((body as { data?: unknown }).data) ? (body as { data: unknown[] }).data : [];
+  const metric = data.find((m) => !!m && typeof m === "object" && (m as { name?: unknown }).name === "follower_count") as
+    | { values?: unknown }
+    | undefined;
+  const values = Array.isArray(metric?.values) ? metric.values : [];
+  const out = new Map<string, number>();
+  for (const v of values) {
+    if (!v || typeof v !== "object") continue;
+    const { value, end_time } = v as { value?: unknown; end_time?: unknown };
+    if (typeof value !== "number" || !Number.isFinite(value) || typeof end_time !== "string") continue;
+    const end = Date.parse(end_time);
+    if (Number.isNaN(end)) continue;
+    const day = new Date(end - 12 * 3_600_000).toISOString().slice(0, 10);
+    out.set(day, Math.max(0, Math.round(value)));
+  }
+  return [...out].map(([day, gained]) => ({ day, gained })).sort((a, b) => a.day.localeCompare(b.day));
+}
+
+/**
+ * Estimated follower count at the end of each past day: today's count minus the new
+ * followers of every later day. Days on or after `today` are left out.
+ */
+export function rebuildFollowers(current: number, gains: { day: string; gained: number }[], today: string) {
+  const past = gains.filter((g) => g.day < today).sort((a, b) => b.day.localeCompare(a.day));
+  const out: { day: string; followers: number }[] = [];
+  let count = current;
+  for (const g of past) {
+    out.push({ day: g.day, followers: Math.max(0, count) });
+    count -= g.gained;
+  }
+  return out.reverse();
+}
+
+/** True when the past month still needs rebuilding and the last try was over 10 minutes ago. */
+export function backfillDue(status: InstagramStatus | null, now = Date.now()) {
+  return !!status && !status.backfilled_at && now - Date.parse(status.checked_at) > 10 * 60_000;
 }

@@ -7,6 +7,7 @@ import { NumbersAndChart, WhereAndHow } from "@/components/admin/insights/sectio
 import { TopListsSection } from "@/components/admin/insights/top-lists";
 import { card } from "@/components/dashboard/ui";
 import { findInsightItems, getAdminInsightsBreakdown, getAdminInsightsDaily, getAdminInsightsTop, getAdminInstagram } from "@/lib/data/admin";
+import { backfillDue } from "@/lib/instagram";
 import { hasInstagramToday, instagramConnected, saveInstagramToday } from "@/lib/instagram-server";
 import { cairoToday, dayLabel, parsePeriod, PEOPLE_SINCE, periodRange } from "@/lib/insights";
 
@@ -30,7 +31,9 @@ async function Content({ searchParams }: { searchParams: PageProps<"/admin/insig
     connected ? hasInstagramToday() : Promise.resolve(true),
   ]);
   // Back-up for the daily schedule: if today has no follower count yet, fetch it after the page is sent.
-  if (!igToday) after(() => saveInstagramToday().then(() => undefined));
+  // Also retry while the past month hasn't been rebuilt (at most every 10 minutes).
+  const retryBackfill = connected && backfillDue(ig?.status ?? null);
+  if (!igToday || retryBackfill) after(() => saveInstagramToday().then(() => undefined));
   if (!cur) return <p className={card}>The insights could not be loaded. Please reload the page.</p>;
 
   return (

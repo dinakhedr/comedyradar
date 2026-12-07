@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isInstagramToken, pickInstagramAccount, daysUntil, followerNumbers, instagramError, parseInstagramMe, tokenDeadline, tokenEnds, type InstagramStatus } from "./instagram";
+import { parseNewFollowers, rebuildFollowers, isInstagramToken, pickInstagramAccount, daysUntil, followerNumbers, instagramError, parseInstagramMe, tokenDeadline, tokenEnds, type InstagramStatus } from "./instagram";
 import { followerScale } from "@/components/admin/insights/followers-chart";
 
 const status = (s: Partial<InstagramStatus>): InstagramStatus => ({
@@ -97,5 +97,28 @@ describe("isInstagramToken", () => {
   it("tells Instagram tokens from Facebook ones", () => {
     expect(isInstagramToken("IGAAabc")).toBe(true);
     expect(isInstagramToken("EAAabc")).toBe(false);
+  });
+});
+
+describe("parseNewFollowers", () => {
+  it("puts each value on the day before its end_time", () => {
+    const body = { data: [{ name: "follower_count", period: "day", values: [
+      { value: 3, end_time: "2026-12-05T08:00:00+0000" },
+      { value: 5, end_time: "2026-12-06T08:00:00+0000" },
+      { value: "x", end_time: "2026-12-07T08:00:00+0000" },
+    ] }] };
+    expect(parseNewFollowers(body)).toEqual([{ day: "2026-12-04", gained: 3 }, { day: "2026-12-05", gained: 5 }]);
+    expect(parseNewFollowers({ error: {} })).toEqual([]);
+  });
+});
+
+describe("rebuildFollowers", () => {
+  it("counts back from today's number", () => {
+    const gains = [{ day: "2026-12-04", gained: 3 }, { day: "2026-12-05", gained: 5 }, { day: "2026-12-06", gained: 2 }, { day: "2026-12-07", gained: 9 }];
+    expect(rebuildFollowers(100, gains, "2026-12-07")).toEqual([
+      { day: "2026-12-04", followers: 93 },
+      { day: "2026-12-05", followers: 98 },
+      { day: "2026-12-06", followers: 100 },
+    ]);
   });
 });
