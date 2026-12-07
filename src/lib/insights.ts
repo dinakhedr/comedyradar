@@ -110,6 +110,10 @@ export function change(current: number | null, previous: number | null, kind: "p
 export const dayLabel = (day: string) =>
   toDate(day).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 
+/** "Thu 26 Nov", for chart hover cards. */
+export const longDayLabel = (day: string) =>
+  toDate(day).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).replace(",", "");
+
 export type BreakdownRow = { key: string; views: number; clicks?: number; country?: string };
 export type Breakdown = {
   views: number;

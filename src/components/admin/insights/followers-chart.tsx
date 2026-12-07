@@ -1,5 +1,6 @@
 import { niceMax } from "@/components/admin/insights/daily-chart";
-import { dayLabel } from "@/lib/insights";
+import { ChartHover } from "@/components/admin/insights/chart-hover";
+import { dayLabel, longDayLabel } from "@/lib/insights";
 import type { FollowerDay } from "@/lib/instagram";
 
 const W = 720;
@@ -37,11 +38,27 @@ export function FollowersChart({ all, days }: { all: string[]; days: FollowerDay
   });
   const ticks = [0, 1, 2, 3, 4].map((k) => min + ((max - min) * k) / 4);
   const labelEvery = Math.max(1, Math.ceil(n / 5));
-  const slot = n <= 1 ? W - L - R : (W - L - R) / (n - 1);
+  const items = all.map((day) => {
+    const d = byDay.get(day);
+    const k = points.findIndex((p) => p.d.day === day);
+    const prev = k > 0 ? points[k - 1].d : null;
+    const diff = d && prev ? d.followers - prev.followers : null;
+    return {
+      title: longDayLabel(day),
+      rows: d
+        ? [
+            { label: "Followers", value: `${d.estimated ? "about " : ""}${d.followers.toLocaleString("en")}`, color: "#FF4D8D" },
+            ...(diff !== null ? [{ label: "Change", value: `${diff > 0 ? "+" : ""}${diff.toLocaleString("en")}`, color: "#C9B8E0" }] : []),
+          ]
+        : [],
+      note: d?.estimated ? "Estimated, not an exact Instagram count." : undefined,
+    };
+  });
   const first = points[0]?.d;
   const last = points.at(-1)?.d;
 
   return (
+    <ChartHover width={W} left={L} right={R} items={items}>
     <svg
       viewBox={`0 0 ${W} ${H}`}
       className="h-auto w-full"
@@ -63,20 +80,6 @@ export function FollowersChart({ all, days }: { all: string[]; days: FollowerDay
           </text>
         ) : null,
       )}
-      {points.map(({ i, d }, k) => {
-        const prev = points[k - 1]?.d;
-        const diff = prev ? d.followers - prev.followers : null;
-        return (
-          <g key={`h${d.day}`} className="group">
-            <line x1={x(i)} x2={x(i)} y1={T} y2={H - B} stroke="#2B0B4F" strokeWidth={1.5} strokeDasharray="3 4" className="opacity-0 transition-opacity group-hover:opacity-60" />
-            <rect x={x(i) - slot / 2} y={T} width={slot} height={H - T - B} fill="transparent">
-              <title>
-                {`${dayLabel(d.day)}: ${d.estimated ? "about " : ""}${d.followers.toLocaleString("en")} followers${diff ? ` (${diff > 0 ? "+" : ""}${diff.toLocaleString("en")})` : ""}`}
-              </title>
-            </rect>
-          </g>
-        );
-      })}
       <polyline
         pointerEvents="none"
         points={points.map(({ i, d }) => `${x(i).toFixed(1)},${y(d.followers).toFixed(1)}`).join(" ")}
@@ -90,5 +93,6 @@ export function FollowersChart({ all, days }: { all: string[]; days: FollowerDay
         <circle pointerEvents="none" key={`c${d.day}`} cx={x(i)} cy={y(d.followers)} r={3.5} fill="#FF4D8D" stroke="#fff" strokeWidth={1.5} />
       ))}
     </svg>
+    </ChartHover>
   );
 }
