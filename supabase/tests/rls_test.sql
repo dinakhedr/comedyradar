@@ -821,6 +821,20 @@ select pg_temp.check(public.admin_set_placement_hidden((select id from public.sp
   'the super admin shows a placement again');
 select pg_temp.check((select count(*) = 1 from public.v_spotlight v join public.spotlight_placements sp on sp.id = v.placement_id where sp.client_name = 'Promoter'),
   'showing a placement again puts it back on the homepage');
+insert into public.spotlight_placements (show_id, starts_at, ends_at, priority, client_name)
+values ('40000000-0000-0000-0000-000000000001', now() - interval '1 minute', now() + interval '1 day', 5, 'Second');
+select pg_temp.check(public.admin_reorder_placements(array[(select id from public.spotlight_placements where client_name = 'Promoter')]) = 'stale',
+  'reordering needs the full live list');
+select pg_temp.check(public.admin_reorder_placements(array[(select id from public.spotlight_placements where client_name = 'Second')]
+                       || array(select (e ->> 'id')::uuid from jsonb_array_elements(public.admin_spotlight() -> 'live') e
+                                where e ->> 'client_name' is distinct from 'Second')) = 'ok',
+  'the super admin saves a dragged order');
+select pg_temp.check((public.admin_spotlight() -> 'live' -> 0 ->> 'client_name') = 'Second',
+  'dragging a card to the front puts it first in the carousel');
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select pg_temp.check(public.admin_reorder_placements(array[]::uuid[]) = 'forbidden', 'only the super admin reorders the Spotlight');
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
+delete from public.spotlight_placements where client_name = 'Second';
 set local request.jwt.claim.aal = '';
 set local role anon;
 select public.record_page_stat('spotlight_view', '40000000-0000-0000-0000-000000000001');

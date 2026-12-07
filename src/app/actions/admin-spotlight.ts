@@ -77,13 +77,18 @@ export async function setPlacementHidden(form: FormData): Promise<void> {
   back(r === "ok" ? (hide ? "hidden" : "shown") : "error");
 }
 
-export async function movePlacement(form: FormData): Promise<void> {
+/**
+ * Drag to reorder (Live now cards). Saves the whole order at once and answers
+ * instead of redirecting, so the cards stay where they were dropped.
+ * "stale" = the live list changed meanwhile (e.g. a placement ended): reload.
+ */
+export async function reorderPlacements(ids: string[]): Promise<"ok" | "stale" | "error"> {
   await requireSuperAdmin();
-  const id = text(form.get("id"));
-  const dir = text(form.get("dir"));
-  if (!UUID.test(id) || (dir !== "up" && dir !== "down")) return;
-  const r = await run("admin_move_placement", { p_id: id, p_dir: dir });
-  back(r === "ok" ? "moved" : "error");
+  if (!Array.isArray(ids) || ids.length === 0 || ids.length > 200 || !ids.every((id) => typeof id === "string" && UUID.test(id))) {
+    return "error";
+  }
+  const r = await run("admin_reorder_placements", { p_ids: ids });
+  return r === "ok" || r === "stale" ? r : "error";
 }
 
 export async function saveCarouselSettings(form: FormData): Promise<void> {
