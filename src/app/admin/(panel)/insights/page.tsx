@@ -48,10 +48,10 @@ async function Content({ searchParams }: { searchParams: PageProps<"/admin/insig
         prev={prev}
         chartNote="Page views count comedian, group, show and tour pages. Hover a day to see its numbers. Your own visits are never counted."
       />
+      <InstagramSection ig={ig} connected={connected} from={r.from} to={r.to} today={today} />
       <Suspense fallback={<GaSectionLoading />}>
         <GaSection from={r.from} to={r.to} period={period} includeAdmin={gaIncludesAdmin(sp.ga)} />
       </Suspense>
-      <InstagramSection ig={ig} connected={connected} from={r.from} to={r.to} today={today} />
       <WhereAndHow mix={mix} since={r.from < PEOPLE_SINCE ? dayLabel(PEOPLE_SINCE) : null} />
       <TopListsSection top={top} period={period} />
     </>
