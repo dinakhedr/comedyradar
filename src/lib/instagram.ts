@@ -9,7 +9,16 @@ export type InstagramCount = { username: string | null; followers: number; follo
 
 const whole = (v: unknown) => (typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : null);
 
-/** Reads GET /me?fields=username,followers_count,follows_count,media_count. Null when followers are missing. */
+/** Picks the Instagram account id from /me/assigned_instagram_accounts: the one named `prefer`, else the only/first one. */
+export function pickInstagramAccount(body: unknown, prefer: string): string | null {
+  const list = body && typeof body === "object" && Array.isArray((body as { data?: unknown }).data) ? (body as { data: unknown[] }).data : [];
+  const accounts = list.filter(
+    (a): a is { id: string; username?: unknown } => !!a && typeof a === "object" && typeof (a as { id?: unknown }).id === "string" && /^\d+$/.test((a as { id: string }).id),
+  );
+  return (accounts.find((a) => a.username === prefer) ?? accounts[0])?.id ?? null;
+}
+
+/** Reads GET /{ig-user-id}?fields=username,followers_count,follows_count,media_count. Null when followers are missing. */
 export function parseInstagramMe(body: unknown): InstagramCount | null {
   if (!body || typeof body !== "object") return null;
   const b = body as Record<string, unknown>;
@@ -56,14 +65,9 @@ export function followerNumbers(ig: InstagramInsights) {
   return { now: last, gained: last !== null && start !== null && (ig.before !== null || ig.days.length > 1) ? last - start : null };
 }
 
-/** The day a token stops working: Instagram's own date when known, else 60 days after it was added. */
+/** The day a token stops working, when known (system-user tokens set to "Never" have none). */
 export function tokenDeadline(status: InstagramStatus | null): string | null {
-  if (!status) return null;
-  if (status.token_ends) return status.token_ends;
-  if (!status.token_since) return null;
-  const d = new Date(`${status.token_since}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + 60);
-  return d.toISOString().slice(0, 10);
+  return status?.token_ends ?? null;
 }
 
 /** Days from today to a deadline (negative once passed). */

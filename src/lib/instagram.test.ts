@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { daysUntil, followerNumbers, instagramError, parseInstagramMe, tokenDeadline, tokenEnds, type InstagramStatus } from "./instagram";
+import { pickInstagramAccount, daysUntil, followerNumbers, instagramError, parseInstagramMe, tokenDeadline, tokenEnds, type InstagramStatus } from "./instagram";
 import { followerScale } from "@/components/admin/insights/followers-chart";
 
 const status = (s: Partial<InstagramStatus>): InstagramStatus => ({
@@ -35,9 +35,9 @@ describe("token dates", () => {
     expect(tokenEnds(60 * 86400, new Date("2026-12-07T08:00:00Z"))).toBe("2027-02-05");
     expect(tokenEnds(undefined, new Date())).toBeNull();
   });
-  it("prefers Instagram's date, else 60 days after the token was added", () => {
+  it("only knows an end date when one was saved", () => {
     expect(tokenDeadline(status({ token_since: "2026-12-07", token_ends: "2027-03-01" }))).toBe("2027-03-01");
-    expect(tokenDeadline(status({ token_since: "2026-12-07" }))).toBe("2027-02-05");
+    expect(tokenDeadline(status({ token_since: "2026-12-07" }))).toBeNull();
     expect(tokenDeadline(null)).toBeNull();
   });
   it("counts days left", () => {
@@ -77,5 +77,18 @@ describe("followerScale", () => {
   });
   it("never goes below zero", () => {
     expect(followerScale([0, 2]).min).toBe(0);
+  });
+});
+
+describe("pickInstagramAccount", () => {
+  it("prefers @comedy_radar, else the first account", () => {
+    const body = { data: [{ id: "111", username: "other" }, { id: "222", username: "comedy_radar" }] };
+    expect(pickInstagramAccount(body, "comedy_radar")).toBe("222");
+    expect(pickInstagramAccount({ data: [{ id: "333" }] }, "comedy_radar")).toBe("333");
+  });
+  it("gives null when nothing is shared", () => {
+    expect(pickInstagramAccount({ data: [] }, "comedy_radar")).toBeNull();
+    expect(pickInstagramAccount({ data: [{ id: "x1" }] }, "comedy_radar")).toBeNull();
+    expect(pickInstagramAccount(null, "comedy_radar")).toBeNull();
   });
 });
