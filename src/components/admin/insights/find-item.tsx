@@ -1,45 +1,59 @@
+"use client";
+
 import Link from "next/link";
-import { inputCls } from "@/components/auth/field-classes";
-import { card, outlineBtn } from "@/components/dashboard/ui";
+import { useSearchParams } from "next/navigation";
 import { SearchIcon } from "@/components/icons";
 import { ITEM_LABELS, itemHref, type FoundItem, type PeriodKey } from "@/lib/insights";
 
-/** Search box: open the Insights of one comedian, group, tour or show (part 5). */
-export function FindItem({ q, found, period }: { q: string; found: FoundItem[] | null; period: PeriodKey }) {
+/**
+ * Small search box beside the INSIGHTS title: open the Insights of one comedian,
+ * group, tour or show (part 5). Keeps the chosen period.
+ */
+export function FindBox() {
+  const sp = useSearchParams();
+  const period = sp.get("period");
+  return <FindForm q={sp.get("q") ?? ""} period={period} />;
+}
+
+export function FindForm({ q = "", period = null }: { q?: string; period?: string | null }) {
   return (
-    <section aria-labelledby="find-item" className={`${card} flex flex-col gap-3`}>
-      <h2 id="find-item" className="text-heading font-extrabold">
+    <form action="/admin/insights" role="search" className="relative w-full max-w-64">
+      {period && period !== "30" && <input type="hidden" name="period" value={period} />}
+      <label htmlFor="insights-q" className="sr-only">
         See one comedian, group, tour or show
-      </h2>
-      <form action="/admin/insights" className="flex flex-wrap items-center gap-2">
-        {period !== "30" && <input type="hidden" name="period" value={period} />}
-        <label htmlFor="insights-q" className="sr-only">
-          Name
-        </label>
-        <input id="insights-q" name="q" defaultValue={q} placeholder="Type a name, e.g. Badr Nour" className={`${inputCls} max-w-md flex-1`} />
-        <button type="submit" className={`${outlineBtn} gap-2`}>
-          <SearchIcon size={18} />
-          Search
-        </button>
-      </form>
-      {found && found.length === 0 && <p className="text-sm text-radar-purple/75">Nothing found for &quot;{q}&quot;.</p>}
-      {found && found.length > 0 && (
-        <ul className="flex flex-wrap gap-2">
-          {found.map((f) => (
-            <li key={`${f.kind}-${f.slug}`}>
-              <Link
-                href={itemHref(f.kind, f.slug, period)}
-                className="flex min-h-11 items-center gap-2 rounded-full border-2 border-radar-purple/15 bg-white px-4 text-sm font-bold hover:border-radar-purple/40"
-              >
-                <span className="rounded-full bg-lavender px-2 py-0.5 text-[11px] font-extrabold uppercase">{ITEM_LABELS[f.kind]}</span>
-                {f.name}
-                {f.note && <span className="text-radar-purple/60">· {f.note}</span>}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-      {!found && <p className="text-sm text-radar-purple/75">Or click any name in the lists below.</p>}
-    </section>
+      </label>
+      <input
+        id="insights-q"
+        name="q"
+        defaultValue={q}
+        placeholder="Comedian, group, tour or show"
+        className="h-10 w-full rounded-full border-2 border-radar-purple/15 bg-white pr-11 pl-4 text-sm font-bold placeholder:font-normal placeholder:text-radar-purple/50 focus:border-radar-purple/50 focus:outline-none"
+      />
+      <button type="submit" aria-label="Search" title="Search" className="absolute top-0 right-0 flex size-10 items-center justify-center rounded-full text-radar-purple hover:text-laugh-pink">
+        <SearchIcon size={18} />
+      </button>
+    </form>
+  );
+}
+
+/** What the search found, shown under the title only after a search. */
+export function FoundItems({ q, found, period }: { q: string; found: FoundItem[] | null; period: PeriodKey }) {
+  if (!found) return null;
+  if (found.length === 0) return <p className="text-sm font-bold text-radar-purple/75">Nothing found for &quot;{q}&quot;.</p>;
+  return (
+    <ul className="flex flex-wrap gap-2" aria-label={`Results for ${q}`}>
+      {found.map((f) => (
+        <li key={`${f.kind}-${f.slug}`}>
+          <Link
+            href={itemHref(f.kind, f.slug, period)}
+            className="flex min-h-11 items-center gap-2 rounded-full border-2 border-radar-purple/15 bg-white px-4 text-sm font-bold hover:border-radar-purple/40"
+          >
+            <span className="rounded-full bg-lavender px-2 py-0.5 text-[11px] font-extrabold uppercase">{ITEM_LABELS[f.kind]}</span>
+            {f.name}
+            {f.note && <span className="text-radar-purple/60">· {f.note}</span>}
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }

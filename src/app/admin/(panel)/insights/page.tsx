@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { after, connection } from "next/server";
 import { Suspense } from "react";
-import { FindItem } from "@/components/admin/insights/find-item";
+import { FindBox, FindForm, FoundItems } from "@/components/admin/insights/find-item";
 import { InstagramSection } from "@/components/admin/insights/instagram-section";
 import { NumbersAndChart, WhereAndHow } from "@/components/admin/insights/sections";
 import { TopListsSection } from "@/components/admin/insights/top-lists";
@@ -38,7 +38,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/admin/insig
 
   return (
     <>
-      <FindItem q={q} found={found} period={period} />
+      <FoundItems q={q} found={found} period={period} />
       <NumbersAndChart
         period={period}
         r={r}
@@ -57,7 +57,12 @@ async function Content({ searchParams }: { searchParams: PageProps<"/admin/insig
 export default function AdminInsightsPage({ searchParams }: PageProps<"/admin/insights">) {
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="font-display text-[32px] leading-none md:text-[44px]">INSIGHTS</h1>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+        <h1 className="font-display text-[32px] leading-none md:text-[44px]">INSIGHTS</h1>
+        <Suspense fallback={<FindForm />}>
+          <FindBox />
+        </Suspense>
+      </div>
       <Suspense fallback={<div className={`${card} h-96 animate-pulse`} aria-busy="true" />}>
         <Content searchParams={searchParams} />
       </Suspense>
