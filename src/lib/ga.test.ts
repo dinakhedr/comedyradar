@@ -1,6 +1,6 @@
 import { generateKeyPairSync } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { formatDuration, gaError, pageLabel, parseGaKey, parseGaReports, parsePropertyId } from "./ga";
+import { formatDuration, gaError, gaIncludesAdmin, gaReportsBody, NO_ADMIN_FILTER, pageLabel, parseGaKey, parseGaReports, parsePropertyId } from "./ga";
 
 const pem = generateKeyPairSync("rsa", { modulusLength: 1024 }).privateKey.export({ type: "pkcs8", format: "pem" }).toString();
 const file = JSON.stringify({ type: "service_account", client_email: "robot@x.iam.gserviceaccount.com", private_key: pem });
@@ -57,5 +57,30 @@ describe("labels", () => {
   it("never echoes long secrets in errors", () => {
     expect(gaError(500, { error: { message: `bad ${"a".repeat(50)}` } })).not.toContain("a".repeat(40));
     expect(gaError(403, null)).toContain("Viewer");
+  });
+});
+
+describe("gaReportsBody", () => {
+  it("leaves out admin pages in every report by default", () => {
+    const body = gaReportsBody("2026-12-01", "2026-12-07", false);
+    expect(body.requests).toHaveLength(3);
+    for (const r of body.requests) {
+      expect(r.dateRanges).toEqual([{ startDate: "2026-12-01", endDate: "2026-12-07" }]);
+      expect((r as { dimensionFilter?: unknown }).dimensionFilter).toEqual(NO_ADMIN_FILTER);
+    }
+  });
+  it("has no filter when admin visits are shown", () => {
+    for (const r of gaReportsBody("2026-12-01", "2026-12-07", true).requests) {
+      expect("dimensionFilter" in r).toBe(false);
+    }
+  });
+});
+
+describe("gaIncludesAdmin", () => {
+  it("is on only for ga=all", () => {
+    expect(gaIncludesAdmin("all")).toBe(true);
+    expect(gaIncludesAdmin(["all"])).toBe(true);
+    expect(gaIncludesAdmin(undefined)).toBe(false);
+    expect(gaIncludesAdmin("1")).toBe(false);
   });
 });

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { after, connection } from "next/server";
 import { Suspense } from "react";
 import { GaSection, GaSectionLoading } from "@/components/admin/insights/ga-section";
+import { gaIncludesAdmin } from "@/lib/ga";
 import { FindBox, FindForm, FoundItems } from "@/components/admin/insights/find-item";
 import { InstagramSection } from "@/components/admin/insights/instagram-section";
 import { NumbersAndChart, WhereAndHow } from "@/components/admin/insights/sections";
@@ -48,7 +49,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/admin/insig
         chartNote="Page views count comedian, group, show and tour pages. Hover a day to see its numbers. Your own visits are never counted."
       />
       <Suspense fallback={<GaSectionLoading />}>
-        <GaSection from={r.from} to={r.to} />
+        <GaSection from={r.from} to={r.to} period={period} includeAdmin={gaIncludesAdmin(sp.ga)} />
       </Suspense>
       <InstagramSection ig={ig} connected={connected} from={r.from} to={r.to} today={today} />
       <WhereAndHow mix={mix} since={r.from < PEOPLE_SINCE ? dayLabel(PEOPLE_SINCE) : null} />

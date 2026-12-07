@@ -68,6 +68,35 @@ export function parseGaReports(body: unknown): GaReport | null {
   };
 }
 
+/** GA filter that leaves out admin panel pages (/admin...), used unless the admin switch is on. */
+export const NO_ADMIN_FILTER = {
+  notExpression: { filter: { fieldName: "pagePath", stringFilter: { matchType: "BEGINS_WITH", value: "/admin" } } },
+};
+
+/** The batchRunReports body: [totals, channels, top pages], with admin pages left out unless includeAdmin. */
+export function gaReportsBody(from: string, to: string, includeAdmin: boolean) {
+  const dateRanges = [{ startDate: from, endDate: to }];
+  const filter = includeAdmin ? {} : { dimensionFilter: NO_ADMIN_FILTER };
+  const top = (dimension: string, metric: string) => ({
+    dateRanges,
+    dimensions: [{ name: dimension }],
+    metrics: [{ name: metric }],
+    orderBys: [{ metric: { metricName: metric }, desc: true }],
+    limit: 8,
+    ...filter,
+  });
+  return {
+    requests: [
+      { dateRanges, metrics: [{ name: "activeUsers" }, { name: "sessions" }, { name: "screenPageViews" }, { name: "averageSessionDuration" }], ...filter },
+      top("sessionDefaultChannelGroup", "sessions"),
+      top("pagePath", "screenPageViews"),
+    ],
+  };
+}
+
+/** ?ga=all on /admin/insights shows admin pages in the GA card too. */
+export const gaIncludesAdmin = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) === "all";
+
 /** 85 -> "1m 25s", 40 -> "40s". */
 export function formatDuration(seconds: number) {
   const s = Math.max(0, Math.round(seconds));

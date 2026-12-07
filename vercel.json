@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "schedules": {
     "instagram-followers": {
-      "schedule": "0 9 * * *",
+      "schedule": "1 0 * * *",
       "timezone": "Africa/Cairo",
       "path": "/api/jobs/instagram",
       "requestMethod": "GET"
