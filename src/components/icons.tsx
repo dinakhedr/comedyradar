@@ -498,3 +498,17 @@ export function TrashIcon({ className, size = 20 }: IconProps) {
     </svg>
   );
 }
+
+/** Six dots: the grip you drag to reorder a card. */
+export function GripIcon({ className, size = 18 }: IconProps) {
+  return (
+    <svg {...base(size)} stroke="none" fill="currentColor" className={className}>
+      {[6, 12, 18].map((y) => (
+        <g key={y}>
+          <circle cx="9" cy={y} r="1.9" />
+          <circle cx="15" cy={y} r="1.9" />
+        </g>
+      ))}
+    </svg>
+  );
+}

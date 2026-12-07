@@ -4,7 +4,6 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import {
   endPlacement,
-  movePlacement,
   saveCarouselSettings,
   savePlacement,
   setPlacementHidden,
@@ -18,8 +17,6 @@ import {
   yellowBtn,
 } from "@/components/dashboard/ui";
 import {
-  ArrowDownIcon,
-  ArrowUpIcon,
   CloseIcon,
   EditIcon,
   ExternalIcon,
@@ -44,6 +41,7 @@ import { UUID } from "@/lib/profile-server";
 import { ErrorNote, SuccessNote } from "@/components/status-note";
 import { SubmitButton } from "@/components/submit-button";
 import { LinkPending } from "@/components/link-pending";
+import { SpotlightLiveCards } from "@/components/admin/spotlight-live-cards";
 
 export const metadata: Metadata = { title: "Spotlight" };
 
@@ -73,7 +71,6 @@ const MSG: Record<string, [string, boolean]> = {
   saved: ["Placement saved. The homepage updates within a few minutes.", true],
   ended: ["Placement ended.", true],
   removed: ["Scheduled placement removed.", true],
-  moved: ["Order changed.", true],
   hidden: [
     "Placement hidden. It stays in the list but is off the homepage.",
     true,
@@ -152,7 +149,7 @@ function LiveNow({ live, slides }: { live: AdminPlacement[]; slides: number }) {
           <Link href="/admin/settings#homepage" className="font-bold underline">
             Settings &gt; Homepage
           </Link>
-          ). Move placements up or down to change their order.
+          ). Drag a card by its grip (the six dots) to change the order.
         </p>
       </div>
       {waiting > 0 && (
@@ -160,7 +157,7 @@ function LiveNow({ live, slides }: { live: AdminPlacement[]; slides: number }) {
           {waiting === 1
             ? "1 live placement is waiting"
             : `${waiting} live placements are waiting`}{" "}
-          because the Spotlight shows {slides}. Hide one, move it up, or raise
+          because the Spotlight shows {slides}. Hide one, drag it forward, or raise
           the number.
         </p>
       )}
@@ -170,23 +167,15 @@ function LiveNow({ live, slides }: { live: AdminPlacement[]; slides: number }) {
           placement below to show it.
         </p>
       ) : (
-        <ol className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0 xl:grid-cols-5">
-          {live.map((p, i) => {
-            const over = i >= slides;
-            return (
-              <li
-                key={p.id}
-                className={`flex w-64 shrink-0 snap-start flex-col gap-2 rounded-button border-2 p-3 md:w-auto ${over ? "border-dashed border-radar-purple/25 bg-lavender/50" : "border-radar-purple/15"}`}
-              >
-                <p className="flex items-center gap-2">
-                  <span
-                    className={`inline-flex h-7 w-7 items-center justify-center rounded-full text-xs font-extrabold ${over ? "bg-radar-purple/20 text-radar-purple" : "bg-stage-black text-white"}`}
-                  >
-                    {i + 1}
-                  </span>
-                  <TypeTag paid={p.is_paid} />
-                  {over && <Tag tone="outline">Waiting</Tag>}
-                </p>
+        <SpotlightLiveCards
+          slides={slides}
+          waitingTag={<Tag tone="outline">Waiting</Tag>}
+          cards={live.map((p) => ({
+            id: p.id,
+            title: p.title,
+            tags: <TypeTag paid={p.is_paid} />,
+            body: (
+              <>
                 <p className="font-extrabold break-words">{p.title}</p>
                 <Performer p={p} />
                 <p className="text-xs text-radar-purple/75">
@@ -197,30 +186,6 @@ function LiveNow({ live, slides }: { live: AdminPlacement[]; slides: number }) {
                   clicks
                 </p>
                 <div className="mt-auto flex items-center gap-1">
-                  <form action={movePlacement}>
-                    <input type="hidden" name="id" value={p.id} />
-                    <input type="hidden" name="dir" value="up" />
-                    <SubmitButton
-                      className={iconBtn}
-                      disabled={i === 0}
-                      aria-label={`Move ${p.title} earlier`}
-                      title="Move earlier"
-                    >
-                      <ArrowUpIcon />
-                    </SubmitButton>
-                  </form>
-                  <form action={movePlacement}>
-                    <input type="hidden" name="id" value={p.id} />
-                    <input type="hidden" name="dir" value="down" />
-                    <SubmitButton
-                      className={iconBtn}
-                      disabled={i >= live.length - 1}
-                      aria-label={`Move ${p.title} later`}
-                      title="Move later"
-                    >
-                      <ArrowDownIcon />
-                    </SubmitButton>
-                  </form>
                   <Link
                     href={`/admin/spotlight?edit=${p.id}#new`}
                     className={iconBtn}
@@ -233,10 +198,10 @@ function LiveNow({ live, slides }: { live: AdminPlacement[]; slides: number }) {
                   </Link>
                   <HideButton p={p} />
                 </div>
-              </li>
-            );
-          })}
-        </ol>
+              </>
+            ),
+          }))}
+        />
       )}
     </section>
   );
