@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, cairoToday, change, clickRate, dayLabel, fillDays, parsePeriod, periodRange, sumDays } from "./insights";
+import { addDays, cairoToday, chartStart, SITE_START, change, clickRate, dayLabel, fillDays, parsePeriod, periodRange, sumDays } from "./insights";
 
 describe("periods", () => {
   it("defaults to 30 days", () => {
@@ -103,5 +103,12 @@ describe("one item", () => {
   });
   it("cleans search text", () => {
     expect(searchTerm(" badr,%_(nour) ")).toBe("badr    nour");
+  });
+});
+
+describe("chartStart", () => {
+  it("never starts a chart before the site went public", () => {
+    expect(chartStart("2026-11-08")).toBe(SITE_START);
+    expect(chartStart("2026-12-01")).toBe("2026-12-01");
   });
 });

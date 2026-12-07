@@ -3,7 +3,7 @@ import { dayLabel } from "@/lib/insights";
 import type { FollowerDay } from "@/lib/instagram";
 
 const W = 720;
-const H = 200;
+const H = 150;
 const L = 52;
 const R = 12;
 const T = 14;

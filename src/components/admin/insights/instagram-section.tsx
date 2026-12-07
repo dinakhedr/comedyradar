@@ -1,7 +1,7 @@
 import { FollowersChart } from "@/components/admin/insights/followers-chart";
 import { card } from "@/components/dashboard/ui";
 import { ErrorNote } from "@/components/status-note";
-import { addDays, dayLabel } from "@/lib/insights";
+import { addDays, chartStart, dayLabel } from "@/lib/insights";
 import { daysUntil, followerNumbers, tokenDeadline, type InstagramInsights } from "@/lib/instagram";
 
 const heading = "text-heading font-extrabold";
@@ -35,7 +35,7 @@ export function InstagramSection({
   if (!ig) return <p className={card}>Instagram followers could not be loaded. Please reload the page.</p>;
 
   const all: string[] = [];
-  for (let d = from; d <= to; d = addDays(d, 1)) all.push(d);
+  for (let d = chartStart(from); d <= to; d = addDays(d, 1)) all.push(d);
   const { now, gained } = followerNumbers(ig);
   const status = ig.status;
   const deadline = tokenDeadline(status);

@@ -12,6 +12,11 @@ export const PERIODS = [
 ] as const;
 export type PeriodKey = (typeof PERIODS)[number]["key"];
 
+/** Charts never start before this day: the day Comedy Radar went public (Dina, 2026-12-07). */
+export const SITE_START = "2026-11-28";
+/** The first day a chart draws: the period start, or SITE_START if the period begins earlier. */
+export const chartStart = (from: string) => (from < SITE_START ? SITE_START : from);
+
 /** Unique visitors are counted from this day (visitor insights part 1). */
 export const PEOPLE_SINCE = "2026-12-06";
 
