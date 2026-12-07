@@ -9,6 +9,9 @@ export type InstagramCount = { username: string | null; followers: number; follo
 
 const whole = (v: unknown) => (typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : null);
 
+/** Instagram user tokens start with "IG" (Facebook and system-user tokens start with "EAA"). */
+export const isInstagramToken = (token: string) => token.startsWith("IG");
+
 /** Picks the Instagram account id from /me/assigned_instagram_accounts: the one named `prefer`, else the only/first one. */
 export function pickInstagramAccount(body: unknown, prefer: string): string | null {
   const list = body && typeof body === "object" && Array.isArray((body as { data?: unknown }).data) ? (body as { data: unknown[] }).data : [];

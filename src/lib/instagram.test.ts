@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pickInstagramAccount, daysUntil, followerNumbers, instagramError, parseInstagramMe, tokenDeadline, tokenEnds, type InstagramStatus } from "./instagram";
+import { isInstagramToken, pickInstagramAccount, daysUntil, followerNumbers, instagramError, parseInstagramMe, tokenDeadline, tokenEnds, type InstagramStatus } from "./instagram";
 import { followerScale } from "@/components/admin/insights/followers-chart";
 
 const status = (s: Partial<InstagramStatus>): InstagramStatus => ({
@@ -90,5 +90,12 @@ describe("pickInstagramAccount", () => {
     expect(pickInstagramAccount({ data: [] }, "comedy_radar")).toBeNull();
     expect(pickInstagramAccount({ data: [{ id: "x1" }] }, "comedy_radar")).toBeNull();
     expect(pickInstagramAccount(null, "comedy_radar")).toBeNull();
+  });
+});
+
+describe("isInstagramToken", () => {
+  it("tells Instagram tokens from Facebook ones", () => {
+    expect(isInstagramToken("IGAAabc")).toBe(true);
+    expect(isInstagramToken("EAAabc")).toBe(false);
   });
 });

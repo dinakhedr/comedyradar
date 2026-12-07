@@ -1,7 +1,8 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
-import { instagramError, parseInstagramMe, pickInstagramAccount } from "@/lib/instagram";
+import { addDays } from "@/lib/insights";
+import { instagramError, isInstagramToken, parseInstagramMe, pickInstagramAccount, tokenEnds } from "@/lib/instagram";
 
 /**
  * Saves today's @comedy_radar follower count (Insights). Called by the daily
@@ -19,18 +20,32 @@ function serverDb() {
   return createSupabaseClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 }
 
-// Meta's "Instagram API with Unified login": a system-user token (does not expire)
-// read on graph.facebook.com. /me is the system user, so the Instagram account is
-// found in /me/assigned_instagram_accounts (or set IG_USER_ID to skip that call).
-const GRAPH = "https://graph.facebook.com/v27.0";
+// Two kinds of token come out of Meta's dashboard:
+// - Instagram user tokens (start with "IG"): read on graph.instagram.com, last 60 days
+//   and can be extended once a day with refresh_access_token.
+// - Facebook/system-user tokens (start with "EAA"): read on graph.facebook.com. /me is
+//   the system user there, so the account comes from /me/assigned_instagram_accounts.
+// IG_USER_ID (the number Meta shows under the account) skips the lookup.
+const FB_GRAPH = "https://graph.facebook.com/v27.0";
+const IG_GRAPH = "https://graph.instagram.com";
+const graphFor = (token: string) => (isInstagramToken(token) ? IG_GRAPH : FB_GRAPH);
 
 async function instagramAccountId(token: string): Promise<string | null> {
   const fixed = process.env.IG_USER_ID?.trim();
   if (fixed && /^\d+$/.test(fixed)) return fixed;
+  if (isInstagramToken(token)) return "me";
   const q = new URLSearchParams({ fields: "id,username", access_token: token });
-  const { res, body } = await getJson(`${GRAPH}/me/assigned_instagram_accounts?${q}`);
+  const { res, body } = await getJson(`${FB_GRAPH}/me/assigned_instagram_accounts?${q}`);
   if (!res.ok) throw Object.assign(new Error(instagramError(body, res.status)), { name: "InstagramError" });
   return pickInstagramAccount(body, "comedy_radar");
+}
+
+/** Asks Instagram for 60 more days (works on a token at least a day old). Returns the new end day when the token string stays the same. */
+async function refreshInstagramToken(token: string, now: Date): Promise<string | null> {
+  const r = new URLSearchParams({ grant_type: "ig_refresh_token", access_token: token });
+  const refresh = await getJson(`${IG_GRAPH}/refresh_access_token?${r}`).catch(() => null);
+  const rb = refresh?.body as { access_token?: unknown; expires_in?: unknown } | null | undefined;
+  return refresh?.res.ok && rb?.access_token === token ? tokenEnds(rb.expires_in, now) : null;
 }
 
 export const instagramConnected = () => !!process.env.IG_ACCESS_TOKEN;
@@ -54,7 +69,8 @@ export async function saveInstagramToday(now = new Date()): Promise<SaveResult> 
   const { data: old } = await db.from("instagram_status").select("token_tag, token_since, token_ends").eq("id", 1).maybeSingle();
   const sameToken = old?.token_tag === tag;
   const since: string = sameToken && old?.token_since ? old.token_since : day;
-  const ends: string | null = sameToken ? (old?.token_ends ?? null) : null;
+  let ends: string | null = sameToken ? (old?.token_ends ?? null) : null;
+  if (!ends && isInstagramToken(token)) ends = addDays(since, 60);
 
   let result: SaveResult;
   let username: string | null = null;
@@ -64,7 +80,7 @@ export async function saveInstagramToday(now = new Date()): Promise<SaveResult> 
       result = { ok: false, message: "No Instagram account is shared with this token. Add @comedy_radar to the token in Meta." };
     } else {
       const q = new URLSearchParams({ fields: "username,followers_count,follows_count,media_count", access_token: token });
-      const { res, body } = await getJson(`${GRAPH}/${id}?${q}`);
+      const { res, body } = await getJson(`${graphFor(token)}/${id}?${q}`);
       const count = res.ok ? parseInstagramMe(body) : null;
       if (!count) {
         result = { ok: false, message: res.ok ? "Instagram did not send a follower count" : instagramError(body, res.status) };
@@ -74,6 +90,7 @@ export async function saveInstagramToday(now = new Date()): Promise<SaveResult> 
           .from("instagram_daily")
           .upsert({ day, followers: count.followers, follows: count.follows, posts: count.posts, saved_at: now.toISOString() });
         result = error ? { ok: false, message: `Could not save: ${error.message}`.slice(0, 300) } : { ok: true, followers: count.followers };
+        if (isInstagramToken(token)) ends = (await refreshInstagramToken(token, now)) ?? ends;
       }
     }
   } catch (e) {
