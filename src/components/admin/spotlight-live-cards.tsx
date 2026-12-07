@@ -15,8 +15,15 @@ export type LiveCard = {
   body: ReactNode;
 };
 
+/** How long a finger must rest on a card before it lifts (phones). */
+const HOLD_MS = 300;
+
+/** pointer = pointerId for a mouse or pen, the touch identifier for a finger. */
+type Pending = { id: string; touch: boolean; pointer: number; x: number; y: number; timer?: number };
+
 type Drag = {
   id: string;
+  touch: boolean;
   pointer: number;
   /** Where the grip was grabbed inside the card, so the card does not jump. */
   offX: number;
@@ -49,6 +56,7 @@ export function SpotlightLiveCards({
   const [drag, setDrag] = useState<Drag | null>(null);
   const [note, setNote] = useState<{ ok: boolean; text: string; n: number } | null>(null);
   const [saving, startSaving] = useTransition();
+
   const slots = useRef(new Map<string, HTMLLIElement>());
   const list = useRef<HTMLOListElement>(null);
   const grips = useRef(new Map<string, HTMLButtonElement>());
@@ -96,38 +104,82 @@ export function SpotlightLiveCards({
     });
   }
 
-  function onPointerDown(e: React.PointerEvent<HTMLButtonElement>, id: string) {
-    if (saving || (e.pointerType === "mouse" && e.button !== 0)) return;
-    const li = slots.current.get(id);
-    if (!li) return;
-    e.preventDefault();
-    const r = li.getBoundingClientRect();
-    setDrag({
-      id,
-      pointer: e.pointerId,
-      offX: e.clientX - r.left,
-      offY: e.clientY - r.top,
-      width: r.width,
-      height: r.height,
-      x: e.clientX,
-      y: e.clientY,
-      start: shown,
-    });
-  }
-
-  // Follow the pointer on the whole window: the grip itself is hidden while its card is lifted.
+  // A press on a card that may become a drag: mouse after a small move, finger after a short
+  // hold (so a quick swipe still scrolls the row on phones). Fingers use touch events, because
+  // only those can stop the page from scrolling once a card is lifted.
+  const pending = useRef<Pending | null>(null);
+  const dragging = useRef(false);
   const live = useRef({ drag, shown });
   useLayoutEffect(() => {
     live.current = { drag, shown };
   });
-  const dragId = drag?.id ?? null;
+
+  function begin(id: string, touch: boolean, pointer: number, x: number, y: number) {
+    const li = slots.current.get(id);
+    if (!li) return;
+    const r = li.getBoundingClientRect();
+    dragging.current = true;
+    setDrag({
+      id,
+      touch,
+      pointer,
+      offX: x - r.left,
+      offY: y - r.top,
+      width: r.width,
+      height: r.height,
+      x,
+      y,
+      start: live.current.shown,
+    });
+  }
+
+  /** Taps on the edit and hide icons stay normal taps; the grip lifts the card at once. */
+  function pressKind(target: EventTarget): "grip" | "card" | null {
+    const t = target as HTMLElement;
+    if (t.closest("[data-grip]")) return "grip";
+    if (t.closest("a,button,input,select,textarea,label")) return null;
+    return "card";
+  }
+
+  function onCardPointerDown(e: React.PointerEvent<HTMLLIElement>, id: string) {
+    if (e.pointerType === "touch") return; // see onCardTouchStart
+    if (saving || drag || pending.current || e.button !== 0) return;
+    const kind = pressKind(e.target);
+    if (!kind) return;
+    e.preventDefault(); // no text selection while dragging with a mouse
+    if (kind === "grip") begin(id, false, e.pointerId, e.clientX, e.clientY);
+    else pending.current = { id, touch: false, pointer: e.pointerId, x: e.clientX, y: e.clientY };
+  }
+
+  function onCardTouchStart(e: React.TouchEvent<HTMLLIElement>, id: string) {
+    if (saving || drag || pending.current || e.touches.length !== 1) return;
+    const kind = pressKind(e.target);
+    if (!kind) return;
+    const f = e.changedTouches[0];
+    if (kind === "grip") {
+      begin(id, true, f.identifier, f.clientX, f.clientY);
+      return;
+    }
+    const p: Pending = { id, touch: true, pointer: f.identifier, x: f.clientX, y: f.clientY };
+    p.timer = window.setTimeout(() => {
+      if (pending.current !== p) return;
+      pending.current = null;
+      begin(p.id, true, p.pointer, p.x, p.y);
+      navigator.vibrate?.(15);
+    }, HOLD_MS);
+    pending.current = p;
+  }
+
+  // One set of window listeners follows every press and drag (mouse, pen and finger).
   useEffect(() => {
-    if (!dragId) return;
-    const move = (e: PointerEvent) => {
+    const clearPending = () => {
+      if (pending.current?.timer) clearTimeout(pending.current.timer);
+      pending.current = null;
+    };
+
+    const moveTo = (x: number, y: number) => {
       const { drag: d, shown: ids } = live.current;
-      if (!d || e.pointerId !== d.pointer) return;
-      e.preventDefault();
-      const { clientX: x, clientY: y } = e;
+      if (!d) return;
       // On phones the row scrolls sideways: scroll it when the card nears an edge.
       const box = list.current;
       if (box && box.scrollWidth > box.clientWidth) {
@@ -141,37 +193,97 @@ export function SpotlightLiveCards({
       });
       const to = nearestSlot(boxes, x, y);
       const from = ids.indexOf(d.id);
-      if (to >= 0 && from >= 0 && to !== from) setOrder(moveItem(ids, from, to));
+      const next = to >= 0 && from >= 0 && to !== from ? moveItem(ids, from, to) : ids;
+      if (next !== ids) {
+        setOrder(next);
+        live.current = { drag: d, shown: next };
+      }
       setDrag({ ...d, x, y });
     };
-    const end = (cancel: boolean) => (e: PointerEvent) => {
+
+    const finish = (cancel: boolean) => {
       const { drag: d, shown: ids } = live.current;
-      if (!d || e.pointerId !== d.pointer) return;
+      if (!d) return;
+      dragging.current = false;
       setDrag(null);
-      focusAfter.current = d.id;
       if (cancel) setOrder(d.start);
       else save(ids, d.start);
     };
-    const up = end(false);
-    const cancel = end(true);
-    const esc = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
+
+    // Mouse and pen.
+    const pMove = (e: PointerEvent) => {
+      if (e.pointerType === "touch") return;
+      const p = pending.current;
+      if (p && !p.touch && e.pointerId === p.pointer) {
+        if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > 5) {
+          clearPending();
+          begin(p.id, false, p.pointer, p.x, p.y);
+        }
+        return;
+      }
       const d = live.current.drag;
-      if (!d) return;
-      setDrag(null);
-      setOrder(d.start);
+      if (d && !d.touch && e.pointerId === d.pointer) moveTo(e.clientX, e.clientY);
     };
-    window.addEventListener("pointermove", move, { passive: false });
-    window.addEventListener("pointerup", up);
-    window.addEventListener("pointercancel", cancel);
+    const pEnd = (cancel: boolean) => (e: PointerEvent) => {
+      if (e.pointerType === "touch") return;
+      if (pending.current && !pending.current.touch && e.pointerId === pending.current.pointer) clearPending();
+      const d = live.current.drag;
+      if (d && !d.touch && e.pointerId === d.pointer) finish(cancel);
+    };
+    const pUp = pEnd(false);
+    const pCancel = pEnd(true);
+
+    // Fingers.
+    const finger = (e: TouchEvent, id: number) => Array.from(e.changedTouches).find((t) => t.identifier === id);
+    const tMove = (e: TouchEvent) => {
+      const d = live.current.drag;
+      if (d?.touch) {
+        const f = finger(e, d.pointer);
+        if (e.cancelable) e.preventDefault(); // keep the page still under the lifted card
+        if (f) moveTo(f.clientX, f.clientY);
+        return;
+      }
+      const p = pending.current;
+      const f = p?.touch ? finger(e, p.pointer) : undefined;
+      if (p && f && Math.hypot(f.clientX - p.x, f.clientY - p.y) > 10) clearPending(); // a swipe: let it scroll
+    };
+    const tEnd = (cancel: boolean) => (e: TouchEvent) => {
+      const p = pending.current;
+      if (p?.touch && finger(e, p.pointer)) clearPending();
+      const d = live.current.drag;
+      if (d?.touch && finger(e, d.pointer)) finish(cancel);
+    };
+    const tUp = tEnd(false);
+    const tCancel = tEnd(true);
+
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && live.current.drag) finish(true);
+    };
+    const box = list.current;
+    const noMenu = (e: Event) => {
+      if (pending.current || dragging.current) e.preventDefault();
+    };
+
+    window.addEventListener("pointermove", pMove);
+    window.addEventListener("pointerup", pUp);
+    window.addEventListener("pointercancel", pCancel);
+    window.addEventListener("touchmove", tMove, { passive: false });
+    window.addEventListener("touchend", tUp);
+    window.addEventListener("touchcancel", tCancel);
     window.addEventListener("keydown", esc);
+    box?.addEventListener("contextmenu", noMenu);
     return () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-      window.removeEventListener("pointercancel", cancel);
+      clearPending();
+      window.removeEventListener("pointermove", pMove);
+      window.removeEventListener("pointerup", pUp);
+      window.removeEventListener("pointercancel", pCancel);
+      window.removeEventListener("touchmove", tMove);
+      window.removeEventListener("touchend", tUp);
+      window.removeEventListener("touchcancel", tCancel);
       window.removeEventListener("keydown", esc);
+      box?.removeEventListener("contextmenu", noMenu);
     };
-  }, [dragId]);
+  }, []);
 
   function onKeyDown(e: React.KeyboardEvent<HTMLButtonElement>, id: string) {
     const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key];
@@ -211,9 +323,9 @@ export function SpotlightLiveCards({
               }}
               className={`-my-1 -mr-1 ml-auto inline-flex h-11 w-11 shrink-0 touch-none items-center justify-center rounded-button text-radar-purple select-none hover:bg-lavender focus-visible:bg-lavender disabled:opacity-40 ${drag ? "cursor-grabbing" : "cursor-grab"}`}
               aria-label={`Move ${c.title}. Position ${i + 1} of ${shown.length}. Drag, or use the arrow keys.`}
-              title="Drag to change the order"
+              title="Drag the card to change the order"
               disabled={saving && !drag}
-              onPointerDown={(e) => onPointerDown(e, c.id)}
+              data-grip
               onKeyDown={(e) => onKeyDown(e, c.id)}
             >
               <GripIcon />
@@ -244,7 +356,9 @@ export function SpotlightLiveCards({
                 if (el) slots.current.set(id, el);
                 else slots.current.delete(id);
               }}
-              className={`relative flex w-64 shrink-0 snap-start flex-col gap-2 rounded-button border-2 p-3 md:w-auto ${
+              onPointerDown={lifted ? undefined : (e) => onCardPointerDown(e, id)}
+              onTouchStart={lifted ? undefined : (e) => onCardTouchStart(e, id)}
+              className={`relative flex w-64 select-none [-webkit-touch-callout:none] ${drag ? "" : "cursor-grab"} shrink-0 snap-start flex-col gap-2 rounded-button border-2 p-3 md:w-auto ${
                 lifted
                   ? "border-dashed border-laugh-pink bg-laugh-pink/5"
                   : over
@@ -252,15 +366,11 @@ export function SpotlightLiveCards({
                     : "border-radar-purple/15 bg-white"
               }`}
             >
-              {lifted ? (
-                // Same card, kept in place but invisible: the grip under the finger must stay
-                // mounted, or phones cancel the touch drag.
-                <div className="invisible flex flex-col gap-2" aria-hidden>
-                  {card(c, i)}
-                </div>
-              ) : (
-                card(c, i)
-              )}
+              {/* The same wrapper whether lifted or not: the element under the finger must stay
+                  in the page, or the phone stops sending the drag to us. Lifted = invisible. */}
+              <div className={`flex flex-1 flex-col gap-2 ${lifted ? "invisible" : ""}`} aria-hidden={lifted || undefined}>
+                {card(c, i)}
+              </div>
               {lifted && (
                 <span className="absolute inset-0 flex items-center justify-center text-sm font-extrabold text-laugh-pink">
                   Drop here

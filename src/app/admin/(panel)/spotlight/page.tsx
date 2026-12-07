@@ -149,7 +149,7 @@ function LiveNow({ live, slides }: { live: AdminPlacement[]; slides: number }) {
           <Link href="/admin/settings#homepage" className="font-bold underline">
             Settings &gt; Homepage
           </Link>
-          ). Drag a card by its grip (the six dots) to change the order.
+          ). Drag a card to change the order. On a phone, press and hold a card, then drag.
         </p>
       </div>
       {waiting > 0 && (
