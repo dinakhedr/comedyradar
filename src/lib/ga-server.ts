@@ -1,6 +1,6 @@
 import "server-only";
 import { createSign } from "node:crypto";
-import { gaError, parseGaKey, parseGaReports, parsePropertyId, type GaKey, type GaResult } from "@/lib/ga";
+import { gaError, gaReportsBody, parseGaKey, parseGaReports, parsePropertyId, type GaKey, type GaResult } from "@/lib/ga";
 
 const SCOPE = "https://www.googleapis.com/auth/analytics.readonly";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
@@ -34,8 +34,8 @@ async function accessToken(key: GaKey): Promise<{ token: string } | { error: str
   return { token: body.access_token };
 }
 
-/** Visitors, sessions, views, time on site, channels and top pages for from..to (YYYY-MM-DD). Null when not set up. */
-export async function getGaReport(from: string, to: string): Promise<GaResult | null> {
+/** Visitors, sessions, views, time on site, channels and top pages for from..to (YYYY-MM-DD), admin pages left out unless includeAdmin. Null when not set up. */
+export async function getGaReport(from: string, to: string, includeAdmin = false): Promise<GaResult | null> {
   const property = parsePropertyId(process.env.GA_PROPERTY_ID);
   const key = parseGaKey(process.env.GA_SERVICE_ACCOUNT_KEY);
   if (!property && !key && !process.env.GA_PROPERTY_ID && !process.env.GA_SERVICE_ACCOUNT_KEY) return null;
@@ -44,24 +44,10 @@ export async function getGaReport(from: string, to: string): Promise<GaResult | 
   try {
     const t = await accessToken(key);
     if ("error" in t) return { ok: false, message: t.error };
-    const dateRanges = [{ startDate: from, endDate: to }];
-    const top = (dimension: string, metric: string) => ({
-      dateRanges,
-      dimensions: [{ name: dimension }],
-      metrics: [{ name: metric }],
-      orderBys: [{ metric: { metricName: metric }, desc: true }],
-      limit: 8,
-    });
     const res = await fetch(`https://analyticsdata.googleapis.com/v1beta/properties/${property}:batchRunReports`, {
       method: "POST",
       headers: { authorization: `Bearer ${t.token}`, "content-type": "application/json" },
-      body: JSON.stringify({
-        requests: [
-          { dateRanges, metrics: [{ name: "activeUsers" }, { name: "sessions" }, { name: "screenPageViews" }, { name: "averageSessionDuration" }] },
-          top("sessionDefaultChannelGroup", "sessions"),
-          top("pagePath", "screenPageViews"),
-        ],
-      }),
+      body: JSON.stringify(gaReportsBody(from, to, includeAdmin)),
       signal: AbortSignal.timeout(8000),
       cache: "no-store",
     });

@@ -71,7 +71,7 @@ export function InstagramSection({
         <p className="text-sm text-radar-purple/80">No counts in this period yet. The first one is saved within a day of connecting.</p>
       )}
       <p className="text-sm text-radar-purple/75">
-        {name} followers, saved once a day around 9 AM Cairo time. Hover a day to see its number.
+        {name} followers, saved once a day just after midnight Cairo time. Hover a day to see its number.
         {firstReal && ig.days.some((d) => d.estimated) && ` Days before ${dayLabel(firstReal)} are rebuilt from Instagram's daily new followers (it doesn't report unfollows), so they are close but not exact.`}
         {status?.backfill_note && <span className="block">{status.backfill_note}</span>}
         {left !== null && left <= 14 && (

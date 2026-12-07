@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Bars } from "@/components/admin/insights/bars";
 import { card } from "@/components/dashboard/ui";
 import { ErrorNote } from "@/components/status-note";
@@ -16,13 +17,38 @@ function Small({ label, value }: { label: string; value: string }) {
 }
 
 /** Google Analytics numbers for the period (read with the service account in ga-server.ts). */
-export async function GaSection({ from, to }: { from: string; to: string }) {
-  const ga = await getGaReport(from, to);
+/** "Show admin visits" switch: a link that flips ?ga=all and keeps the period. */
+function AdminSwitch({ on, period }: { on: boolean; period: string }) {
+  const params = new URLSearchParams();
+  if (period !== "30") params.set("period", period);
+  if (!on) params.set("ga", "all");
+  const qs = params.toString();
+  return (
+    <Link
+      href={`/admin/insights${qs ? `?${qs}` : ""}`}
+      scroll={false}
+      role="switch"
+      aria-checked={on}
+      className="flex min-h-11 items-center gap-3 text-sm font-extrabold text-radar-purple"
+    >
+      <span className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${on ? "bg-radar-purple" : "bg-radar-purple/20"}`} aria-hidden>
+        <span className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-all ${on ? "left-[22px]" : "left-0.5"}`} />
+      </span>
+      Show admin visits
+    </Link>
+  );
+}
+
+export async function GaSection({ from, to, period, includeAdmin }: { from: string; to: string; period: string; includeAdmin: boolean }) {
+  const ga = await getGaReport(from, to, includeAdmin);
   return (
     <section aria-labelledby="ga" className={`${card} flex flex-col gap-4`}>
-      <h2 id="ga" className={heading}>
-        Google Analytics
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h2 id="ga" className={heading}>
+          Google Analytics
+        </h2>
+        {ga && <AdminSwitch on={includeAdmin} period={period} />}
+      </div>
       {!ga && (
         <p className="text-sm text-radar-purple/80">
           Not connected yet. Add <strong>GA_PROPERTY_ID</strong> and <strong>GA_SERVICE_ACCOUNT_KEY</strong> in Vercel to show Google Analytics here.
@@ -56,6 +82,7 @@ export async function GaSection({ from, to }: { from: string; to: string }) {
       )}
       <p className="text-sm text-radar-purple/75">
         Google Analytics only counts visitors who pressed Accept on the cookie banner, so its numbers are lower than the counts above.
+        {!includeAdmin && " Admin panel pages are left out."}
       </p>
     </section>
   );
