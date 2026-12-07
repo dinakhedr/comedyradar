@@ -1,7 +1,7 @@
 import { dayLabel, type DayRow } from "@/lib/insights";
 
 const W = 720;
-const H = 230;
+const H = 170;
 const L = 44;
 const R = 12;
 const T = 14;

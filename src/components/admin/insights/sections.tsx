@@ -9,6 +9,7 @@ import {
   countryName,
   dayLabel,
   DEVICE_LABELS,
+  chartStart,
   fillDays,
   PEOPLE_SINCE,
   periodRange,
@@ -110,7 +111,7 @@ export function NumbersAndChart({
         <h2 id="per-day" className="text-heading font-extrabold">
           Views and ticket clicks per day
         </h2>
-        <DailyChart days={days} />
+        <DailyChart days={days.filter((d) => d.day >= chartStart(r.from))} />
         <p className="text-sm text-radar-purple/75">
           {chartNote}
         </p>
