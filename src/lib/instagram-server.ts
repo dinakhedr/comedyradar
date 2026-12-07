@@ -2,7 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { addDays } from "@/lib/insights";
-import { instagramError, isInstagramToken, parseInstagramMe, pickInstagramAccount, tokenEnds } from "@/lib/instagram";
+import { instagramError, isInstagramToken, parseInstagramMe, parseNewFollowers, pickInstagramAccount, rebuildFollowers, tokenEnds } from "@/lib/instagram";
 
 /**
  * Saves today's @comedy_radar follower count (Insights). Called by the daily
@@ -66,7 +66,7 @@ export async function saveInstagramToday(now = new Date()): Promise<SaveResult> 
 
   const tag = createHash("sha256").update(token).digest("hex").slice(0, 12);
   const day = cairoDay(now);
-  const { data: old } = await db.from("instagram_status").select("token_tag, token_since, token_ends").eq("id", 1).maybeSingle();
+  const { data: old } = await db.from("instagram_status").select("token_tag, token_since, token_ends, backfilled_at").eq("id", 1).maybeSingle();
   const sameToken = old?.token_tag === tag;
   const since: string = sameToken && old?.token_since ? old.token_since : day;
   let ends: string | null = sameToken ? (old?.token_ends ?? null) : null;
@@ -74,6 +74,7 @@ export async function saveInstagramToday(now = new Date()): Promise<SaveResult> 
 
   let result: SaveResult;
   let username: string | null = null;
+  let backfill: { backfilled_at?: string; backfill_note: string | null } | null = null;
   try {
     const id = await instagramAccountId(token);
     if (!id) {
@@ -91,6 +92,7 @@ export async function saveInstagramToday(now = new Date()): Promise<SaveResult> 
           .upsert({ day, followers: count.followers, follows: count.follows, posts: count.posts, saved_at: now.toISOString() });
         result = error ? { ok: false, message: `Could not save: ${error.message}`.slice(0, 300) } : { ok: true, followers: count.followers };
         if (isInstagramToken(token)) ends = (await refreshInstagramToken(token, now)) ?? ends;
+        if (!error && !old?.backfilled_at) backfill = await rebuildPastMonth(db, token, id, count.followers, now);
       }
     }
   } catch (e) {
@@ -105,7 +107,7 @@ export async function saveInstagramToday(now = new Date()): Promise<SaveResult> 
     };
   }
 
-  await db.from("instagram_status").upsert({
+  const { error: statusError } = await db.from("instagram_status").upsert({
     id: 1,
     checked_at: now.toISOString(),
     ok: result.ok,
@@ -114,8 +116,42 @@ export async function saveInstagramToday(now = new Date()): Promise<SaveResult> 
     token_tag: tag,
     token_since: since,
     token_ends: ends,
+    ...(backfill ?? {}),
   });
+  if (statusError) console.error("instagram_status", statusError.message);
   return result;
+}
+
+type Db = NonNullable<ReturnType<typeof serverDb>>;
+
+/**
+ * Once: rebuilds the last 30 days from Instagram's daily "new followers" insight
+ * (needs the insights permission on the token). Real daily counts are never replaced.
+ */
+async function rebuildPastMonth(db: Db, token: string, id: string, current: number, now: Date) {
+  try {
+    const until = Math.floor(now.getTime() / 1000);
+    const q = new URLSearchParams({
+      metric: "follower_count",
+      period: "day",
+      since: String(until - 29 * 86_400),
+      until: String(until),
+      access_token: token,
+    });
+    const { res, body } = await getJson(`${graphFor(token)}/${id}/insights?${q}`);
+    if (!res.ok) return { backfill_note: `Past days not rebuilt: ${instagramError(body, res.status)}` };
+    const today = cairoDay(now);
+    const rows = rebuildFollowers(current, parseNewFollowers(body), today);
+    if (!rows.length) return { backfill_note: "Instagram sent no past days to rebuild from." };
+    const { data: real } = await db.from("instagram_daily").select("day").lt("day", today).eq("estimated", false);
+    const keep = new Set((real ?? []).map((r: { day: string }) => r.day));
+    const add = rows.filter((r) => !keep.has(r.day)).map((r) => ({ ...r, estimated: true, saved_at: now.toISOString() }));
+    const { error } = add.length ? await db.from("instagram_daily").upsert(add) : { error: null };
+    if (error) return { backfill_note: `Past days not saved: ${error.message}`.slice(0, 300) };
+    return { backfilled_at: now.toISOString(), backfill_note: null };
+  } catch {
+    return { backfill_note: "Could not reach Instagram for past days." };
+  }
 }
 
 /** True when today already has a count (so opening Insights doesn't ask Instagram again). */

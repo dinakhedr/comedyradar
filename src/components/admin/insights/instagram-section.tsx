@@ -40,6 +40,7 @@ export function InstagramSection({
   const status = ig.status;
   const deadline = tokenDeadline(status);
   const left = deadline ? daysUntil(deadline, today) : null;
+  const firstReal = ig.days.find((d) => !d.estimated)?.day ?? null;
   const name = status?.username ? `@${status.username}` : "@comedy_radar";
 
   return (
@@ -71,6 +72,8 @@ export function InstagramSection({
       )}
       <p className="text-sm text-radar-purple/75">
         {name} followers, saved once a day around 9 AM Cairo time. Hover a day to see its number.
+        {firstReal && ig.days.some((d) => d.estimated) && ` Days before ${dayLabel(firstReal)} are rebuilt from Instagram's daily new followers (it doesn't report unfollows), so they are close but not exact.`}
+        {status?.backfill_note && <span className="block">{status.backfill_note}</span>}
         {left !== null && left <= 14 && (
           <strong className={left <= 7 ? " text-[#D12A1F]" : ""}>
             {" "}

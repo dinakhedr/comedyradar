@@ -71,7 +71,7 @@ export function FollowersChart({ all, days }: { all: string[]; days: FollowerDay
             <line x1={x(i)} x2={x(i)} y1={T} y2={H - B} stroke="#2B0B4F" strokeWidth={1.5} strokeDasharray="3 4" className="opacity-0 transition-opacity group-hover:opacity-60" />
             <rect x={x(i) - slot / 2} y={T} width={slot} height={H - T - B} fill="transparent">
               <title>
-                {`${dayLabel(d.day)}: ${d.followers.toLocaleString("en")} followers${diff ? ` (${diff > 0 ? "+" : ""}${diff.toLocaleString("en")})` : ""}`}
+                {`${dayLabel(d.day)}: ${d.estimated ? "about " : ""}${d.followers.toLocaleString("en")} followers${diff ? ` (${diff > 0 ? "+" : ""}${diff.toLocaleString("en")})` : ""}`}
               </title>
             </rect>
           </g>
