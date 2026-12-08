@@ -73,6 +73,22 @@ export async function signIn(_prev: AuthState, form: FormData): Promise<AuthStat
   redirect(safeNext(form.get("next")));
 }
 
+/** Continue with Google: Supabase sends the person to Google, then back to /auth/confirm with a code. */
+export async function signInWithGoogle(form: FormData): Promise<void> {
+  if (!configured()) redirect("/signin?error=google");
+  const next = safeNext(form.get("next"));
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: `${await origin()}/auth/confirm?next=${encodeURIComponent(next)}` },
+  });
+  if (error || !data?.url) {
+    if (error) console.error("google sign-in", error.code ?? error.message);
+    redirect("/signin?error=google");
+  }
+  redirect(data.url);
+}
+
 /** Sends a password reset link. The answer is the same whether or not the email has an account. */
 export async function requestPasswordReset(_prev: AuthState, form: FormData): Promise<AuthState> {
   const email = cleanEmail(form.get("email"));
