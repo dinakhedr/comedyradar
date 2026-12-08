@@ -7,6 +7,8 @@ import { createClient } from "@/lib/supabase/server";
 export type Viewer = {
   name: string;
   isSuperAdmin: boolean;
+  email: string;
+  photo: string | null;
 };
 
 /**
@@ -23,12 +25,14 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
   if (!claims?.sub) return null;
   const { data: row } = await supabase
     .from("accounts")
-    .select("display_name, is_super_admin, is_suspended")
+    .select("display_name, is_super_admin, is_suspended, avatar_url")
     .eq("id", claims.sub)
     .maybeSingle();
   const email = typeof claims.email === "string" ? claims.email : "";
   return {
     name: row?.display_name || email || "My account",
     isSuperAdmin: Boolean(row?.is_super_admin && !row?.is_suspended),
+    email,
+    photo: row?.avatar_url ?? null,
   };
 });

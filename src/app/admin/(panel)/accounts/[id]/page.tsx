@@ -19,6 +19,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { ACCOUNT_KINDS, accountKindLabel, signUpMethod } from "@/lib/admin-accounts";
 import { actionLabel, typeLabel } from "@/lib/admin-activity";
 import { ROLE_LABELS } from "@/lib/dashboard";
+import { AccountAvatar } from "@/components/account-avatar";
 import { getAdminAccount, requireSuperAdmin, type AdminAccountDetail } from "@/lib/data/admin";
 import { UUID } from "@/lib/profile-server";
 import { createClient } from "@/lib/supabase/server";
@@ -130,9 +131,7 @@ async function Content({ params, searchParams }: { params: PageProps<"/admin/acc
       {msg && (msg[1] ? <SuccessNote>{msg[0]}</SuccessNote> : <ErrorNote>{msg[0]}</ErrorNote>)}
 
       <section aria-labelledby="acc-name" className={`${card} flex flex-wrap items-center gap-4`}>
-        <span aria-hidden="true" className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-spotlight-yellow text-3xl font-extrabold text-radar-purple">
-          {(a.name ?? a.email ?? "?").trim().charAt(0).toUpperCase()}
-        </span>
+        <AccountAvatar name={a.name ?? a.email ?? "?"} photo={a.avatar_url ?? null} size={64} />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <h2 id="acc-name" className="text-[26px] leading-tight font-extrabold break-words">
             {a.name ?? "No name"}

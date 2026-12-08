@@ -512,3 +512,35 @@ export function GripIcon({ className, size = 18 }: IconProps) {
     </svg>
   );
 }
+
+/** Four tiles, for the creator dashboard. */
+export function DashboardIcon({ className, size = 20 }: IconProps) {
+  return (
+    <svg {...base(size)} strokeWidth={2} className={className}>
+      <rect x="4" y="4" width="7" height="7" rx="1.5" />
+      <rect x="13" y="4" width="7" height="7" rx="1.5" />
+      <rect x="4" y="13" width="7" height="7" rx="1.5" />
+      <rect x="13" y="13" width="7" height="7" rx="1.5" />
+    </svg>
+  );
+}
+
+/** A shield, for the admin panel. */
+export function ShieldIcon({ className, size = 20 }: IconProps) {
+  return (
+    <svg {...base(size)} strokeWidth={2} className={className}>
+      <path d="M12 3 L19.5 6 V11.5 C19.5 16 16.3 19.6 12 21 C7.7 19.6 4.5 16 4.5 11.5 V6 Z" />
+      <path d="M9 12 L11.2 14.2 L15.2 10" />
+    </svg>
+  );
+}
+
+/** A door with an arrow out, for Sign out. */
+export function SignOutIcon({ className, size = 20 }: IconProps) {
+  return (
+    <svg {...base(size)} strokeWidth={2} className={className}>
+      <path d="M14 4 H6.5 A1.5 1.5 0 0 0 5 5.5 V18.5 A1.5 1.5 0 0 0 6.5 20 H14" />
+      <path d="M10 12 H20 M16.5 8.5 L20 12 L16.5 15.5" />
+    </svg>
+  );
+}

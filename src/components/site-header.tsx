@@ -56,7 +56,7 @@ async function HeaderAccount() {
   return (
     <>
       {viewer.isSuperAdmin && <StaffMark />}
-      <AccountMenu name={viewer.name} isSuperAdmin={viewer.isSuperAdmin} />
+      <AccountMenu viewer={viewer} />
     </>
   );
 }

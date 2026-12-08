@@ -382,6 +382,8 @@ export type AdminAccountRow = {
   name: string | null;
   email: string | null;
   phone: string | null;
+  /** Photo from /account; older databases without it leave it out. */
+  avatar_url?: string | null;
   type: "member" | "comedian" | "manager";
   created_at: string;
   last_sign_in_at: string | null;

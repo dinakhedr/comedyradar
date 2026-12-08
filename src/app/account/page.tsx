@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { signOut } from "@/app/actions/auth";
 import { NameForm } from "@/components/account/name-form";
+import { PhotoForm } from "@/components/account/photo-form";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { SuccessNote } from "@/components/status-note";
@@ -44,7 +45,10 @@ async function AccountContent({ searchParams }: { searchParams: PageProps<"/acco
           <h2 id="details" className={h2}>
             Your details
           </h2>
-          <NameForm name={name} />
+          <PhotoForm photo={account.avatar_url} />
+          <div className="border-t border-radar-purple/10 pt-4">
+            <NameForm name={name} />
+          </div>
           <div className="flex flex-col gap-1 border-t border-radar-purple/10 pt-4">
             <span className="text-[15px] font-extrabold">Email</span>
             <span className="break-all">{account.email}</span>

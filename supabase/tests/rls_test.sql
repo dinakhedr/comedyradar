@@ -1319,4 +1319,28 @@ select pg_temp.check(not exists (select 1 from public.accounts where id = '00000
 select pg_temp.check((select count(*) from public.comedians) = (select n from cr_before),
   'public comedian pages stay after deleting accounts');
 
+-- Profile photo (8 Dec 2026): only a link into your own avatars folder, and uploads only there.
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+update public.accounts
+   set avatar_url = 'https://x.supabase.co/storage/v1/object/public/avatars/00000000-0000-0000-0000-00000000000a/photo-1.jpg'
+ where id = '00000000-0000-0000-0000-00000000000a';
+select pg_temp.check((select avatar_url from public.accounts where id = '00000000-0000-0000-0000-00000000000a') like '%/avatars/%photo-1.jpg',
+  'a person saves a photo from their own avatars folder');
+do $$ begin
+  update public.accounts set avatar_url = 'https://evil.example/pixel.gif' where id = '00000000-0000-0000-0000-00000000000a';
+  raise exception 'outside photo link was accepted';
+exception when sqlstate '22023' then null; end $$;
+do $$ begin
+  update public.accounts
+     set avatar_url = 'https://x.supabase.co/storage/v1/object/public/avatars/00000000-0000-0000-0000-00000000000c/p.jpg'
+   where id = '00000000-0000-0000-0000-00000000000a';
+  raise exception 'someone else''s photo link was accepted';
+exception when sqlstate '22023' then null; end $$;
+select pg_temp.check(private.can_write_object('avatars', '00000000-0000-0000-0000-00000000000a/photo-2.jpg'),
+  'a person can upload into their own avatars folder');
+select pg_temp.check(not private.can_write_object('avatars', '00000000-0000-0000-0000-00000000000c/photo-2.jpg'),
+  'a person cannot upload into someone else''s avatars folder');
+reset role;
+
 rollback;

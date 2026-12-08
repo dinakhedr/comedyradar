@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { signOut } from "@/app/actions/auth";
 import type { Viewer } from "@/lib/data/viewer";
-import { CloseIcon, MenuIcon } from "./icons";
+import { AccountAvatar } from "./account-avatar";
+import { CloseIcon, DashboardIcon, MenuIcon, ShieldIcon, SignOutIcon, UserIcon } from "./icons";
 import { SubmitButton } from "./submit-button";
 import { NAV_LINKS } from "./nav-links";
 
@@ -57,34 +58,44 @@ export function MobileMenu({ viewer }: { viewer: Viewer | null }) {
           ))}
           {viewer ? (
             <>
-              <p className="mt-6 truncate text-sm text-lavender-text">
-                Signed in as <strong className="text-white">{viewer.name}</strong>
-              </p>
+              <Link href="/account" onClick={() => setOpen(false)} className="mt-6 flex items-center gap-3 rounded-card bg-radar-plum p-3">
+                <AccountAvatar name={viewer.name} photo={viewer.photo} size={48} />
+                <span className="flex min-w-0 flex-col">
+                  <strong className="truncate text-base text-white">{viewer.name}</strong>
+                  {viewer.email && viewer.email !== viewer.name && (
+                    <span className="truncate text-sm text-lavender-text">{viewer.email}</span>
+                  )}
+                </span>
+              </Link>
               <Link
                 href="/account"
                 onClick={() => setOpen(false)}
-                className="flex min-h-12 items-center justify-center rounded-button bg-spotlight-yellow text-base font-extrabold text-radar-purple"
+                className="flex min-h-12 items-center justify-center gap-2 rounded-button bg-spotlight-yellow text-base font-extrabold text-radar-purple"
               >
+                <UserIcon size={18} />
                 My account
               </Link>
               <Link
                 href="/dashboard"
                 onClick={() => setOpen(false)}
-                className="flex min-h-12 items-center justify-center rounded-button border-2 border-spotlight-yellow text-base font-extrabold text-spotlight-yellow"
+                className="flex min-h-12 items-center justify-center gap-2 rounded-button border-2 border-spotlight-yellow text-base font-extrabold text-spotlight-yellow"
               >
+                <DashboardIcon size={18} />
                 Dashboard
               </Link>
               {viewer.isSuperAdmin && (
                 <Link
                   href="/admin"
                   onClick={() => setOpen(false)}
-                  className="flex min-h-12 items-center justify-center rounded-button bg-stage-black text-base font-extrabold text-white"
+                  className="flex min-h-12 items-center justify-center gap-2 rounded-button bg-stage-black text-base font-extrabold text-white"
                 >
+                  <ShieldIcon size={18} />
                   Admin panel
                 </Link>
               )}
               <form action={signOut}>
                 <SubmitButton className="flex min-h-12 w-full items-center justify-center gap-2 rounded-button border-2 border-plum-line text-base font-extrabold text-white">
+                  <SignOutIcon size={18} />
                   Sign out
                 </SubmitButton>
               </form>
