@@ -305,7 +305,7 @@ function NeedsAttention({ a, igProblem }: { a: Attention; igProblem: string | nu
           </Link>
         </AttentionCard>
 
-        <AttentionCard title="Tours with no dates left" count={a.tours_done.count} ok={a.tours_done.count === 0 && "Every active tour has a date coming"}>
+        <AttentionCard title="Finished tours" count={a.tours_done.count} ok={a.tours_done.count === 0 && "No finished tours still published"}>
           <Rows>
             {a.tours_done.items.map((t) => (
               <Row
@@ -317,7 +317,7 @@ function NeedsAttention({ a, igProblem }: { a: Attention; igProblem: string | nu
             ))}
             <More count={a.tours_done.count} shown={a.tours_done.items.length} href="/admin/shows?tab=tours" />
           </Rows>
-          <p className="text-xs text-radar-purple/70">Add a date or archive the tour.</p>
+          <p className="text-xs text-radar-purple/70">Every date has passed but the tour is still published. Add a date or archive it.</p>
         </AttentionCard>
 
         <AttentionCard title="Instagram connection" count={igProblem ? "!" : "OK"} ok={!igProblem && `Connected${a.instagram?.token_ends ? `, token good until ${dayLabel(a.instagram.token_ends)}` : ""}`}>
