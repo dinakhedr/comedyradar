@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { authMessage, checkNewPassword, checkSignUp, passwordOk, passwordStrength, safeNext } from "./auth-forms";
 
-const good = { name: "Dina K", email: "dina@example.com", password: "radar2026", confirm: "radar2026", type: "comedian", terms: true };
+const good = { name: "Dina K", email: "dina@example.com", password: "radar2026", confirm: "radar2026", terms: true };
 
 describe("sign-up rules", () => {
   it("accepts a good form", () => expect(checkSignUp(good)).toEqual({}));
   it("explains each problem", () => {
-    const e = checkSignUp({ name: "", email: "x@", password: "short", confirm: "nope", type: "fan", terms: false });
-    expect(Object.keys(e).sort()).toEqual(["confirm", "email", "name", "password", "terms", "type"]);
+    const e = checkSignUp({ name: "", email: "x@", password: "short", confirm: "nope", terms: false });
+    expect(Object.keys(e).sort()).toEqual(["confirm", "email", "name", "password", "terms"]);
   });
   it("needs a number or symbol", () => {
     expect(passwordOk("abcdefgh")).toBe(false);

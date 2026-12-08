@@ -13,7 +13,7 @@ export function initialOf(name: string): string {
 
 /**
  * Public header, signed in (spec 7: "avatar menu → Dashboard, Sign out"):
- * a round letter avatar that opens Dashboard, Admin panel (super admin only)
+ * a round letter avatar that opens My account, Dashboard, Admin panel (super admin only)
  * and Sign out.
  */
 export function AccountMenu({ name, isSuperAdmin }: { name: string; isSuperAdmin: boolean }) {
@@ -56,7 +56,10 @@ export function AccountMenu({ name, isSuperAdmin }: { name: string; isSuperAdmin
           <p className="truncate border-b border-radar-purple/10 px-3 pt-1 pb-2 text-sm">
             Signed in as <strong>{name}</strong>
           </p>
-          <Link role="menuitem" href="/dashboard" onClick={() => setOpen(false)} className={`${item} mt-1`}>
+          <Link role="menuitem" href="/account" onClick={() => setOpen(false)} className={`${item} mt-1`}>
+            My account
+          </Link>
+          <Link role="menuitem" href="/dashboard" onClick={() => setOpen(false)} className={item}>
             Dashboard
           </Link>
           {isSuperAdmin && (

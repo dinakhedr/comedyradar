@@ -145,6 +145,7 @@ export function pastShowCutoff(now: Date): Date {
  * when it may open them.
  */
 export const ROBOTS_DISALLOW = [
+  "/account",
   "/admin",
   "/dashboard",
   "/api/",

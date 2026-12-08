@@ -61,9 +61,16 @@ export function MobileMenu({ viewer }: { viewer: Viewer | null }) {
                 Signed in as <strong className="text-white">{viewer.name}</strong>
               </p>
               <Link
-                href="/dashboard"
+                href="/account"
                 onClick={() => setOpen(false)}
                 className="flex min-h-12 items-center justify-center rounded-button bg-spotlight-yellow text-base font-extrabold text-radar-purple"
+              >
+                My account
+              </Link>
+              <Link
+                href="/dashboard"
+                onClick={() => setOpen(false)}
+                className="flex min-h-12 items-center justify-center rounded-button border-2 border-spotlight-yellow text-base font-extrabold text-spotlight-yellow"
               >
                 Dashboard
               </Link>

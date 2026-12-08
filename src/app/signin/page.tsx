@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
   title: "Sign in",
-  description: "Sign in to your Comedy Radar dashboard.",
+  description: "Sign in to your Comedy Radar account.",
   robots: { index: false },
 };
 

@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { signUp, type AuthState } from "@/app/actions/auth";
-import { ACCOUNT_TYPES } from "@/lib/auth-forms";
 import { errorCls, Field, FormMessage, PasswordField, primaryBtn } from "./fields";
 import { SubmitButton } from "@/components/submit-button";
 
@@ -41,33 +40,6 @@ export function SignUpForm() {
       <PasswordField label="Password" name="password" autoComplete="new-password" error={e.password} meter />
       <PasswordField label="Confirm password" name="confirm" autoComplete="new-password" error={e.confirm} />
 
-      <fieldset className="flex flex-col gap-2" aria-describedby={e.type ? "type-err" : undefined}>
-        <legend className="mb-1.5 text-[15px] font-extrabold text-radar-purple">I am…</legend>
-        <div className="grid gap-2 sm:grid-cols-2">
-          {ACCOUNT_TYPES.map((t, i) => (
-            <label
-              key={t.value}
-              className="flex cursor-pointer gap-2.5 rounded-button border-2 border-radar-purple/25 bg-white p-3 text-radar-purple has-[:checked]:border-radar-purple has-[:checked]:bg-lavender"
-            >
-              <input type="radio" name="type" value={t.value} defaultChecked={i === 0} className="mt-1 accent-radar-purple" />
-              <span className="flex flex-col">
-                <span className="font-extrabold">{t.label}</span>
-                <span className="text-sm text-radar-purple/80">{t.hint}</span>
-              </span>
-            </label>
-          ))}
-        </div>
-        {e.type && (
-          <p id="type-err" className={errorCls}>
-            {e.type}
-          </p>
-        )}
-      </fieldset>
-
-      <p className="rounded-button bg-lavender px-3.5 py-2.5 text-sm text-radar-purple">
-        Invited by a team? Use the link in your invitation email.
-      </p>
-
       <div className="flex flex-col gap-1">
         <label className="flex cursor-pointer items-start gap-2.5 text-[15px] text-radar-purple">
           <input
@@ -100,6 +72,15 @@ export function SignUpForm() {
       <SubmitButton type="submit" disabled={pending} className={primaryBtn}>
         {pending ? "Creating your account…" : "Create free account"}
       </SubmitButton>
+
+      <p className="rounded-button bg-lavender px-3.5 py-3 text-sm text-radar-purple">
+        <strong className="block text-[15px]">Comedian, group or organiser?</strong>
+        Sign up here too. Then go to{" "}
+        <Link href="/dashboard/profiles/new" className="font-extrabold underline">
+          Create or claim your page
+        </Link>{" "}
+        to add your page or claim the one we made. Invited by a team? Use the link in your invitation email.
+      </p>
     </form>
   );
 }

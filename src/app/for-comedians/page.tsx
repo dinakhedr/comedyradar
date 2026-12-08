@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import SignUpPage from "../signup/page";
+import { AuthShell } from "@/components/auth/auth-shell";
+import { SignUpForm } from "@/components/auth/sign-up-form";
 import { pageOpenGraph } from "@/lib/seo";
 
 const title = "For comedians: list your shows free";
@@ -13,5 +14,12 @@ export const metadata: Metadata = {
   openGraph: pageOpenGraph("for-comedians", title, description, "/for-comedians"),
 };
 
-/** For comedians (spec 11.4 item 1): the same split screen as Sign up. */
-export default SignUpPage;
+/** For comedians (spec 11.4 item 1): the same sign-up form, with the creator pitch on the left. */
+export default function ForComediansPage() {
+  return (
+    <AuthShell tab="signup" audience="creator">
+      <h2 className="font-display text-[28px] leading-none md:text-[32px]">CREATE YOUR FREE ACCOUNT</h2>
+      <SignUpForm />
+    </AuthShell>
+  );
+}

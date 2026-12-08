@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ExternalIcon } from "@/components/icons";
 import { card, ProfileCard, StatTile, yellowBtn } from "@/components/dashboard/ui";
@@ -9,6 +10,7 @@ import { countIncomingRequests, getMyProfiles, getOverview, requireAccount, type
 import { getMyInvites } from "@/lib/data/team";
 import { ErrorNote, SuccessNote } from "@/components/status-note";
 import { ShowStatusPill } from "@/components/status";
+import { dashboardHome } from "@/lib/account-forms";
 
 export const metadata: Metadata = { title: "Overview" };
 
@@ -69,6 +71,11 @@ async function OverviewContent({ searchParams }: { searchParams: PageProps<"/das
   const [account, profiles, waiting, invites] = await Promise.all([requireAccount(), getMyProfiles(), countIncomingRequests(), getMyInvites()]);
   // Team invitations have their own banners below; this counts the other requests.
   const requests = Math.max(0, waiting - invites.length);
+  // Members with no pages (and nothing waiting) have no dashboard yet: their home is My account.
+  if (dashboardHome({ profiles: profiles.length, invites: invites.length, isSuperAdmin: account.is_super_admin }) === "/account") {
+    const q = sp.welcome === "1" ? "?welcome=1" : sp.password === "updated" ? "?password=updated" : "";
+    redirect(`/account${q}`);
+  }
   const picked = pickProfile(profiles, sp.p);
   const o = await getOverview(profiles, picked);
   const welcome = sp.welcome === "1";
