@@ -6,12 +6,12 @@ import { findProfiles, type FoundProfile } from "@/app/actions/profiles";
 import { StatusPill } from "@/components/status";
 import { CLAIM_PATHS, type ClaimArea } from "@/lib/claim-paths";
 
-/** "Is your profile already on Comedy Radar?" search with Claim buttons, in the Dashboard or My account. */
+/** "Is your page already on Comedy Radar?" search with Claim buttons, in the Dashboard or My account. */
 function Result({ p, area }: { p: FoundProfile; area: ClaimArea }) {
-  const kindLabel = p.kind === "group" ? "Group" : "Comedian";
+  const kindLabel = p.kind === "group" ? "Group" : p.kind === "venue" ? `Venue${p.place ? ` · ${p.place}` : ""}` : "Comedian";
   return (
     <li className="flex flex-wrap items-center gap-3 rounded-card border border-radar-purple/10 bg-white p-3">
-      <span className="h-14 w-14 shrink-0 overflow-hidden rounded-full">
+      <span className={`h-14 w-14 shrink-0 overflow-hidden ${p.kind === "venue" ? "rounded-xl" : "rounded-full"}`}>
         <CoverImage src={p.photo_url} alt="" iconSize={24} className="h-full w-full" tone="deep" />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-1">
@@ -76,11 +76,11 @@ export async function ProfileSearch({ searchParams, area }: { searchParams: Prom
     <>
       <section aria-labelledby="search" className={`${card} flex flex-col gap-4`}>
         <h2 id="search" className="text-heading font-extrabold">
-          Is your profile already on Comedy Radar?
+          Is your page already on Comedy Radar?
         </h2>
         <form action={CLAIM_PATHS[area].search} className="flex flex-col gap-1.5">
           <label htmlFor="q" className={labelCls}>
-            Comedian or group name, in English or Arabic
+            Comedian, group or venue name, in English or Arabic
           </label>
           <div className="flex flex-col gap-2.5 sm:flex-row">
             <input id="q" name="q" type="search" defaultValue={q} maxLength={80} required minLength={2} className={inputCls} />
@@ -92,11 +92,11 @@ export async function ProfileSearch({ searchParams, area }: { searchParams: Prom
         {q && !tooShort && (
           <div aria-live="polite" className="flex flex-col gap-3">
             {results.length === 0 ? (
-              <p className="text-base font-bold">No profile matches &ldquo;{q}&rdquo;. You can create it below.</p>
+              <p className="text-base font-bold">No page matches &ldquo;{q}&rdquo;. Comedians and groups can be created below; venues are added by Comedy Radar.</p>
             ) : (
               <>
                 <p className="text-base font-bold">
-                  {results.length === 1 ? "1 profile" : `${results.length} profiles`} match &ldquo;{q}&rdquo;
+                  {results.length === 1 ? "1 page" : `${results.length} pages`} match &ldquo;{q}&rdquo;
                 </p>
                 <ul className="flex flex-col gap-3">
                   {results.map((p) => (

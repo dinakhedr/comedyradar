@@ -34,7 +34,7 @@ export function ClaimItem({ c, origin }: { c: MyClaim; origin: string }) {
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-extrabold">{c.profile_name}</span>
         <span className="text-xs font-extrabold tracking-wider text-radar-purple/70 uppercase">
-          {c.group_kind ? GROUP_TAG[c.group_kind] : "Comedian"}
+          {c.group_kind ? GROUP_TAG[c.group_kind] : c.kind === "venue" ? "Venue" : "Comedian"}
         </span>
         <StatusPill status={c.status} label={status.label} />
       </div>

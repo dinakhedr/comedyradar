@@ -7,13 +7,16 @@ import { CoverImage } from "@/components/placeholder-image";
 import { ClaimForm } from "@/components/profiles/claim-form";
 import { requireAccount } from "@/lib/data/dashboard";
 import { getClaimTarget } from "@/lib/data/profiles";
+import { claimHeading, publicPagePath } from "@/lib/claim-paths";
+import { claimKind } from "@/lib/profile-forms";
 import { ErrorNote } from "@/components/status-note";
 
-export const metadata: Metadata = { title: "Claim a profile" };
+export const metadata: Metadata = { title: "Claim a page" };
 
 async function Content({ params }: { params: PageProps<"/dashboard/profiles/claim/[kind]/[slug]">["params"] }) {
-  const { kind, slug } = await params;
-  if (kind !== "comedian" && kind !== "group") notFound();
+  const { kind: rawKind, slug } = await params;
+  const kind = claimKind(rawKind);
+  if (!kind) notFound();
   const [account, target] = await Promise.all([requireAccount(), getClaimTarget(kind, decodeURIComponent(slug))]);
   if (!target) notFound();
 
@@ -24,9 +27,10 @@ async function Content({ params }: { params: PageProps<"/dashboard/profiles/clai
           <CoverImage src={target.photo_url} alt="" iconSize={28} className="h-full w-full" tone="deep" />
         </span>
         <div className="flex min-w-0 flex-col gap-1">
-          <p className="text-sm font-extrabold tracking-wider text-radar-purple/75 uppercase">Claim {kind === "group" ? "a group" : "a comedian"}</p>
+          <p className="text-sm font-extrabold tracking-wider text-radar-purple/75 uppercase">{claimHeading(kind, target.group_kind)}</p>
           <h1 className="font-display text-[30px] leading-none break-words md:text-[42px]">{target.name.toUpperCase()}</h1>
-          <Link href={`/${kind === "group" ? "groups" : "comedians"}/${target.slug}`} className="text-sm font-extrabold underline">
+          {target.place && <p className="text-sm font-bold">{target.place}</p>}
+          <Link href={publicPagePath(kind, target.slug)} className="text-sm font-extrabold underline">
             View the public page
           </Link>
         </div>

@@ -42,7 +42,7 @@ export const RELATION_LABELS: Record<string, string> = {
   manager: "The manager",
   member: "A member of the group",
   owner: "The owner",
-  staff: "Works for the organiser",
+  staff: "Works for them (staff or bookings)",
 };
 
 export const PROOF_LABELS: Record<string, string> = {

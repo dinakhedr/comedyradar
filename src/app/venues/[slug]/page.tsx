@@ -10,6 +10,7 @@ import { ShareButton } from "@/components/share-button";
 import { ShowCard } from "@/components/show-card";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { ClaimPageBox } from "@/components/claim-page-box";
 import { VenueLogo, venuePlace } from "@/components/venue-logo";
 import { getRenamedVenueSlug, getVenue, type VenueDetail } from "@/lib/data/venue";
 import { formatShowDate } from "@/lib/dates";
@@ -184,6 +185,8 @@ async function VenueContent({ params }: { params: PageProps<"/venues/[slug]">["p
           </ul>
         </section>
       )}
+
+      <ClaimPageBox kind="venue" slug={v.slug} className={`${container} pb-10 md:pb-14`} />
     </>
   );
 }
