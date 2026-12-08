@@ -87,6 +87,75 @@ export async function getAdminOverview(): Promise<AdminOverview | null> {
 
 export type TicketSiteClicks = { site: string; clicks: number; shows: number };
 
+/** Ticket clicks by site for some dates (Insights): every site, plus clicks with no site, adding up to `total`. */
+export type TicketSitesRange = { total: number; unrecorded: number; sites: TicketSiteClicks[] };
+
+export async function getAdminTicketSitesRange(from: string, to: string): Promise<TicketSitesRange | null> {
+  await requireSuperAdmin();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_ticket_sites_range", { p_from: from, p_to: to });
+  if (error) console.error("admin_ticket_sites_range", error.message);
+  return (data ?? null) as TicketSitesRange | null;
+}
+
+/** Admin Overview numbers: "Right now" (dates ignored) and "In this period" (from–to, Cairo days). */
+export type OverviewNumbers = {
+  upcoming_shows: number;
+  upcoming_7: number;
+  active_tours: number;
+  comedians: number;
+  comedians_verified: number;
+  groups: number;
+  clubs: number;
+  organisers: number;
+  venues: number;
+  venue_cities: number;
+  accounts: { total: number; members: number; moderators: number; managers: number };
+  followers: number | null;
+  followers_week: number | null;
+  people: number;
+  views: number;
+  clicks: number;
+  spotlight_clicks: number;
+  spotlight_clicks_total: number;
+  spotlight_daily_since: string;
+  followers_end: number | null;
+  followers_start: number | null;
+  new_accounts: number;
+};
+
+export async function getOverviewNumbers(from: string, to: string): Promise<OverviewNumbers | null> {
+  await requireSuperAdmin();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_overview_numbers", { p_from: from, p_to: to });
+  if (error) console.error("admin_overview_numbers", error.message);
+  return (data ?? null) as OverviewNumbers | null;
+}
+
+type AttentionList<T> = { count: number; items: T[] };
+/** Admin Overview "Needs attention" cards. */
+export type Attention = {
+  queue: QueueItem[];
+  no_ticket: AttentionList<{ id: string; title: string; starts_at: string }>;
+  no_poster: AttentionList<{ id: string; title: string; starts_at: string }>;
+  spotlight_slides: number;
+  spotlight_live: number;
+  spotlight_ending: { title: string; ends_at: string }[];
+  messages: AttentionList<{ name: string | null; topic: string | null; created_at: string }>;
+  no_manager: AttentionList<{ id: string; name: string; slug: string }>;
+  errors: { count: number; times: number };
+  tours_done: AttentionList<{ id: string; name: string; last: string | null }>;
+  instagram: { ok: boolean; checked_at: string; message: string | null; token_ends: string | null } | null;
+};
+
+export async function getAttention(): Promise<Attention | null> {
+  await requireSuperAdmin();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_attention");
+  if (error) console.error("admin_attention", error.message);
+  return (data ?? null) as Attention | null;
+}
+
 /** "Get tickets" clicks per ticket site in the last 30 days, most first. */
 export async function getAdminTicketSites(): Promise<TicketSiteClicks[]> {
   await requireSuperAdmin();

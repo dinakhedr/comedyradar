@@ -8,7 +8,7 @@ import { InstagramSection } from "@/components/admin/insights/instagram-section"
 import { NumbersAndChart, WhereAndHow } from "@/components/admin/insights/sections";
 import { TopListsSection } from "@/components/admin/insights/top-lists";
 import { card } from "@/components/dashboard/ui";
-import { findInsightItems, getAdminInsightsBreakdown, getAdminInsightsDaily, getAdminInsightsTop, getAdminInstagram } from "@/lib/data/admin";
+import { findInsightItems, getAdminInsightsBreakdown, getAdminInsightsDaily, getAdminInsightsTop, getAdminInstagram, getAdminTicketSitesRange } from "@/lib/data/admin";
 import { backfillDue } from "@/lib/instagram";
 import { hasInstagramToday, instagramConnected, saveInstagramToday } from "@/lib/instagram-server";
 import { cairoToday, dayLabel, parsePeriod, PEOPLE_SINCE, periodRange } from "@/lib/insights";
@@ -18,19 +18,21 @@ export const metadata: Metadata = { title: "Insights" };
 async function Content({ searchParams }: { searchParams: PageProps<"/admin/insights">["searchParams"] }) {
   await connection();
   const sp = await searchParams;
-  const period = parsePeriod(sp.period);
-  const q = (Array.isArray(sp.q) ? sp.q[0] : sp.q)?.trim().slice(0, 60) ?? "";
   const today = cairoToday();
+  const period = parsePeriod(sp, today);
+  const q = (Array.isArray(sp.q) ? sp.q[0] : sp.q)?.trim().slice(0, 60) ?? "";
+  const includeAdmin = gaIncludesAdmin(sp.ga);
   const r = periodRange(period, today);
   const connected = instagramConnected();
-  const [cur, prev, mix, top, found, ig, igToday] = await Promise.all([
+  const [cur, prev, mix, top, found, ig, igToday, sites] = await Promise.all([
     getAdminInsightsDaily(r.from, r.to),
-    getAdminInsightsDaily(r.prevFrom, r.prevTo),
+    r.compare ? getAdminInsightsDaily(r.prevFrom, r.prevTo) : Promise.resolve(null),
     getAdminInsightsBreakdown(r.from, r.to),
     getAdminInsightsTop(r.from, r.to),
     q ? findInsightItems(q) : Promise.resolve(null),
     getAdminInstagram(r.from, r.to),
     connected ? hasInstagramToday() : Promise.resolve(true),
+    getAdminTicketSitesRange(r.from, r.to),
   ]);
   // Back-up for the daily schedule: if today has no follower count yet, fetch it after the page is sent.
   // Also retry while the past month hasn't been rebuilt (at most every 10 minutes).
@@ -46,14 +48,15 @@ async function Content({ searchParams }: { searchParams: PageProps<"/admin/insig
         r={r}
         cur={cur}
         prev={prev}
+        keep={includeAdmin ? { ga: "all" } : undefined}
         chartNote="Page views count comedian, group, show and tour pages. Hover a day to see its numbers. Your own visits are never counted."
       />
       <InstagramSection ig={ig} connected={connected} from={r.from} to={r.to} today={today} />
       <Suspense fallback={<GaSectionLoading />}>
-        <GaSection from={r.from} to={r.to} period={period} includeAdmin={gaIncludesAdmin(sp.ga)} />
+        <GaSection from={r.from} to={r.to} period={period} includeAdmin={includeAdmin} />
       </Suspense>
       <WhereAndHow mix={mix} since={r.from < PEOPLE_SINCE ? dayLabel(PEOPLE_SINCE) : null} />
-      <TopListsSection top={top} period={period} />
+      <TopListsSection top={top} period={period} sites={sites} />
     </>
   );
 }
