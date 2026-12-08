@@ -15,7 +15,7 @@ export async function SiteHeader() {
   return (
     <header className="mx-auto flex max-w-[1280px] items-center justify-between gap-4 px-[18px] py-3.5 md:px-8 md:py-5">
       <Logo />
-      <nav aria-label="Main" className="hidden flex-wrap gap-7 md:flex">
+      <nav aria-label="Main" className="hidden flex-wrap gap-5 md:flex lg:gap-7">
         {NAV_LINKS.map((l) => (
           <Link key={l.href} href={l.href} className="text-base font-bold hover:text-spotlight-yellow">
             {l.label}
