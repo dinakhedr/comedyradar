@@ -34,7 +34,7 @@ import {
 } from "@/lib/shows-calendar";
 import { FilterSheet, NavSelect, type NavOption } from "./nav-controls";
 import { listBadge } from "./shows-listing";
-import { DayPanel } from "./day-panel";
+import { CalendarDays, DayLink, type DayPanelContent } from "./day-panel";
 import { PerformerSearch } from "./performer-search";
 import { ViewSwitch } from "./view-switch";
 
@@ -142,8 +142,6 @@ export async function ShowsCalendar({ searchParams }: { searchParams: SP }) {
   const c: Ctx = { f, now, cities, performers };
   const byDay = groupByDay(shows);
   const today = cairoDayIso(now);
-  // The panel is open while ?day= names today or a later day (Dina, 2026-12-08).
-  const openDay = f.day && f.day >= today ? f.day : null;
   const weeks = monthWeeks(f.month);
   const thisMonth = currentMonth(now);
   const isThisMonth = monthKey(f.month) === monthKey(thisMonth);
@@ -153,6 +151,12 @@ export async function ShowsCalendar({ searchParams }: { searchParams: SP }) {
   const placeName =
     cities.find((x) => x.slug === f.city)?.name ??
     (f.country ? cities.find((x) => x.country_code === f.country)?.country_name ?? f.country : "all countries");
+  // Every day from today on comes with its panel, so a click opens it at once (Dina, 2026-12-08).
+  const panelDays = weeks.flat().filter((d) => d.inMonth && d.iso >= today).map((d) => d.iso);
+  const panels: Record<string, DayPanelContent> = {};
+  const dayHrefs: Record<string, string> = {};
+  for (const iso of panelDays) dayHrefs[iso] = href(c, { day: iso });
+  for (const iso of panelDays) panels[iso] = dayPanel(c, iso, byDay.get(iso) ?? [], placeName, dayHrefs);
   const mobileCount = [!!f.city, !!(f.comedian || f.group), f.type !== "all", !!f.lang].filter(Boolean).length;
 
   const arrow =
@@ -206,6 +210,7 @@ export async function ShowsCalendar({ searchParams }: { searchParams: SP }) {
         </div>
       </section>
 
+      <CalendarDays panels={panels} hrefs={dayHrefs} closeHref={href(c, { day: null })}>
       <section aria-label="Calendar" className={`${container} flex flex-col gap-3 pb-8 md:gap-2.5`}>
         {/* Month and arrows */}
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -267,12 +272,11 @@ export async function ShowsCalendar({ searchParams }: { searchParams: SP }) {
             const list = byDay.get(d.iso) ?? [];
             const past = d.iso < today;
             const isToday = d.iso === today;
-            const isPicked = d.iso === openDay;
             const shown = list.length > CALENDAR_CELL_MAX ? list.slice(0, CALENDAR_CELL_MAX - 1) : list;
             const h = dayHeading(d.iso);
             const box = `flex h-[92px] min-w-0 flex-col gap-1 overflow-hidden rounded-[12px] border-2 p-2 ${
-              isPicked ? "border-spotlight-yellow bg-plum-deep" : isToday ? "border-laugh-pink bg-radar-plum" : "border-transparent bg-radar-plum"
-            }`;
+              isToday ? "border-laugh-pink bg-radar-plum" : "border-transparent bg-radar-plum"
+            } data-picked:border-spotlight-yellow data-picked:bg-plum-deep`;
             const top = (
               <div className="flex items-center justify-between">
                 <span className="text-[14px] leading-none font-extrabold">{d.day}</span>
@@ -287,12 +291,11 @@ export async function ShowsCalendar({ searchParams }: { searchParams: SP }) {
               );
             }
             return (
-              <Link
+              <DayLink
                 key={d.iso}
+                iso={d.iso}
                 href={href(c, { day: d.iso })}
-                scroll={false}
-                aria-label={`${h.weekday} ${h.date}, ${list.length} ${list.length === 1 ? "show" : "shows"}`}
-                aria-current={isPicked ? "date" : undefined}
+                label={`${h.weekday} ${h.date}, ${list.length} ${list.length === 1 ? "show" : "shows"}`}
                 className={`${box} hover:border-spotlight-yellow`}
               >
                 {top}
@@ -311,7 +314,7 @@ export async function ShowsCalendar({ searchParams }: { searchParams: SP }) {
                 {list.length > shown.length && (
                   <span className="pl-1 text-[12px] font-extrabold text-spotlight-yellow">+{list.length - shown.length} more</span>
                 )}
-              </Link>
+              </DayLink>
             );
           })}
         </div>
@@ -327,17 +330,16 @@ export async function ShowsCalendar({ searchParams }: { searchParams: SP }) {
             const list = d.inMonth ? byDay.get(d.iso) ?? [] : [];
             const past = d.iso < today;
             const isToday = d.iso === today;
-            const isPicked = d.inMonth && d.iso === openDay;
             const dots = (
               <span aria-hidden="true" className="flex h-1.5 gap-[3px]">
                 {list.slice(0, 3).map((s) => (
-                  <i key={s.id} className={`h-1.5 w-1.5 rounded-full ${isPicked ? "bg-radar-purple" : isToday ? "bg-laugh-pink" : "bg-spotlight-yellow"}`} />
+                  <i key={s.id} className={`h-1.5 w-1.5 rounded-full ${isToday ? "bg-laugh-pink" : "bg-spotlight-yellow"} group-data-picked:bg-radar-purple`} />
                 ))}
               </span>
             );
-            const box = `flex h-12 flex-col items-center gap-1 rounded-xl pt-1.5 text-[15px] font-extrabold ${
-              isPicked ? "bg-spotlight-yellow text-radar-purple" : isToday ? "ring-2 ring-laugh-pink ring-inset" : ""
-            }`;
+            const box = `group flex h-12 flex-col items-center gap-1 rounded-xl pt-1.5 text-[15px] font-extrabold ${
+              isToday ? "ring-2 ring-laugh-pink ring-inset" : ""
+            } data-picked:bg-spotlight-yellow data-picked:text-radar-purple data-picked:ring-0`;
             if (!d.inMonth || past) {
               return (
                 <span key={d.iso} aria-hidden="true" className={`${box} ${d.inMonth ? "opacity-35" : "text-plum-line"}`}>
@@ -347,17 +349,16 @@ export async function ShowsCalendar({ searchParams }: { searchParams: SP }) {
             }
             const h = dayHeading(d.iso);
             return (
-              <Link
+              <DayLink
                 key={d.iso}
+                iso={d.iso}
                 href={href(c, { day: d.iso })}
-                scroll={false}
-                aria-label={`${h.weekday} ${h.date}, ${list.length} ${list.length === 1 ? "show" : "shows"}`}
-                aria-current={isPicked ? "date" : undefined}
+                label={`${h.weekday} ${h.date}, ${list.length} ${list.length === 1 ? "show" : "shows"}`}
                 className={box}
               >
                 {d.day}
                 {dots}
-              </Link>
+              </DayLink>
             );
           })}
         </div>
@@ -383,68 +384,77 @@ export async function ShowsCalendar({ searchParams }: { searchParams: SP }) {
           </div>
         )}
       </section>
-
-      {openDay && <DayShowsPanel c={c} day={openDay} shows={byDay.get(openDay) ?? []} placeName={placeName} />}
+      </CalendarDays>
     </>
   );
 }
 
 /** The panel for one day: heading, ‹ day | current day | day › mover, and the day's shows. */
-function DayShowsPanel({ c, day, shows, placeName }: { c: Ctx; day: string; shows: ShowRow[]; placeName: string }) {
+function dayPanel(c: Ctx, day: string, shows: ShowRow[], placeName: string, dayHrefs: Record<string, string>): DayPanelContent {
   const h = dayHeading(day);
   const { prev, next } = dayMover(day, c.now);
   const short = (iso: string) => {
     const x = dayHeading(iso);
     return `${x.weekday.slice(0, 3)} ${Number(iso.slice(8))}`;
   };
-  const moveTo = (iso: string) => href(c, { month: monthOfDay(iso), day: iso });
-  const step = "flex min-h-11 flex-1 items-center justify-center gap-1 rounded-[10px] border-2 border-plum-line px-2 text-[14px] font-extrabold whitespace-nowrap";
-  return (
-    <DayPanel
-      key={day}
-      closeHref={href(c, { day: null })}
-      labelId="day-panel-title"
-      header={
-        <>
-          <h2 id="day-panel-title" className="pt-1 font-display text-[26px] leading-none tracking-[1px] md:text-[30px]">
-            <span className="md:hidden">{h.weekday.slice(0, 3).toUpperCase()}</span>
-            <span className="hidden md:inline">{h.weekday.toUpperCase()}</span>{" "}
-            <span className="text-spotlight-yellow">{h.short.split(" ").slice(1).join(" ").toUpperCase()}</span>
-          </h2>
-          <p className="pt-1.5 text-[15px] text-lavender-text">
-            {shows.length === 0 ? "No shows on this day" : `${shows.length} ${shows.length === 1 ? "show" : "shows"} in ${placeName}`}
-          </p>
-        </>
-      }
-      mover={
-        <nav aria-label="Days" className="flex gap-2">
-          {prev ? (
-            <Link href={moveTo(prev)} scroll={false} className={`${step} hover:border-spotlight-yellow`}>
+  const step = "flex min-h-11 flex-1 items-center justify-center gap-1 rounded-[10px] border-2 px-2 text-[14px] font-extrabold whitespace-nowrap";
+  const stepLink = `${step} border-plum-line hover:border-spotlight-yellow`;
+  // A day in this month opens in place; a day in the next or last month loads that month.
+  const move = (iso: string, children: React.ReactNode) =>
+    dayHrefs[iso] ? (
+      <DayLink iso={iso} href={dayHrefs[iso]} className={stepLink}>
+        {children}
+      </DayLink>
+    ) : (
+      <Link href={href(c, { month: monthOfDay(iso), day: iso })} scroll={false} className={stepLink}>
+        {children}
+      </Link>
+    );
+  return {
+    header: (
+      <>
+        <h2 id="day-panel-title" className="pt-1 font-display text-[26px] leading-none tracking-[1px] md:text-[30px]">
+          <span className="md:hidden">{h.weekday.slice(0, 3).toUpperCase()}</span>
+          <span className="hidden md:inline">{h.weekday.toUpperCase()}</span>{" "}
+          <span className="text-spotlight-yellow">{h.short.split(" ").slice(1).join(" ").toUpperCase()}</span>
+        </h2>
+        <p className="pt-1.5 text-[15px] text-lavender-text">
+          {shows.length === 0 ? "No shows on this day" : `${shows.length} ${shows.length === 1 ? "show" : "shows"} in ${placeName}`}
+        </p>
+      </>
+    ),
+    mover: (
+      <nav aria-label="Days" className="flex gap-2">
+        {prev ? (
+          move(
+            prev,
+            <>
               <span aria-hidden="true">‹</span> {short(prev)}
-            </Link>
-          ) : (
-            <span aria-hidden="true" className={`${step} border-plum-deep text-plum-line`} />
-          )}
-          <span aria-current="date" className={`${step} border-spotlight-yellow bg-spotlight-yellow text-radar-purple`}>
-            {short(day)}
-          </span>
-          {next ? (
-            <Link href={moveTo(next)} scroll={false} className={`${step} hover:border-spotlight-yellow`}>
+            </>,
+          )
+        ) : (
+          <span aria-hidden="true" className={`${step} border-plum-deep text-plum-line`} />
+        )}
+        <span className={`${step} border-spotlight-yellow bg-spotlight-yellow text-radar-purple`}>{short(day)}</span>
+        {next ? (
+          move(
+            next,
+            <>
               {short(next)} <span aria-hidden="true">›</span>
-            </Link>
-          ) : (
-            <span aria-hidden="true" className={`${step} border-plum-deep text-plum-line`} />
-          )}
-        </nav>
-      }
-    >
-      {shows.length === 0 ? (
+            </>,
+          )
+        ) : (
+          <span aria-hidden="true" className={`${step} border-plum-deep text-plum-line`} />
+        )}
+      </nav>
+    ),
+    body:
+      shows.length === 0 ? (
         <p className="pt-2 text-[15px] text-lavender-text">Nothing on the radar this day. Try the next day.</p>
       ) : (
         shows.map((s) => <PanelShow key={s.id} show={s} />)
-      )}
-    </DayPanel>
-  );
+      ),
+  };
 }
 
 /** One show in the day panel: small poster, time, title, performer, venue, tickets and details. */
