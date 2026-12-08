@@ -1,26 +1,55 @@
 import { describe, expect, it } from "vitest";
-import { addDays, cairoToday, chartStart, SITE_START, change, clickRate, dayLabel, fillDays, parsePeriod, periodRange, sumDays } from "./insights";
+import { addDays, cairoToday, chartStart, SITE_START, change, clickRate, DATA_START, dayLabel, fillDays, parsePeriod, periodHref, periodLabel, periodRange, sumDays, weekStart } from "./insights";
 
 describe("periods", () => {
-  it("defaults to 30 days", () => {
-    expect(parsePeriod(undefined)).toBe("30");
-    expect(parsePeriod("nonsense")).toBe("30");
-    expect(parsePeriod(["7"])).toBe("7");
-    expect(parsePeriod("year")).toBe("year");
+  const today = "2026-12-09"; // a Wednesday
+  it("defaults to All time, also for old 7/30/90-day links", () => {
+    expect(parsePeriod({}, today)).toEqual({ key: "all" });
+    expect(parsePeriod({ period: "30" }, today)).toEqual({ key: "all" });
+    expect(parsePeriod({ period: ["week"] }, today)).toEqual({ key: "week" });
+    expect(parsePeriod({ period: "year" }, today)).toEqual({ key: "year" });
   });
-  it("counts today in the period and compares with the days just before", () => {
-    expect(periodRange("7", "2026-12-06")).toEqual({
-      from: "2026-11-30",
-      to: "2026-12-06",
-      prevFrom: "2026-11-23",
-      prevTo: "2026-11-29",
-      length: 7,
+  it("reads picked dates: swapped when reversed, never after today, bad days ignored", () => {
+    expect(parsePeriod({ period: "custom", from: "2026-12-01", to: "2026-12-05" }, today)).toEqual({ key: "custom", from: "2026-12-01", to: "2026-12-05" });
+    expect(parsePeriod({ period: "custom", from: "2026-12-05", to: "2026-12-01" }, today)).toEqual({ key: "custom", from: "2026-12-01", to: "2026-12-05" });
+    expect(parsePeriod({ period: "custom", from: "2026-12-01", to: "2027-01-05" }, today)).toEqual({ key: "custom", from: "2026-12-01", to: today });
+    expect(parsePeriod({ period: "custom", from: "2026-02-30", to: "2026-12-05" }, today)).toEqual({ key: "all" });
+    expect(parsePeriod({ period: "custom", from: "2026-12-01" }, today)).toEqual({ key: "all" });
+  });
+  it("starts weeks on Saturday", () => {
+    expect(weekStart("2026-12-09")).toBe("2026-12-05");
+    expect(weekStart("2026-12-05")).toBe("2026-12-05");
+    expect(weekStart("2026-12-11")).toBe("2026-12-05");
+    expect(weekStart("2026-12-12")).toBe("2026-12-12");
+  });
+  it("turns each choice into days, with the same number of days before it", () => {
+    expect(periodRange({ key: "week" }, today)).toEqual({
+      from: "2026-12-05",
+      to: today,
+      prevFrom: "2026-11-30",
+      prevTo: "2026-12-04",
+      length: 5,
+      compare: true,
     });
-    const y = periodRange("year", "2026-03-01");
+    expect(periodRange({ key: "month" }, today).from).toBe("2026-12-01");
+    const y = periodRange({ key: "year" }, "2026-03-01");
     expect(y.from).toBe("2026-01-01");
     expect(y.length).toBe(60);
     expect(y.prevTo).toBe("2025-12-31");
     expect(y.prevFrom).toBe("2025-11-02");
+    const all = periodRange({ key: "all" }, today);
+    expect(all.from).toBe(DATA_START);
+    expect(all.compare).toBe(false);
+    expect(periodRange({ key: "custom", from: "2026-12-01", to: "2026-12-03" }, today)).toMatchObject({ from: "2026-12-01", to: "2026-12-03", length: 3 });
+  });
+  it("keeps the period in links", () => {
+    expect(periodHref("/admin", { key: "all" })).toBe("/admin");
+    expect(periodHref("/admin/insights", { key: "month" }, {}, "ticket-sites")).toBe("/admin/insights?period=month#ticket-sites");
+    expect(periodHref("/admin/insights", { key: "custom", from: "2026-12-01", to: "2026-12-03" }, { ga: "all" })).toBe(
+      "/admin/insights?period=custom&from=2026-12-01&to=2026-12-03&ga=all",
+    );
+    expect(periodLabel({ key: "all" }, { from: DATA_START, to: today })).toBe("All time (since 26 Nov)");
+    expect(periodLabel({ key: "week" }, { from: "2026-12-05", to: today })).toBe("This week (5 Dec – 9 Dec)");
   });
   it("crosses month and year ends", () => {
     expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
@@ -97,7 +126,7 @@ import { isItemKind, itemHref, searchTerm } from "./insights";
 describe("one item", () => {
   it("links to the item page with the period", () => {
     expect(itemHref("comedian", "badr-nour")).toBe("/admin/insights/comedian/badr-nour");
-    expect(itemHref("show", "a b", "7")).toBe("/admin/insights/show/a%20b?period=7");
+    expect(itemHref("show", "a b", { key: "week" })).toBe("/admin/insights/show/a%20b?period=week");
     expect(isItemKind("group")).toBe(true);
     expect(isItemKind("venue")).toBe(false);
   });

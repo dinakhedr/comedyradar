@@ -860,6 +860,8 @@ select public.record_page_stat('spotlight_click', '40000000-0000-0000-0000-00000
 reset role;
 select pg_temp.check((select impressions = 1 and clicks = 1 from public.spotlight_placements where client_name = 'Promoter'),
   'visitors add Spotlight views and clicks to the live placement');
+select pg_temp.check((select sum(count) = 1 from public.spotlight_clicks where show_id = '40000000-0000-0000-0000-000000000001'),
+  'a Spotlight click is also counted for its day');
 set local role authenticated;
 set local request.jwt.claim.aal = 'aal2';
 select pg_temp.check(public.admin_end_placement((select id from public.spotlight_placements where client_name = 'Promoter')) = 'ended',
@@ -1074,6 +1076,30 @@ select pg_temp.check((select (e ->> 'clicks')::int = 2 and (e ->> 'shows')::int 
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
 set local request.jwt.claim.aal = '';
 select pg_temp.check(public.admin_ticket_sites() is null, 'only the super admin sees ticket clicks per site');
+select pg_temp.check(public.admin_ticket_sites_range(current_date - 30, current_date) is null
+                     and public.admin_overview_numbers(current_date - 30, current_date) is null
+                     and public.admin_attention() is null,
+  'only the super admin sees the Overview numbers, Needs attention and ticket sites by date');
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
+set local request.jwt.claim.aal = 'aal2';
+select pg_temp.check((select (r ->> 'total')::int = 2 and (r ->> 'unrecorded')::int = 0
+                             and r -> 'sites' -> 0 ->> 'site' = 'ticketsmarche.com' and (r -> 'sites' -> 0 ->> 'clicks')::int = 2
+                      from (select public.admin_ticket_sites_range(current_date - 30, current_date + 1) as r) x),
+  'ticket clicks by site for any dates add up to the total');
+select pg_temp.check(private.ticket_brand('riyadh.platinumlist.net') = 'platinumlist.net'
+                     and private.ticket_brand('platinumlist.net') = 'platinumlist.net'
+                     and private.ticket_brand('tazkarti.com') = 'tazkarti.com',
+  'Platinumlist city sites count as one site');
+select pg_temp.check((select (n ->> 'clicks')::int = 2 and (n -> 'accounts' ->> 'total')::int >= 1
+                             and (n ->> 'spotlight_clicks')::int = 1 and (n ->> 'upcoming_shows')::int >= 1
+                      from (select public.admin_overview_numbers(current_date - 30, current_date + 1) as n) x),
+  'the super admin sees the Overview numbers for the chosen dates');
+select pg_temp.check(public.admin_overview_numbers(current_date, current_date - 1) is null,
+  'reversed dates give no Overview numbers');
+select pg_temp.check((select jsonb_typeof(a -> 'queue') = 'array' and (a -> 'no_poster' ->> 'count') is not null
+                             and (a -> 'errors' ->> 'count') is not null
+                      from (select public.admin_attention() as a) x),
+  'the super admin sees Needs attention');
 reset role;
 
 -- Error log (Activity log, Errors tab).
