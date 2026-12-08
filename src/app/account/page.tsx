@@ -104,11 +104,18 @@ async function AccountContent({ searchParams }: { searchParams: PageProps<"/acco
             </div>
           </section>
 
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
           <form action={signOut}>
             <SubmitButton className="inline-flex min-h-11 items-center justify-center rounded-button border-2 border-plum-line px-4 text-[15px] font-extrabold text-white hover:border-white">
               Sign out
             </SubmitButton>
           </form>
+          {!account.is_super_admin && (
+            <Link href="/account/delete" className="text-sm font-extrabold text-lavender-text underline hover:text-white">
+              Delete my account
+            </Link>
+          )}
+          </div>
         </div>
       </div>
     </div>

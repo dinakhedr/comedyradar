@@ -19,3 +19,25 @@ describe("dashboardHome", () => {
     expect(dashboardHome({ profiles: 0, invites: 0, isSuperAdmin: true })).toBe("/dashboard");
   });
 });
+
+import { cleanPhone, emailMatches, isAccountKind, accountKindLabel } from "./admin-accounts";
+
+describe("account page helpers", () => {
+  it("cleans phone numbers", () => {
+    expect(cleanPhone(" +20 100  000 0000 ")).toBe("+20 100 000 0000");
+    expect(cleanPhone("")).toBe("");
+    expect(cleanPhone("call me")).toBeNull();
+    expect(cleanPhone("1".repeat(31))).toBeNull();
+  });
+  it("matches the typed email ignoring case and spaces", () => {
+    expect(emailMatches(" Sara@Example.com ", "sara@example.com")).toBe(true);
+    expect(emailMatches("sara@example.co", "sara@example.com")).toBe(false);
+    expect(emailMatches("", null)).toBe(false);
+  });
+  it("knows the account types", () => {
+    expect(isAccountKind("member")).toBe(true);
+    expect(isAccountKind("admin")).toBe(false);
+    expect(accountKindLabel("manager")).toBe("Manager or agent");
+    expect(accountKindLabel("weird")).toBe("Member");
+  });
+});

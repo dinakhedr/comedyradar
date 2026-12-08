@@ -1268,4 +1268,55 @@ select pg_temp.check((select jsonb_array_length(i->'days') = 2 and (i->>'before'
 set local request.jwt.claim.aal = '';
 reset role;
 
+-- ---------------------------------------------------------------- member type and deleting accounts
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-00000000000d', 'd@test', '{"full_name":"Fan D"}');
+select pg_temp.check((select account_type = 'member' from public.accounts where id = '00000000-0000-0000-0000-00000000000d'),
+  'a new sign-up without a type is a member');
+insert into public.contact_messages (name, email, message) values ('Fan D', 'D@test', 'hello');
+insert into public.newsletter_subscribers (email) values ('d@test');
+insert into public.activity_log (account_id, action, entity_type, details)
+  values (null, 'invite', 'team', '{"name": "d@test"}');
+select pg_temp.check((select count(*) from public.comedians) > 0, 'there are comedian pages before deleting');
+create temp table cr_before as select count(*) as n from public.comedians;
+grant select on cr_before to authenticated;
+
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select pg_temp.check(public.admin_delete_account('00000000-0000-0000-0000-00000000000d', 'd@test') = 'forbidden',
+  'a creator cannot delete someone else''s account');
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
+set local request.jwt.claim.aal = 'aal2';
+select pg_temp.check(public.admin_set_account_type('00000000-0000-0000-0000-00000000000d', 'member') = 'ok',
+  'the super admin can set the member type');
+select pg_temp.check(public.admin_delete_account('00000000-0000-0000-0000-00000000000c', 's@test') = 'protected',
+  'the super admin cannot delete a super admin account');
+select pg_temp.check(public.delete_my_account('s@test') = 'protected', 'the super admin cannot delete themselves');
+select pg_temp.check(public.admin_delete_account('00000000-0000-0000-0000-00000000000d', 'x@test') = 'mismatch',
+  'deleting needs the right email');
+select pg_temp.check(public.admin_delete_account('00000000-0000-0000-0000-00000000000d', ' D@Test ') = 'ok',
+  'the super admin deletes an account');
+set local request.jwt.claim.aal = '';
+reset role;
+select pg_temp.check(not exists (select 1 from auth.users where id = '00000000-0000-0000-0000-00000000000d')
+                     and not exists (select 1 from public.accounts where id = '00000000-0000-0000-0000-00000000000d'),
+  'the deleted person is gone from sign-in and accounts');
+select pg_temp.check(not exists (select 1 from public.contact_messages where lower(email) = 'd@test')
+                     and not exists (select 1 from public.newsletter_subscribers where email = 'd@test'),
+  'their contact messages and newsletter sign-up are gone');
+select pg_temp.check(not exists (select 1 from public.activity_log where details::text ilike '%d@test%')
+                     and exists (select 1 from public.activity_log where entity_type = 'account' and action = 'delete'),
+  'the activity log keeps no trace of their email and records the deletion');
+
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select pg_temp.check(public.delete_my_account('a@test') = 'mismatch', 'deleting my account needs my own email');
+select pg_temp.check(public.delete_my_account('b@test') = 'ok', 'a person deletes their own account');
+reset role;
+select pg_temp.check(not exists (select 1 from public.accounts where id = '00000000-0000-0000-0000-00000000000b')
+                     and not exists (select 1 from public.profile_access where account_id = '00000000-0000-0000-0000-00000000000b'),
+  'their account and page access are gone');
+select pg_temp.check((select count(*) from public.comedians) = (select n from cr_before),
+  'public comedian pages stay after deleting accounts');
+
 rollback;

@@ -3,7 +3,9 @@
 import { refresh } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { isAccountAction } from "@/lib/admin-accounts";
+import { cleanPhone, emailMatches, isAccountAction, isAccountKind } from "@/lib/admin-accounts";
+import { removeClaimFiles } from "@/lib/account-delete";
+import { checkDisplayName } from "@/lib/account-forms";
 import { getAdminAccount, requireSuperAdmin } from "@/lib/data/admin";
 import { text, UUID } from "@/lib/profile-server";
 import { createClient as createSupabase } from "@supabase/supabase-js";
@@ -89,12 +91,12 @@ export async function sendPasswordReset(form: FormData): Promise<void> {
   );
 }
 
-/** Changes the account type (Comedian / Manager or agent). It gives no rights by itself. */
+/** Changes the account type (Member / Comedian / Manager or agent). It gives no rights by itself. */
 export async function setAccountType(form: FormData): Promise<void> {
   await requireSuperAdmin();
   const id = text(form.get("id"));
   const type = text(form.get("type"));
-  if (!UUID.test(id) || (type !== "comedian" && type !== "manager")) return;
+  if (!UUID.test(id) || !isAccountKind(type)) return;
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("admin_set_account_type", {
     p_id: id,
@@ -103,4 +105,95 @@ export async function setAccountType(form: FormData): Promise<void> {
   if (error) console.error("admin_set_account_type", error.message);
   refresh();
   back(form, !error && data === "ok" ? "type_saved" : "error");
+}
+
+/** Saves the name or the phone on someone's account (account page, one field per form). */
+export async function saveAccountField(form: FormData): Promise<void> {
+  await requireSuperAdmin();
+  const id = text(form.get("id"));
+  const field = text(form.get("field"));
+  if (!UUID.test(id) || (field !== "name" && field !== "phone")) return;
+  let value: string | null;
+  if (field === "name") {
+    const name = text(form.get("value")).trim().replace(/\s+/g, " ");
+    if (checkDisplayName(name)) return back(form, "bad_name");
+    value = name;
+  } else {
+    const phone = cleanPhone(text(form.get("value")));
+    if (phone === null) return back(form, "bad_phone");
+    value = phone || null;
+  }
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("accounts")
+    .update(field === "name" ? { display_name: value } : { phone: value })
+    .eq("id", id);
+  if (error) console.error("saveAccountField", error.message);
+  refresh();
+  back(form, error ? "error" : `${field}_saved`);
+}
+
+/** Changes someone's role on one page, or removes their access (account page). */
+export async function changeAccountAccess(form: FormData): Promise<void> {
+  await requireSuperAdmin();
+  const access = text(form.get("access"));
+  const role = text(form.get("role"));
+  if (!UUID.test(access) || !["admin", "moderator", "remove"].includes(role)) return;
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_change_access", { p_access_id: access, p_role: role });
+  if (error) console.error("admin_change_access", error.message);
+  refresh();
+  back(form, !error && data === "ok" ? (role === "remove" ? "access_removed" : "access_saved") : "error");
+}
+
+/** Gives the account access to a comedian or group page (value "comedian:<id>" or "group:<id>"). */
+export async function grantAccountAccess(form: FormData): Promise<void> {
+  await requireSuperAdmin();
+  const id = text(form.get("id"));
+  const [kind, profileId] = text(form.get("page")).split(":");
+  const role = text(form.get("role"));
+  if (!UUID.test(id)) return;
+  if ((kind !== "comedian" && kind !== "group") || !UUID.test(profileId ?? "") || (role !== "admin" && role !== "moderator")) {
+    return back(form, "pick_page");
+  }
+  const account = await getAdminAccount(id);
+  if (!account?.email) return back(form, "error");
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_grant_access", {
+    p_kind: kind,
+    p_id: profileId,
+    p_email: account.email,
+    p_role: role,
+  });
+  if (error) console.error("admin_grant_access", error.message);
+  refresh();
+  back(form, !error && data === "ok" ? "access_added" : "error");
+}
+
+/**
+ * Deletes someone's account for good (confirm page: tick + their email typed).
+ * Claim documents go first (Storage API), then the database erases the person.
+ */
+export async function deleteAccount(form: FormData): Promise<void> {
+  const me = await requireSuperAdmin();
+  const id = text(form.get("id"));
+  if (!UUID.test(id)) return;
+  const confirmPage = `/admin/accounts/${id}/delete`;
+  const again = (msg: string) => redirect(`${confirmPage}?msg=${msg}`);
+  if (form.get("confirm") !== "yes") return again("confirm");
+  const account = await getAdminAccount(id);
+  if (!account) redirect("/admin/accounts?msg=deleted");
+  if (account.super_admin || id === me.id) return again("protected");
+  if (!emailMatches(text(form.get("email")), account.email)) return again("mismatch");
+
+  await removeClaimFiles(id);
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_delete_account", {
+    p_id: id,
+    p_email: account.email ?? "",
+  });
+  if (error) console.error("admin_delete_account", error.message);
+  if (error || data !== "ok") return again(data === "protected" ? "protected" : "error");
+  refresh();
+  redirect("/admin/accounts?msg=deleted");
 }

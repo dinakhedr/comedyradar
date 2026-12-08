@@ -15,6 +15,7 @@ export const metadata: Metadata = {
 const NOTICES: Record<string, string> = {
   link: "That link has expired or was already used. Please sign in, or ask for a new link.",
   signin: "Please sign in to continue.",
+  deleted: "Your account and your personal data are deleted. Thank you for being part of Comedy Radar.",
 };
 
 async function SignInContent({ searchParams }: { searchParams: PageProps<"/signin">["searchParams"] }) {
@@ -30,7 +31,7 @@ async function SignInContent({ searchParams }: { searchParams: PageProps<"/signi
   return (
     <AuthShell tab="signin" next={next}>
       <h2 className="font-display text-[28px] leading-none md:text-[32px]">WELCOME BACK</h2>
-      <SignInForm next={next} notice={notice} />
+      <SignInForm next={next} notice={notice} noticeOk={first(sp.error) === "deleted"} />
     </AuthShell>
   );
 }

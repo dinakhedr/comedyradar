@@ -186,6 +186,38 @@ $$;
 -- ---------------------------------------------------------------------------
 -- 3. Delete an account for good
 -- ---------------------------------------------------------------------------
+-- A deleted person's page access goes with them, even when they were the
+-- page's only admin (the page then has no admin, like a page nobody claimed).
+-- private.erase_account marks the account being erased for this transaction only.
+create or replace function private.keep_one_admin()
+returns trigger
+language plpgsql security definer
+set search_path = ''
+as $$
+begin
+  -- Only requests from the API are checked; the super admin may reassign.
+  if current_setting('role', true) not in ('anon', 'authenticated') or private.is_super_admin() then
+    return coalesce(new, old);
+  end if;
+  if tg_op = 'DELETE' and current_setting('app.erasing_account', true) = old.account_id::text then
+    return old;
+  end if;
+
+  if old.role = 'admin' and old.status = 'active'
+     and (tg_op = 'DELETE' or new.role <> 'admin' or new.status <> 'active')
+     and not exists (
+       select 1 from public.profile_access pa
+       where pa.id <> old.id
+         and pa.role = 'admin' and pa.status = 'active'
+         and (pa.comedian_id = old.comedian_id or pa.group_id = old.group_id)
+     ) then
+    raise exception 'A profile must always keep at least one admin'
+      using errcode = '42501';
+  end if;
+  return coalesce(new, old);
+end;
+$$;
+
 -- Erases one account. Called only by the two public functions below, which check
 -- who may do it. Deleting the auth.users row cascades to accounts, page access,
 -- team rows, claims, link requests and invites (see the foreign keys); rows that
@@ -211,7 +243,9 @@ begin
     delete from public.newsletter_subscribers where lower(email) = v_email;
   end if;
 
+  perform set_config('app.erasing_account', p_id::text, true);
   delete from auth.users where id = p_id;  -- cascades to public.accounts and the rest
+  perform set_config('app.erasing_account', '', true);
 
   -- The activity log keeps what happened, never who the person was:
   -- rows written by this deletion (cascades) and any row that holds their email.
