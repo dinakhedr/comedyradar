@@ -25,18 +25,12 @@ export const STRENGTH_LABELS = ["", "Weak", "Fair", "Good", "Strong"] as const;
 
 export const passwordOk = (p: string) => PASSWORD_RULES.every((r) => r.test(p));
 
-export const ACCOUNT_TYPES = [
-  { value: "comedian", label: "A comedian", hint: "Solo, in a group, or both" },
-  { value: "manager", label: "A manager or agent", hint: "One comedian, several, or a group" },
-] as const;
-export type AccountType = (typeof ACCOUNT_TYPES)[number]["value"];
-
-export type FieldErrors = Partial<Record<"name" | "email" | "password" | "confirm" | "type" | "terms", string>>;
+export type FieldErrors = Partial<Record<"name" | "email" | "password" | "confirm" | "terms", string>>;
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 export const cleanEmail = (v: unknown) => (typeof v === "string" ? v.trim().toLowerCase() : "");
 
-export type SignUpInput = { name: string; email: string; password: string; confirm: string; type: string; terms: boolean };
+export type SignUpInput = { name: string; email: string; password: string; confirm: string; terms: boolean };
 
 export function checkSignUp(f: SignUpInput): FieldErrors {
   const e: FieldErrors = {};
@@ -46,7 +40,6 @@ export function checkSignUp(f: SignUpInput): FieldErrors {
   if (!passwordOk(f.password)) e.password = `Use at least ${PASSWORD_MIN} characters with a number or a symbol.`;
   else if (f.password.length > 72) e.password = "Please use at most 72 characters.";
   if (f.confirm !== f.password) e.confirm = "The two passwords are not the same.";
-  if (!ACCOUNT_TYPES.some((t) => t.value === f.type)) e.type = "Please choose who you are.";
   if (!f.terms) e.terms = "Please accept the terms to continue.";
   return e;
 }

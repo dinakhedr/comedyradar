@@ -29,9 +29,10 @@ export async function updateSession(request: NextRequest) {
   // getClaims() refreshes the session when it has expired.
   const { data } = await supabase.auth.getClaims();
 
-  // The creator dashboard and the admin panel need a signed-in account (pages check again on the server).
+  // My account, the creator dashboard and the admin panel need a signed-in account (pages check again on the server).
   const path = request.nextUrl.pathname;
-  if (!data?.claims && (path === "/dashboard" || path.startsWith("/dashboard/") || path === "/admin" || path.startsWith("/admin/"))) {
+  const isPrivate = ["/account", "/dashboard", "/admin"].some((p) => path === p || path.startsWith(p + "/"));
+  if (!data?.claims && isPrivate) {
     const to = request.nextUrl.clone();
     to.pathname = "/signin";
     to.search = "";

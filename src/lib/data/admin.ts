@@ -381,7 +381,8 @@ export type AdminAccountRow = {
   id: string;
   name: string | null;
   email: string | null;
-  type: "comedian" | "manager";
+  phone: string | null;
+  type: "member" | "comedian" | "manager";
   created_at: string;
   last_sign_in_at: string | null;
   confirmed: boolean;
@@ -393,6 +394,8 @@ export type AdminAccountRow = {
   team_member: boolean;
   status: "active" | "unconfirmed" | "suspended";
   profiles: {
+    access_id?: string;
+    profile_id?: string;
     name: string;
     kind: "comedian" | "group";
     slug: string;
@@ -403,10 +406,13 @@ export type AdminAccountRow = {
 export type AdminAccountDetail = AdminAccountRow & {
   team: { name: string | null; status: string }[];
   member_of: { name: string | null; scope: string }[];
+  claims?: { name: string | null; kind: string; method: string | null; status: string; created_at: string }[];
+  activity?: { at: string; action: string; type: string; name: string | null }[];
 };
 export type AdminAccounts = {
   stats: {
     total: number;
+    members?: number;
     comedians: number;
     managers: number;
     unconfirmed: number;

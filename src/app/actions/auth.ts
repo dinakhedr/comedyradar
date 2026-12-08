@@ -37,7 +37,6 @@ export async function signUp(_prev: AuthState, form: FormData): Promise<AuthStat
     email: cleanEmail(form.get("email")),
     password: text(form.get("password")),
     confirm: text(form.get("confirm")),
-    type: text(form.get("type")),
     terms: form.get("terms") === "on",
   };
   const errors = checkSignUp(input);
@@ -50,8 +49,9 @@ export async function signUp(_prev: AuthState, form: FormData): Promise<AuthStat
     password: input.password,
     options: {
       emailRedirectTo: `${await origin()}/auth/confirm?next=/dashboard`,
-      // Used only for the display name and the account type (see private.handle_new_user).
-      data: { full_name: input.name, account_type: input.type },
+      // Used only for the display name (see private.handle_new_user). Everyone signs up the
+      // same way now; the old account type keeps its database default.
+      data: { full_name: input.name },
     },
   });
   if (error) return { message: authMessage(error.code, "We couldn't create your account. Please try again.") };
