@@ -8,6 +8,8 @@ import { UUID } from "./profile-server";
 
 export type Db = Awaited<ReturnType<typeof createClient>>;
 export type Performer = { kind: "comedian" | "group"; id: string };
+/** Whose folder a poster goes in: the performer's, or the venue's for a venue Manager's show. */
+export type PosterOwner = { kind: "comedian" | "group" | "venue"; id: string };
 
 const POSTER_TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 
@@ -81,8 +83,19 @@ export async function savePerformers(db: Db, accountId: string, showId: string, 
 
   const mainRow = rows.find(isMain);
   if (!mainRow) {
-    const { error } = await db.from("show_performers").insert({ show_id: showId, billing_order: 1, ...(main.kind === "group" ? { group_id: main.id } : { comedian_id: main.id }) });
+    const { data: made, error } = await db
+      .from("show_performers")
+      .insert({ show_id: showId, billing_order: 1, ...(main.kind === "group" ? { group_id: main.id } : { comedian_id: main.id }) })
+      .select("link_status")
+      .single();
     if (error) console.error("main performer", error.message);
+    // A venue Manager's show with a comedian who has a Manager: the comedian's side confirms first.
+    if (main.kind === "comedian" && (made as { link_status: string } | null)?.link_status === "pending") {
+      const { error: reqErr } = await db
+        .from("link_requests")
+        .insert({ type: "lineup_tag", from_account_id: accountId, target_comedian_id: main.id, show_id: showId });
+      if (reqErr) console.error("main performer request", reqErr.message);
+    }
   } else if (mainRow.billing_order !== 1) {
     await db.from("show_performers").update({ billing_order: 1 }).eq("id", mainRow.id);
   }
@@ -118,7 +131,7 @@ export async function savePerformers(db: Db, accountId: string, showId: string, 
 }
 
 /** Uploads a poster for a show or tour and returns its public address. */
-export async function uploadPoster(db: Db, performer: Performer, name: string, file: File): Promise<string | null> {
+export async function uploadPoster(db: Db, performer: PosterOwner, name: string, file: File): Promise<string | null> {
   const path = `${performer.kind}/${performer.id}/${name}-${Date.now()}.${POSTER_TYPES[file.type]}`;
   const { error } = await db.storage.from("posters").upload(path, file, { contentType: file.type });
   if (error) {
@@ -138,7 +151,7 @@ export async function savePosters(
   form: FormData,
   table: "shows" | "tours",
   id: string,
-  performer: Performer,
+  performer: PosterOwner,
   name: string,
   wide: File | null,
   tall: File | null,

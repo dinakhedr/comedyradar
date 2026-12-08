@@ -4,7 +4,7 @@ import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireSuperAdmin } from "@/lib/data/admin";
 import { findAnyPerformer } from "@/lib/data/admin-create";
-import { getMyProfiles, requireAccount } from "@/lib/data/dashboard";
+import { getMyProfiles, getMyVenues, requireAccount } from "@/lib/data/dashboard";
 import { photoError, text, UUID } from "@/lib/profile-server";
 import { checkShow, type ShowErrors, type ShowInput } from "@/lib/show-forms";
 import { insertShow, performerHome, placeShow, publishShow, savePerformers, savePosters } from "@/lib/show-server";
@@ -12,7 +12,7 @@ import { createClient } from "@/lib/supabase/server";
 
 /** Add, edit and update shows from the creator dashboard (spec 11.4 items 4 and 9). */
 
-const ADMIN_SHOW_STATUSES = ["published", "pending", "draft", "sold_out", "cancelled"] as const;
+const ADMIN_SHOW_STATUSES = ["published", "pending", "draft", "sold_out", "cancelled", "archived"] as const;
 
 export type ShowState = { message?: string; errors?: ShowErrors & { poster?: string; poster_tall?: string }; attempt?: number; input?: Partial<ShowInput> };
 
@@ -74,21 +74,30 @@ async function storeShow(form: FormData, accountId: string, admin: boolean): Pro
     };
   }
 
-  // The performer must be one of the profiles this account manages (spec 11.4 item 4); the super admin may pick any.
-  const performer = admin
+  // A venue show (Dina, 8 Dec 2026): a venue Manager adds it at their own venue, with any published
+  // comedian or group. The database checks the venue again and keeps the show in review first.
+  const venueRaw = admin ? "" : text(form.get("added_by_venue_id"));
+  const myVenue = venueRaw && UUID.test(venueRaw) ? ((await getMyVenues()).find((v) => v.id === venueRaw) ?? null) : null;
+  if (venueRaw && !myVenue) return { message: "You can only add shows at a venue you manage.", attempt: Date.now(), input };
+
+  // The performer must be one of the profiles this account manages (spec 11.4 item 4); the super admin
+  // and venue Managers may pick any.
+  const anyone = admin || !!myVenue;
+  const found = anyone
     ? await findAnyPerformer(values.performer.kind, values.performer.id)
     : (await getMyProfiles()).find((p) => p.kind === values.performer.kind && p.id === values.performer.id);
+  const performer = found && myVenue && found.status !== "published" ? null : found;
   if (!performer) {
-    return { errors: { performer: admin ? "Please choose a comedian or group." : "Please choose one of your profiles." }, message: "Please check the highlighted fields.", attempt: Date.now(), input };
+    return { errors: { performer: anyone ? "Please choose a comedian or group." : "Please choose one of your profiles." }, message: "Please check the highlighted fields.", attempt: Date.now(), input };
   }
 
   const supabase = await createClient();
-  const place = await placeShow(supabase, values.city_id, await performerHome(supabase, performer));
+  const place = await placeShow(supabase, myVenue ? myVenue.city_id : values.city_id, await performerHome(supabase, performer));
   if (!place) return { errors: { city_id: "Please choose the city." }, message: "Please check the highlighted fields.", attempt: Date.now(), input };
 
   // Only Comedy Radar adds venues (Dina, 2026-11-26): creators pick one from the list.
-  if (values.new_venue) return { errors: { venue: "Please choose a venue from the list." }, message: "Please check the highlighted fields.", attempt: Date.now(), input };
-  const venueId = values.venue_id;
+  if (values.new_venue && !myVenue) return { errors: { venue: "Please choose a venue from the list." }, message: "Please check the highlighted fields.", attempt: Date.now(), input };
+  const venueId = myVenue ? myVenue.id : values.venue_id;
 
   const row = {
     title: values.title,
@@ -107,7 +116,8 @@ async function storeShow(form: FormData, accountId: string, admin: boolean): Pro
     language: values.language,
     age_rating: values.age_rating,
     good_to_know: values.good_to_know,
-    tour_id: values.tour_id,
+    // Tours belong to comedians and groups, so a venue show is never on one.
+    tour_id: myVenue ? null : values.tour_id,
     // The admin form has no signal request: a creator's open request stays as it is.
     ...(admin ? {} : { signal_request: values.signal_request }),
     // "Show all comedians equally" is a super admin tick (a trigger also guards the column).
@@ -124,7 +134,7 @@ async function storeShow(form: FormData, accountId: string, admin: boolean): Pro
     }
     slug = (data as { slug: string }).slug;
   } else {
-    const made = await insertShow(supabase, accountId, row);
+    const made = await insertShow(supabase, accountId, myVenue ? { ...row, added_by_venue_id: myVenue.id } : row);
     if (!made) return { message: "We couldn't save the show. Please try again.", attempt: Date.now(), input };
     ({ id, slug } = made);
   }
@@ -140,7 +150,8 @@ async function storeShow(form: FormData, accountId: string, admin: boolean): Pro
     const { data } = await supabase.from("shows").select("poster_url, poster_tall_url").eq("id", copyFrom).maybeSingle();
     copied = (data as typeof copied) ?? null;
   }
-  await savePosters(supabase, form, "shows", id, performer, `show-${id}`, file, tallFile, copied);
+  // A venue Manager's posters live in the venue's folder (they can't write in the performer's).
+  await savePosters(supabase, form, "shows", id, myVenue ? { kind: "venue", id: myVenue.id } : performer, `show-${id}`, file, tallFile, copied);
 
   if (admin) {
     const picked = ADMIN_SHOW_STATUSES.find((x) => x === text(form.get("status")));
@@ -166,7 +177,11 @@ async function storeShow(form: FormData, accountId: string, admin: boolean): Pro
   redirect(`/dashboard/shows?saved=${encodeURIComponent(slug)}&as=${status}`);
 }
 
-/** Row and bulk actions: mark sold out, back on sale, cancel (spec 11.4 item 9). */
+/**
+ * Row and bulk actions: mark sold out, back on sale, cancel (spec 11.4 item 9), move to draft
+ * and archive (Dina, 8 Dec 2026). Draft and archived shows are hidden from the site; a draft
+ * goes live again through Publish, which may send it to review.
+ */
 export async function updateShowStatus(form: FormData): Promise<void> {
   const account = await requireAccount();
   if (account.is_suspended) return;
@@ -174,8 +189,14 @@ export async function updateShowStatus(form: FormData): Promise<void> {
   const ids = [...new Set(form.getAll("show_ids").map(String))].filter((v) => UUID.test(v)).slice(0, 200);
   if (!ids.length) return;
   const supabase = await createClient();
-  const from: Record<string, string[]> = { sold_out: ["published"], on_sale: ["sold_out"], cancel: ["draft", "pending", "published", "sold_out"] };
-  const to: Record<string, string> = { sold_out: "sold_out", on_sale: "published", cancel: "cancelled" };
+  const from: Record<string, string[]> = {
+    sold_out: ["published"],
+    on_sale: ["sold_out"],
+    cancel: ["draft", "pending", "published", "sold_out"],
+    draft: ["pending", "published", "sold_out", "cancelled", "archived"],
+    archive: ["draft", "pending", "published", "sold_out", "cancelled"],
+  };
+  const to: Record<string, string> = { sold_out: "sold_out", on_sale: "published", cancel: "cancelled", draft: "draft", archive: "archived" };
   if (!to[action]) return;
   // Cancelling several shows at once needs the confirm tick in the bulk bar.
   if (action === "cancel" && ids.length > 1 && form.get("confirm_cancel") !== "yes") return;

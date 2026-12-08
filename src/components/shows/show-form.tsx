@@ -12,7 +12,7 @@ import { StarIcon } from "@/components/icons";
 import { PosterFields } from "./poster-fields";
 import type { ShowRow } from "@/lib/data/types";
 import type { ManagedProfile } from "@/lib/dashboard";
-import type { CityOption, EditableShow, TourOption, VenueOption } from "@/lib/data/my-shows";
+import type { CityOption, EditableShow, MyVenueOption, TourOption, VenueOption } from "@/lib/data/my-shows";
 import { AGE_RATINGS, cairoToIso, CURRENCIES, isoToCairo, MAX_GOOD_TO_KNOW, SHOW_LANGUAGES, SIGNAL_REQUESTS } from "@/lib/show-forms";
 import { SubmitButton } from "@/components/submit-button";
 
@@ -52,11 +52,17 @@ export function ShowForm({
   copy,
   defaultPerformer,
   admin = false,
+  myVenues = [],
+  anyPerformers = [],
 }: {
   profiles: ManagedProfile[];
   cities: CityOption[];
   venues: VenueOption[];
   tours: TourOption[];
+  /** Venues this account manages (venue Managers add shows there with any performer). */
+  myVenues?: MyVenueOption[];
+  /** Every published comedian and group, for a venue show. */
+  anyPerformers?: ManagedProfile[];
   /** Admin > Add new show: any profile, and a status to pick. */
   admin?: boolean;
   /** Editing this show. */
@@ -73,7 +79,16 @@ export function ShowForm({
   const when = show ? isoToCairo(show.starts_at) : { date: "", time: copy ? isoToCairo(copy.starts_at).time : "" };
   const doors = show?.doors_at ? isoToCairo(show.doors_at).time : copy?.doors_at ? isoToCairo(copy.doors_at).time : "";
 
-  const [performer, setPerformer] = useState(src?.performer ?? defaultPerformer ?? (profiles.length === 1 ? `${profiles[0].kind === "group" ? "g" : "c"}:${profiles[0].id}` : ""));
+  // Venue show (Dina, 8 Dec 2026): added by a venue Manager at their venue, any performer, always reviewed first.
+  const srcVenue = myVenues.find((v) => v.id === src?.added_by_venue_id);
+  const [venueShowId, setVenueShowId] = useState<string>(
+    admin ? "" : (srcVenue?.id ?? (show ? "" : profiles.length === 0 && myVenues.length ? myVenues[0].id : "")),
+  );
+  const venueShow = myVenues.find((v) => v.id === venueShowId) ?? null;
+  // Editing a show keeps how it was added; a new show can switch when the account has both.
+  const canSwitch = !admin && !show && myVenues.length > 0 && profiles.length > 0;
+  const choices = venueShow ? anyPerformers : profiles;
+  const [performer, setPerformer] = useState(src?.performer ?? defaultPerformer ?? (profiles.length === 1 && !venueShowId ? `${profiles[0].kind === "group" ? "g" : "c"}:${profiles[0].id}` : ""));
   const [title, setTitle] = useState(src?.title ?? "");
   const [date, setDate] = useState(when.date);
   const [time, setTime] = useState(when.time);
@@ -99,9 +114,9 @@ export function ShowForm({
     for (const c of cities) m.set(c.country_name, [...(m.get(c.country_name) ?? []), c]);
     return [...m.entries()];
   }, [cities]);
-  const picked = profiles.find((p) => `${p.kind === "group" ? "g" : "c"}:${p.id}` === performer);
-  const pickedTours = tours.filter((t) => (picked?.kind === "group" ? t.group_id === picked.id : t.comedian_id === picked?.id));
-  const city = cities.find((c) => c.id === cityId);
+  const picked = choices.find((p) => `${p.kind === "group" ? "g" : "c"}:${p.id}` === performer);
+  const pickedTours = venueShow ? [] : tours.filter((t) => (picked?.kind === "group" ? t.group_id === picked.id : t.comedian_id === picked?.id));
+  const city = cities.find((c) => c.id === (venueShow ? venueShow.city_id : cityId));
 
   // The preview uses the public card, so it looks exactly like the listings.
   const startsIso = cairoToIso(date, time) ?? placeholderIso;
@@ -119,7 +134,7 @@ export function ShowForm({
     city_name: city?.name ?? "City",
     city_slug: "preview",
     country_code: "",
-    venue_name: venues.find((v) => v.id === venueId)?.name ?? null,
+    venue_name: venueShow ? venueShow.name : (venues.find((v) => v.id === venueId)?.name ?? null),
     headliner_type: picked?.kind ?? null,
     headliner_name: picked?.name ?? null,
     headliner_slug: null,
@@ -134,7 +149,8 @@ export function ShowForm({
     equal_lineup: equal,
   };
 
-  const verifiedPick = !!picked?.verified;
+  // A venue show is always checked by Comedy Radar first.
+  const verifiedPick = !!picked?.verified && !venueShow;
   const publishLabel = show && show.status !== "draft" ? "Save changes" : verifiedPick ? "Publish" : "Send for review";
 
   return (
@@ -143,13 +159,60 @@ export function ShowForm({
       {!show && copy && <input type="hidden" name="copy_from" value={copy.id} />}
       <div className="flex min-w-0 flex-col gap-6">
         <FormMessage message={state.message} />
+        {venueShow && <input type="hidden" name="added_by_venue_id" value={venueShow.id} />}
+
+        {canSwitch && (
+          <fieldset className={`${card} flex flex-col gap-3`}>
+            <legend className="sr-only">Who is adding this show?</legend>
+            <p aria-hidden="true" className="text-heading font-extrabold">
+              Who is adding this show?
+            </p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {[
+                ...myVenues.map((v) => ({ value: v.id, label: `My venue: ${v.name}`, hint: "Any comedian or group, at your venue" })),
+                { value: "", label: "My comedian or group page", hint: "Only the pages you manage" },
+              ].map((o) => (
+                <label
+                  key={o.value || "profile"}
+                  className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-[14px] border-2 px-4 py-3 ${venueShowId === o.value ? "border-radar-purple bg-[#FFF8E1]" : "border-radar-purple/20"}`}
+                >
+                  <input
+                    type="radio"
+                    name="adding_as"
+                    value={o.value}
+                    checked={venueShowId === o.value}
+                    onChange={() => {
+                      setVenueShowId(o.value);
+                      setPerformer("");
+                    }}
+                    className="h-5 w-5 shrink-0 accent-radar-purple"
+                  />
+                  <span className="flex flex-col">
+                    <span className="font-extrabold">{o.label}</span>
+                    <span className="text-sm text-radar-purple/75">{o.hint}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
 
         <section aria-labelledby="who" className={`${card} flex flex-col gap-4`}>
           <h2 id="who" className="text-heading font-extrabold">
             Who is performing
           </h2>
-          <Field label="Performer" error={e.performer} hint={admin ? "Every comedian and group on Comedy Radar. Type part of the name, then pick it from the list." : "Only the profiles you manage are listed. Type part of the name, then pick it."}>
-            {(id, d) => <PerformerPicker id={id} name="performer" profiles={profiles} value={performer} onChange={setPerformer} describedBy={d} invalid={!!e.performer} />}
+          <Field
+            label="Performer"
+            error={e.performer}
+            hint={
+              admin
+                ? "Every comedian and group on Comedy Radar. Type part of the name, then pick it from the list."
+                : venueShow
+                  ? "Every comedian and group on Comedy Radar. Not listed? Write their name in the description and Comedy Radar adds them."
+                  : "Only the profiles you manage are listed. Type part of the name, then pick it."
+            }
+          >
+            {(id, d) => <PerformerPicker key={venueShowId || "profiles"} id={id} name="performer" profiles={choices} value={performer} onChange={setPerformer} describedBy={d} invalid={!!e.performer} />}
           </Field>
           {lineup.length > 0 && (
             <div className="flex flex-col gap-1.5">
@@ -242,6 +305,27 @@ export function ShowForm({
               {(id, d) => <input id={id} name="doors" type="time" defaultValue={back?.doors ?? doors} aria-describedby={d} aria-invalid={e.doors ? true : undefined} className={inputCls} />}
             </Field>
           </div>
+          {venueShow ? (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <input type="hidden" name="city_id" value={venueShow.city_id} />
+              <input type="hidden" name="venue_id" value={venueShow.id} />
+              <div className="flex flex-col gap-1.5">
+                <span className={labelCls}>City</span>
+                <span className="flex min-h-12 items-center justify-between gap-2 rounded-button bg-lavender px-3 font-extrabold">
+                  {venueShow.city_name}
+                  <span className="text-xs font-bold text-radar-purple/75">Your venue&apos;s city</span>
+                </span>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <span className={labelCls}>Venue</span>
+                <span className="flex min-h-12 items-center justify-between gap-2 rounded-button bg-lavender px-3 font-extrabold">
+                  {venueShow.name}
+                  <span className="text-xs font-bold text-radar-purple/75">Your venue</span>
+                </span>
+              </div>
+            </div>
+          ) : (
+          <>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="City" error={e.city_id}>
               {(id, d) => (
@@ -288,6 +372,8 @@ export function ShowForm({
           <p id="venue-hint" className="-mt-2 text-sm text-radar-purple/75">
             {cityId ? (admin ? "Venue: pick it from the list. Not on the list? Add it first under Shows and tours > Venues." : "Venue: pick it from the list. Not on the list? Contact Comedy Radar and we will add it.") : "Choose the city first, then the venue."}
           </p>
+          </>
+          )}
         </section>
 
         <section aria-labelledby="tickets" className={`${card} flex flex-col gap-4`}>
@@ -396,7 +482,15 @@ export function ShowForm({
             pending={pending}
             editing={!!show}
             defaultStatus={show?.status}
-            extraStatuses={show ? [{ value: "sold_out", label: "Sold out" }, { value: "cancelled", label: "Cancelled" }] : []}
+            extraStatuses={
+              show
+                ? [
+                    { value: "sold_out", label: "Sold out" },
+                    { value: "cancelled", label: "Cancelled" },
+                    { value: "archived", label: "Archived" },
+                  ]
+                : []
+            }
           />
         ) : (
         <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
@@ -408,8 +502,16 @@ export function ShowForm({
               Save draft
             </SubmitButton>
           )}
-          {picked && !verifiedPick && (!show || show.status === "draft") && (
-            <p className="text-sm text-radar-purple/75">{picked.name} isn&apos;t verified yet, so Comedy Radar checks the show before it goes live.</p>
+          {venueShow && (!show || show.status === "draft" || show.status === "pending") ? (
+            <p className="text-sm text-radar-purple/75">Comedy Radar checks every show a venue adds before it goes live.</p>
+          ) : venueShow ? (
+            <p className="text-sm text-radar-purple/75">Changes go live at once. Comedy Radar is told what changed.</p>
+          ) : (
+            picked &&
+            !verifiedPick &&
+            (!show || show.status === "draft") && (
+              <p className="text-sm text-radar-purple/75">{picked.name} isn&apos;t verified yet, so Comedy Radar checks the show before it goes live.</p>
+            )
           )}
         </div>
         )}

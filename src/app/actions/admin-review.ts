@@ -76,3 +76,12 @@ export async function decideNameChange(form: FormData): Promise<void> {
   const r = await run("admin_decide_name_change", { p_id: id, p_approve: text(form.get("decision")) === "approve", p_reason: text(form.get("reason")) });
   back(form, r);
 }
+
+/** Edited shows: "Mark as checked" (the change is already live). */
+export async function clearShowFlag(form: FormData): Promise<void> {
+  await requireSuperAdmin();
+  const id = text(form.get("id"));
+  if (!UUID.test(id)) return;
+  const r = await run("admin_clear_show_flag", { p_id: id });
+  back(form, r);
+}
