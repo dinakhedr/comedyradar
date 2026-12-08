@@ -140,9 +140,30 @@ function Line({ text, family, weight, size, maxWidth, rtl }: { text: string; fam
   );
 }
 
+/** Lalezar is narrower per letter than Luckiest Guy: about 0.42 × the font size. */
+const ARABIC_NAME_CHAR = 0.42;
+
+function arabicNameLines(name: string): { lines: string[]; size: number } {
+  const fits = (t: string, size: number) => [...t].length * ARABIC_NAME_CHAR * size <= INFO_WIDTH;
+  // 1. One line, 64px down to 52px.
+  for (let size = 64; size >= 52; size -= 2) if (fits(name, size)) return { lines: [name], size };
+  // 2. Two lines at the dash ("مصر بتضحك" / "المحطة الأولى"), when the name has one.
+  const parts = name.split(/\s+[-–—|]\s+/);
+  if (parts.length === 2) for (let size = 64; size >= 44; size -= 2) if (parts.every((p) => fits(p, size))) return { lines: parts, size };
+  // 3. Otherwise wrapped word by word into at most two lines.
+  for (let size = 64; size >= 44; size -= 2) {
+    const lines = wrapLines(name, INFO_WIDTH, size, ARABIC_NAME_CHAR, 99);
+    if (lines.length <= 2) return { lines, size };
+  }
+  return { lines: wrapLines(name, INFO_WIDTH, 44, ARABIC_NAME_CHAR, 2), size: 44 };
+}
+
 export function ShowPostImage({ name, title, startsAt, timeZone, venue, area = "", city, country, poster, flag, logo, frame = DEFAULT_POSTER_FRAME, freeEntry = false }: ShowPostInput) {
   const d = showDateParts(startsAt, timeZone);
   const n = showNameLayout(name);
+  // An Arabic big name (a show name, Dina 2026-12-08) is kept whole in reading order, never split
+  // into "first / last": the largest size from 64px down to 44px where it fits in at most 2 lines.
+  const arabicName = hasArabic(name) ? arabicNameLines(name) : null;
   // Venue row: the venue name big beside the pin, then "Area, City" small under it.
   // With no venue, the city goes big and the country small.
   const big = venue || city || country;
@@ -300,6 +321,15 @@ export function ShowPostImage({ name, title, startsAt, timeZone, venue, area = "
           {/* c. Info column */}
           <div style={{ display: "flex", flex: 1, flexDirection: "column", justifyContent: "space-between", padding: "6px 0", width: INFO_WIDTH }}>
             <div style={{ display: "flex", flexDirection: "column" }}>
+              {arabicName ? (
+                <div style={{ display: "flex", flexDirection: "column" }}>
+                  {arabicName.lines.map((line, i) => (
+                    <div key={i} style={{ display: "flex", color: i === 0 ? "#FFFFFF" : YELLOW, fontSize: arabicName.size, lineHeight: 1.15 }}>
+                      <Line text={line} family="Luckiest Guy" size={arabicName.size} maxWidth={INFO_WIDTH} rtl={isRtl(name)} />
+                    </div>
+                  ))}
+                </div>
+              ) : (
               <div
                 style={{
                   display: "flex",
@@ -315,6 +345,7 @@ export function ShowPostImage({ name, title, startsAt, timeZone, venue, area = "
                 <div style={{ display: "flex", color: "#FFFFFF", marginRight: n.twoLines || !n.last ? 0 : Math.round(n.size * 0.2) }}>{n.first}</div>
                 {n.last && <div style={{ display: "flex", color: YELLOW }}>{n.last}</div>}
               </div>
+              )}
               {arabicTitle ? (
                 <div style={{ display: "flex", flexDirection: "column", marginTop: 10, fontFamily: "Nunito", fontWeight: 800, fontSize: 30, color: LAVENDER, lineHeight: 1.2 }}>
                   {arabicTitle.map((line, i) => (
