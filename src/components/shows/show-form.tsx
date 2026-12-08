@@ -125,6 +125,7 @@ export function ShowForm({
     headliner_slug: null,
     headliner_photo_url: null,
     headliner_is_club: false,
+    headliner_is_organiser: false,
     comedian_ids: [],
     group_ids: [],
     performer_count: 1 + lineup.length + tagged.length,

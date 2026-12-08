@@ -2,12 +2,16 @@ import Link from "next/link";
 import type { Person } from "@/lib/data/show";
 import { Badge } from "./badge";
 import { CoverImage } from "./placeholder-image";
+import { GROUP_TAG, GROUP_TONE, groupKind } from "@/lib/group-kind";
 
-const RING = { yellow: "border-spotlight-yellow", pink: "border-laugh-pink", teal: "border-club-teal" } as const;
+const RING = { yellow: "border-spotlight-yellow", pink: "border-laugh-pink", teal: "border-club-teal", orange: "border-organiser-orange" } as const;
 
-/** Ring colour for a show's main act: teal for a comedy club, yellow for a group, pink for a comedian. */
-export function actRing(p: { kind: "group" | "comedian"; is_club?: boolean }): keyof typeof RING {
-  return p.kind === "comedian" ? "pink" : p.is_club ? "teal" : "yellow";
+/**
+ * Ring colour for a show's main act: teal for a comedy club, orange for a show organiser,
+ * yellow for a group, pink for a comedian.
+ */
+export function actRing(p: { kind: "group" | "comedian"; is_club?: boolean; is_organiser?: boolean }): keyof typeof RING {
+  return p.kind === "comedian" ? "pink" : GROUP_TONE[groupKind(p)];
 }
 
 export function Avatar({ person, ring, size }: { person: Person; ring: keyof typeof RING; size: string }) {
@@ -28,7 +32,7 @@ export function LineupCard({
   group,
   comedians,
 }: {
-  group: (Person & { is_club?: boolean }) | null;
+  group: (Person & { is_club?: boolean; is_organiser?: boolean }) | null;
   comedians: (Person & { special_guest?: boolean })[];
 }) {
   return (
@@ -47,11 +51,11 @@ export function LineupCard({
           />
           <div className="flex flex-col gap-1">
             <div className="flex items-center gap-1.5">
-              {group.is_club ? <Badge tone="teal">Club</Badge> : <Badge tone="yellow">Group</Badge>}
+              <Badge tone={GROUP_TONE[groupKind(group)]}>{GROUP_TAG[groupKind(group)]}</Badge>
               <span className="text-[17px] font-extrabold">{group.name}</span>
             </div>
             <Link href={`/groups/${group.slug}`} className="text-small font-extrabold text-spotlight-yellow hover:text-white">
-              {group.is_club ? "View club page ›" : "View group page ›"}
+              {`View ${GROUP_TAG[groupKind(group)].toLowerCase()} page ›`}
             </Link>
           </div>
         </div>

@@ -13,6 +13,7 @@
   --lavender: #f1eafb;
   --lavender-text: #cdbee6;
   --club-teal: #2ec4b6;
+  --organiser-orange: #ff8c42;
   --white: #ffffff;
 }
 
@@ -28,6 +29,7 @@
   --color-lavender: var(--lavender);
   --color-lavender-text: var(--lavender-text);
   --color-club-teal: var(--club-teal);
+  --color-organiser-orange: var(--organiser-orange);
 
   --font-display: var(--font-lalezar), var(--font-luckiest-guy), "Luckiest Guy", system-ui, sans-serif;
   --font-sans: var(--font-lalezar), var(--font-nunito), "Nunito", system-ui, sans-serif;

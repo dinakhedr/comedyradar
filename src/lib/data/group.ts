@@ -28,6 +28,8 @@ export type GroupDetail = Socials & {
   country_name: string | null;
   /** A comedy club: CLUB tag instead of GROUP. */
   is_club: boolean;
+  /** A show organiser: ORGANISER tag instead of GROUP. */
+  is_organiser: boolean;
   styles: GroupStyle[];
   performing_language: GroupLanguage | null;
   members: GroupMember[];
@@ -54,7 +56,7 @@ export async function getGroup(slug: string): Promise<GroupDetail | null> {
   const { data, error } = await db
     .from("comedy_groups")
     .select(
-      "id, name, slug, bio, photo_url, cover_url, is_club, styles, performing_language, website_url, instagram_url, tiktok_url, youtube_url, facebook_url, countries(code, name), " +
+      "id, name, slug, bio, photo_url, cover_url, is_club, is_organiser, styles, performing_language, website_url, instagram_url, tiktok_url, youtube_url, facebook_url, countries(code, name), " +
         "group_members(display_order, left_on, comedians(id, name, slug, photo_url, status))",
     )
     .eq("slug", slug)
@@ -71,6 +73,7 @@ export async function getGroup(slug: string): Promise<GroupDetail | null> {
     cover_url: string | null;
     countries: { code: string; name: string } | null;
     is_club: boolean | null;
+    is_organiser: boolean | null;
     styles: string[] | null;
     performing_language: string | null;
     group_members: { display_order: number; left_on: string | null; comedians: RawPerson | null }[];
@@ -115,7 +118,7 @@ export async function getGroup(slug: string): Promise<GroupDetail | null> {
     cover_url: g.cover_url ?? null,
     country_code: g.countries?.code ?? null,
     country_name: g.countries?.name ?? null,
-    is_club: g.is_club === true,
+    is_club: g.is_club === true, is_organiser: g.is_organiser === true,
     styles: cleanStyles(g.styles),
     performing_language: isGroupLanguage(g.performing_language) ? g.performing_language : null,
     website_url: g.website_url ?? null,

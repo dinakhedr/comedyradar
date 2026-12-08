@@ -12,6 +12,8 @@ export type SearchGroup = {
   photo_url: string | null;
   /** A comedy club: CLUB tag instead of GROUP. */
   is_club: boolean;
+  /** A show organiser: ORGANISER tag instead of GROUP. */
+  is_organiser: boolean;
   member_count: number;
   upcoming_count: number;
   tour_count: number;
@@ -95,7 +97,7 @@ export async function searchRadar(q: string): Promise<SearchResults> {
 
   const [groupRows, comedianRows, memberRows, showRows, tourRows, venueRows] = await Promise.all([
     groupIds.length
-      ? db.from("comedy_groups").select("id, name, slug, photo_url, is_club").eq("status", "published").in("id", groupIds)
+      ? db.from("comedy_groups").select("id, name, slug, photo_url, is_club, is_organiser").eq("status", "published").in("id", groupIds)
       : none,
     comedianIds.length
       ? db.from("comedians").select("id, name, slug, photo_url").eq("status", "published").in("id", comedianIds)
@@ -137,14 +139,14 @@ export async function searchRadar(q: string): Promise<SearchResults> {
   ]);
 
   const memberships = ((memberRows.data ?? []) as Membership[]).filter(current);
-  const groupList = (groupRows.data ?? []) as { id: string; name: string; slug: string; photo_url: string | null; is_club: boolean | null }[];
+  const groupList = (groupRows.data ?? []) as { id: string; name: string; slug: string; photo_url: string | null; is_club: boolean | null; is_organiser: boolean | null }[];
   const groupName = new Map(groupList.map((g) => [g.id, g.name]));
   const shows = (showRows.data ?? []) as unknown as ShowRow[];
   const tours = (tourRows.data ?? []) as unknown as (TourRow & { owner_id: string })[];
 
   const groups: SearchGroup[] = groupList.map((g) => ({
     ...g,
-    is_club: g.is_club === true,
+    is_club: g.is_club === true, is_organiser: g.is_organiser === true,
     member_count: memberships.filter((m) => m.group_id === g.id).length,
     upcoming_count: shows.filter((s) => (s.group_ids ?? []).includes(g.id)).length,
     tour_count: tours.filter((t) => t.owner_id === g.id).length,

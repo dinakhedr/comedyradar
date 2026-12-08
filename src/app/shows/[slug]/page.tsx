@@ -23,6 +23,7 @@ import { SITE_URL } from "@/lib/site";
 import { joinNames } from "@/lib/show-display";
 import { detailOpenGraph, langOf, posterOrBackup, sharePath } from "@/lib/seo";
 import { TrackView } from "@/components/page-tracker";
+import { GROUP_LABEL, groupKind } from "@/lib/group-kind";
 
 const container = "mx-auto max-w-[1280px] px-[18px] md:px-8";
 const h2 = "font-display text-[24px] md:text-[32px]";
@@ -172,7 +173,7 @@ function PerformerRow({ show }: { show: ShowDetail }) {
   const href = performerPageHref(main);
   const sub =
     main.kind === "group"
-      ? `${main.is_club ? "Comedy club" : "Comedy group"}${main.members.length ? ` · ${main.members.length} comedians` : ""}`
+      ? `${GROUP_LABEL[groupKind(main)]}${main.members.length ? ` · ${main.members.length} comedians` : ""}`
       : show.performers.length > 1
         ? `With ${joinNames(show.performers.slice(1).map((p) => p.name))}`
         : "Comedian";

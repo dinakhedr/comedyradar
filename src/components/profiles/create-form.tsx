@@ -11,6 +11,7 @@ import { GROUP_LANGUAGES, GROUP_STYLES } from "@/lib/group-styles";
 import { SOCIAL_FIELDS, type ProfileKind } from "@/lib/profile-forms";
 import { SubmitButton } from "@/components/submit-button";
 import { AdminSaveRow } from "@/components/admin/admin-save-row";
+import type { GroupKind } from "@/lib/group-kind";
 
 type Country = { id: string; name: string };
 
@@ -182,22 +183,32 @@ export function MemberPicker({
 }
 
 /** Create a comedian or group profile (spec 11.3 and 11.4 item 2). */
+const GROUP_TYPES: { value: GroupKind; label: string; hint: string }[] = [
+  { value: "group", label: "Comedy group", hint: "Comedians who perform together. Yellow GROUP tag." },
+  { value: "club", label: "Comedy club", hint: "A club or open mic, no members. Teal CLUB tag." },
+  { value: "organiser", label: "Show organiser", hint: "A production house or venue that puts on shows, no members. Orange ORGANISER tag." },
+];
+
 /**
- * "This is a comedy club" tickbox (super admin only, Dina 2026-11-28). A club shows a teal CLUB
- * tag instead of the yellow GROUP tag. `club_field` tells the server the box was on the form.
+ * Type choice (super admin only): comedy group, comedy club (Dina 2026-11-28) or show organiser
+ * (Dina 2026-12-08). It sets the tag on the homepage, the Groups page, search and its own page.
+ * `club_field` tells the server the choice was on the form.
  */
-export function ClubField({ defaultChecked }: { defaultChecked: boolean }) {
+export function GroupTypeField({ defaultValue }: { defaultValue: GroupKind }) {
   return (
-    <label className="flex items-start gap-3">
+    <fieldset className="flex flex-col gap-2.5">
       <input type="hidden" name="club_field" value="1" />
-      <input type="checkbox" name="is_club" defaultChecked={defaultChecked} className="mt-0.5 h-5 w-5 shrink-0 accent-radar-purple" />
-      <span className="flex flex-col gap-0.5">
-        <span className={labelCls}>This is a comedy club</span>
-        <span className="text-sm text-radar-purple/80">
-          Shows a CLUB tag instead of GROUP on the homepage, the Groups page, search and its own page.
-        </span>
-      </span>
-    </label>
+      <legend className={`${labelCls} mb-2.5`}>Type</legend>
+      {GROUP_TYPES.map((t) => (
+        <label key={t.value} className="flex items-start gap-3">
+          <input type="radio" name="group_type" value={t.value} defaultChecked={defaultValue === t.value} className="mt-0.5 h-5 w-5 shrink-0 accent-radar-purple" />
+          <span className="flex flex-col gap-0.5">
+            <span className={labelCls}>{t.label}</span>
+            <span className="text-sm text-radar-purple/80">{t.hint}</span>
+          </span>
+        </label>
+      ))}
+    </fieldset>
   );
 }
 
@@ -257,7 +268,7 @@ export function CreateProfileForm({ kind, countries, admin = false }: { kind: Pr
         </h2>
         <TextField label={group ? "Group name in English" : "Name in English"} name="name" required error={e.name} defaultValue={v.name} />
         <TextField label={group ? "Group name in Arabic" : "Name in Arabic"} name="name_ar" lang="ar" dir="rtl" error={e.name_ar} defaultValue={v.name_ar} />
-        {group && admin && <ClubField defaultChecked={v.is_club === "on"} />}
+        {group && admin && <GroupTypeField defaultValue={(GROUP_TYPES.find((t) => t.value === v.group_type)?.value ?? "group") as GroupKind} />}
         <div className="flex flex-col gap-1.5">
           <label htmlFor={ids.bio} className={labelCls}>
             Short bio <span className="font-bold text-radar-purple/70">(optional)</span>

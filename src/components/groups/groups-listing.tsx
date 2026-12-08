@@ -9,6 +9,7 @@ import { NavSelect } from "../shows/nav-controls";
 import { getGroupsListing, type GroupListItem } from "@/lib/data/groups";
 import { formatShowDate } from "@/lib/dates";
 import { GROUP_LANGUAGES, GROUP_STYLES, languageLine, styleLabel } from "@/lib/group-styles";
+import { GROUP_TAG, GROUP_TONE, groupKind } from "@/lib/group-kind";
 import {
   filterGroups,
   groupsHref,
@@ -38,7 +39,7 @@ function GroupCard({ g }: { g: GroupListItem }) {
       )}
       <div className="flex flex-1 flex-col gap-2 px-4 pt-3.5 pb-4 md:gap-2.5 md:px-5 md:pt-[18px] md:pb-5">
         <div className="flex flex-wrap gap-1.5">
-          {g.is_club ? <Badge tone="teal">Club</Badge> : <Badge tone="yellow">Group</Badge>}
+          <Badge tone={GROUP_TONE[groupKind(g)]}>{GROUP_TAG[groupKind(g)]}</Badge>
           {g.on_tour && <Badge tone="pink">On tour</Badge>}
           {g.styles.slice(0, 2).map((s) => (
             <Badge key={s} tone="purple">

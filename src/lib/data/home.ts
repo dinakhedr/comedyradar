@@ -12,7 +12,7 @@ export const LISTING_CACHE = { stale: 60, revalidate: 600, expire: 3600 };
 export const SHOW_COLUMNS =
   "id, slug, title, starts_at, status, zone, display_signal, ticket_url, poster_url, tour_id, " +
   "city_name, city_slug, country_code, venue_name, headliner_type, headliner_name, headliner_slug, " +
-  "headliner_photo_url, headliner_is_club, comedian_ids, group_ids, performer_count, lineup_names, free_entry, equal_lineup";
+  "headliner_photo_url, headliner_is_club, headliner_is_organiser, comedian_ids, group_ids, performer_count, lineup_names, free_entry, equal_lineup";
 
 export type HomeSettings = {
   spotlightSlides: number;
@@ -145,7 +145,7 @@ export async function getTrackItems(limit: number): Promise<TrackItem[]> {
   const [comedians, groups, shows, tours] = await Promise.all([
     db.from("comedians").select("id, name, slug, photo_url, created_at").eq("status", "published")
       .order("created_at", { ascending: false }).limit(60),
-    db.from("comedy_groups").select("id, name, slug, photo_url, created_at, is_club, group_members(comedian_id, left_on, link_status)")
+    db.from("comedy_groups").select("id, name, slug, photo_url, created_at, is_club, is_organiser, group_members(comedian_id, left_on, link_status)")
       .eq("status", "published").order("created_at", { ascending: false }).limit(30),
     db.from("v_upcoming_shows").select("comedian_ids, group_ids").limit(500),
     db.from("v_tours").select("owner_type, owner_id").limit(100),
@@ -182,6 +182,7 @@ export async function getTrackItems(limit: number): Promise<TrackItem[]> {
         photo_url: g.photo_url,
         member_count: members.filter((m) => !m.left_on && m.link_status === "accepted").length,
         is_club: g.is_club === true,
+        is_organiser: g.is_organiser === true,
         upcoming_count: counts.get(g.id) ?? 0,
         on_tour: touring.has(g.id),
         created_at: g.created_at,

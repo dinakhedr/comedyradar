@@ -7,6 +7,7 @@ import { getProfileForSuperAdmin } from "@/lib/data/profile-edit";
 import { checkPodcast, PODCAST_LINKS, type PodcastErrors, type PodcastLink, type ProfileErrors, type ProfileKind } from "@/lib/profile-forms";
 import { addMembers, freeSlug, photoError, readProfileForm, text, uploadImage, UUID } from "@/lib/profile-server";
 import { createClient } from "@/lib/supabase/server";
+import { groupTypeFlags } from "@/lib/group-kind";
 
 /** Edit profile (spec 11.4 item 5). The database rules check every change again. */
 
@@ -47,9 +48,10 @@ export async function updateProfile(_prev: EditState, form: FormData): Promise<E
   const supabase = await createClient();
   const table = p.kind === "group" ? "comedy_groups" : "comedians";
   const update: Record<string, unknown> = { ...values };
-  // "This is a comedy club": only on the super admin's form; the database ignores it from anyone else.
+  // Type (group / comedy club / show organiser): only on the super admin's form; the database
+  // ignores it from anyone else.
   if (p.kind === "group" && form.get("club_field") === "1" && (await isSuperAdminNow())) {
-    update.is_club = form.get("is_club") === "on";
+    Object.assign(update, groupTypeFlags(form.get("group_type")));
   }
   if (file) {
     const url = await uploadImage(supabase, p.kind === "group" ? "groups" : "comedians", p.id, "photo", file);

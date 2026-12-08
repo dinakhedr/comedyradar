@@ -24,8 +24,13 @@ export function placeBadge(show: Pick<ShowRow, "country_code">): BadgeInfo | nul
   return { label: countryLabel(show.country_code), tone: "white", icon: "place" };
 }
 
-/** "Group show" pill, or a teal "Club show" one when the group is a comedy club (Dina, 2026-12-01). */
-export function groupShowBadge(show: { headliner_is_club?: boolean | null }, tone: BadgeTone): BadgeInfo {
+/**
+ * "Group show" pill, or a teal "Club show" one when the group is a comedy club (Dina, 2026-12-01).
+ * A show organiser's show (production house or venue, Dina 2026-12-08) is a "Lineup": the
+ * comedians are the draw, not the organiser.
+ */
+export function groupShowBadge(show: { headliner_is_club?: boolean | null; headliner_is_organiser?: boolean | null }, tone: BadgeTone): BadgeInfo {
+  if (show.headliner_is_organiser) return { label: "Lineup", tone, icon: "lineup" };
   return show.headliner_is_club ? { label: "Club show", tone: "teal", icon: "group" } : { label: "Group show", tone, icon: "group" };
 }
 
@@ -53,7 +58,10 @@ export function signalBadge(show: ShowRow): BadgeInfo | null {
 
 /** Type badge on a Spotlight slide (GROUP SHOW or CLUB SHOW, LINEUP, VISITING, ON TOUR, SOLO). */
 export function typeBadge(show: ShowRow): BadgeInfo {
-  if (show.headliner_type === "group") return show.headliner_is_club ? { label: "Club show", tone: "teal" } : { label: "Group show", tone: "purple" };
+  if (show.headliner_type === "group") {
+    if (show.headliner_is_organiser) return { label: "Lineup", tone: "purple" };
+    return show.headliner_is_club ? { label: "Club show", tone: "teal" } : { label: "Group show", tone: "purple" };
+  }
   if (show.zone === "inbound") return { label: "Visiting", tone: "purple" };
   if (show.zone === "outbound") return { label: "On tour", tone: "purple" };
   if (show.performer_count > 1) return { label: "Lineup", tone: "purple" };
@@ -75,8 +83,9 @@ export function performerHref(show: ShowRow): string | null {
  * is ticked (Dina, 2026-12-02); otherwise the card names just the main act.
  * Empty when the main act is alone.
  */
-export function lineupRest(show: Pick<ShowRow, "headliner_name" | "lineup_names" | "equal_lineup">): string[] {
-  if (!show.equal_lineup) return [];
+export function lineupRest(show: Pick<ShowRow, "headliner_name" | "lineup_names" | "equal_lineup" | "headliner_is_organiser">): string[] {
+  // A show organiser's show always lists its comedians (Dina, 2026-12-08).
+  if (!show.equal_lineup && !show.headliner_is_organiser) return [];
   const names = show.lineup_names ?? [];
   if (names.length < 2) return [];
   // The view lists the main act first; drop it however it is spelled there.

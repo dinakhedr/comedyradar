@@ -1,12 +1,14 @@
 import type { PillIcon } from "@/lib/show-display";
 
-export type BadgeTone = "pink" | "yellow" | "teal" | "purple" | "plum" | "outline" | "white";
+export type BadgeTone = "pink" | "yellow" | "teal" | "orange" | "purple" | "plum" | "outline" | "white";
 
 const tones: Record<BadgeTone, string> = {
   pink: "bg-laugh-pink text-radar-purple font-extrabold",
   yellow: "bg-spotlight-yellow text-radar-purple font-extrabold",
   // Comedy clubs (Dina, 2026-11-28).
   teal: "bg-club-teal text-radar-purple font-extrabold",
+  // Show organisers (Dina, 2026-12-08).
+  orange: "bg-organiser-orange text-radar-purple font-extrabold",
   purple: "bg-radar-purple text-white font-bold",
   plum: "bg-radar-plum text-white font-bold",
   outline: "border border-plum-line text-white font-bold",
