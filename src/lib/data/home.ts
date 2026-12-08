@@ -122,7 +122,7 @@ export async function getActiveTours(limit = 4): Promise<TourRow[]> {
   const { data, error } = await db
     .from("v_tours")
     .select(
-      "id, slug, name, poster_url, owner_type, owner_name, owner_slug, owner_photo_url, first_show_at, " +
+      "id, slug, name, poster_url, owner_type, owner_name, owner_slug, owner_photo_url, owner_is_club, owner_is_organiser, first_show_at, " +
         "last_show_at, next_show_at, show_count, country_count, cities",
     )
     .order("next_show_at")

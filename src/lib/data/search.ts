@@ -122,7 +122,7 @@ export async function searchRadar(q: string): Promise<SearchResults> {
       ? db
           .from("v_tours")
           .select(
-            "id, slug, name, poster_url, owner_type, owner_id, owner_name, owner_slug, owner_photo_url, first_show_at, " +
+            "id, slug, name, poster_url, owner_type, owner_id, owner_name, owner_slug, owner_photo_url, owner_is_club, owner_is_organiser, first_show_at, " +
               "last_show_at, next_show_at, next_city_name, show_count, country_count, cities",
           )
           .or(tourFilters.join(","))

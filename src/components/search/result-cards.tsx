@@ -125,7 +125,7 @@ export function TourResult({ tour }: { tour: TourRow }) {
       />
       <div className="flex min-w-0 flex-1 flex-col gap-1 md:gap-1.5">
         <p className="text-label font-extrabold tracking-widest text-laugh-pink uppercase">
-          {tour.owner_type === "group" ? "Group tour" : "Tour"} · {plural(tour.show_count, "show")}
+          {tour.owner_type === "group" ? `${GROUP_TAG[groupKind({ is_club: tour.owner_is_club, is_organiser: tour.owner_is_organiser })]} tour` : "Tour"} · {plural(tour.show_count, "show")}
         </p>
         <span className="font-display text-[19px] leading-tight group-hover:text-spotlight-yellow md:text-[28px]">
           <bdi lang={langOf(tour.name)}>{tour.name}</bdi>

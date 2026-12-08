@@ -155,8 +155,10 @@ function performerPageHref(p: ShowDetail["performers"][number]) {
 function PerformerRow({ show }: { show: ShowDetail }) {
   const main = show.performers[0];
   if (!main) return null;
+  // A show organiser (Dina, 2026-12-08) stands alone at the top; its comedians are under On stage.
+  const organiser = main.kind === "group" && main.is_organiser;
   // "Show all comedians equally" (Dina, 2026-12-01, option B): everyone side by side, like the main act.
-  if (show.equal_lineup && show.performers.length > 1) {
+  if (show.equal_lineup && show.performers.length > 1 && !organiser) {
     return (
       <ul aria-label="Lineup" className="flex flex-wrap gap-x-6 gap-y-3">
         {show.performers.map((p) => (

@@ -4,6 +4,7 @@ import { formatMonthRange } from "@/lib/dates";
 import { Badge } from "./badge";
 import { PosterImage } from "./placeholder-image";
 import { langOf } from "@/lib/seo";
+import { GROUP_TAG, GROUP_TONE, groupKind } from "@/lib/group-kind";
 
 /** One card per tour (not per show), with "View tour". No prices. */
 export function TourCard({ tour }: { tour: TourRow }) {
@@ -24,8 +25,8 @@ export function TourCard({ tour }: { tour: TourRow }) {
       />
       <div className="flex flex-1 flex-col gap-1.5 p-3.5 md:gap-2 md:px-5 md:pt-[18px] md:pb-5">
         <div>
-          <Badge tone={tour.owner_type === "group" ? "yellow" : "pink"}>
-            {tour.owner_type === "group" ? "Group" : "Comedian"}
+          <Badge tone={tour.owner_type === "group" ? GROUP_TONE[groupKind({ is_club: tour.owner_is_club, is_organiser: tour.owner_is_organiser })] : "pink"}>
+            {tour.owner_type === "group" ? GROUP_TAG[groupKind({ is_club: tour.owner_is_club, is_organiser: tour.owner_is_organiser })] : "Comedian"}
           </Badge>
         </div>
         <h3 className="font-display text-[21px] leading-tight md:text-[26px]">

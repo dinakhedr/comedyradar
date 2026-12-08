@@ -4,6 +4,7 @@ import { formatMonthRange, formatShowDate } from "@/lib/dates";
 import { Badge } from "./badge";
 import { PosterImage } from "./placeholder-image";
 import { langOf } from "@/lib/seo";
+import { GROUP_TONE, groupKind } from "@/lib/group-kind";
 
 /** Wide tour card for profile pages: poster, name, counts, city chips, next date, "View tour". */
 export function TourWideCard({ tour, label }: { tour: TourRow; label: string }) {
@@ -30,7 +31,7 @@ export function TourWideCard({ tour, label }: { tour: TourRow; label: string }) 
       />
       <div className="flex flex-col gap-2 p-4 md:px-7 md:py-[26px]">
         <div className="flex gap-1.5">
-          <Badge tone={tour.owner_type === "group" ? "yellow" : "pink"}>{label}</Badge>
+          <Badge tone={tour.owner_type === "group" ? GROUP_TONE[groupKind({ is_club: tour.owner_is_club, is_organiser: tour.owner_is_organiser })] : "pink"}>{label}</Badge>
         </div>
         <h3 className="font-display text-[24px] leading-tight md:text-[32px]">
           <Link href={`/tours/${tour.slug}`} className="hover:text-spotlight-yellow">
