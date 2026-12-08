@@ -255,3 +255,32 @@ describe("poster framing", () => {
     expect(sizedFlagSvg('<svg xmlns="x" viewBox="0 0 640 480"><path/></svg>')).toBe('<svg xmlns="x" viewBox="0 0 640 480" width="64" height="48"><path/></svg>');
   });
 });
+
+describe("show organiser shows and the Big name toggle (Dina, 2026-12-08)", () => {
+  const fekr = { id: "g2", name: "Fekr Production", name_ar: null, slug: "fekr-production", photo_url: null, instagram_url: "https://instagram.com/fekrproduction", is_organiser: true };
+  const ahmed = { ...comedian, id: "c4", name: "Ahmed Khairy", instagram_url: "https://instagram.com/ahmed.khairy" };
+  const show = toShowPost(
+    raw({
+      title: "Masr Betedhak",
+      show_performers: [
+        { comedian_id: null, group_id: "g2", link_status: "accepted", billing_order: 1, comedians: null, comedy_groups: fekr },
+        { comedian_id: "c4", group_id: null, link_status: "accepted", billing_order: 2, comedians: ahmed },
+      ],
+    }),
+  )!;
+  it("starts with the show name big and the comedians small, organiser left out", () => {
+    expect(showPostHeadings(show)).toEqual({ name: "Masr Betedhak", title: "Ahmed Khairy" });
+    expect(showPostHeadings(show, "act")).toEqual({ name: "Fekr Production", title: "Masr Betedhak" });
+  });
+  it("credits the organiser on its own line, not in the lineup", () => {
+    const caption = showPostCaption(show);
+    expect(caption.startsWith("Masr Betedhak is on the radar 📡")).toBe(true);
+    expect(caption).toContain("🎬 Organised by @fekrproduction\n🎤 Lineup: @ahmed.khairy\n");
+    expect(showPostCaption(show, "new", "act").startsWith("Fekr Production is on the radar 📡")).toBe(true);
+  });
+  it("lets any show lead with the show name", () => {
+    const solo = toShowPost(raw())!;
+    expect(showPostHeadings(solo, "show")).toEqual({ name: "Ana Zay Elfol Maly", title: "Taha Desouky" });
+    expect(showPostCaption(solo, "new", "show").startsWith("Ana Zay Elfol Maly is on the radar 📡")).toBe(true);
+  });
+});
