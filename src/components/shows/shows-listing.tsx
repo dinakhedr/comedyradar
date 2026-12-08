@@ -25,6 +25,7 @@ import {
 } from "@/lib/shows-filters";
 import { FilterSheet, NavCheckbox, NavSelect, type NavOption } from "./nav-controls";
 import { ViewSwitch } from "./view-switch";
+import { PerformerSearch } from "./performer-search";
 import { calendarHrefFromList } from "@/lib/shows-calendar";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
@@ -186,7 +187,7 @@ function MoreControls({ c, idPrefix }: { c: Ctx; idPrefix: string }) {
   }
   return (
     <>
-      <NavSelect id={`${idPrefix}-performer`} label="Performer" value={performerValue} options={performerOptions} className="md:w-auto" />
+      <PerformerSearch id={`${idPrefix}-performer`} value={performerValue} options={performerOptions} className="md:w-[230px]" />
       <NavSelect
         id={`${idPrefix}-type`}
         label="Comedians or groups"

@@ -3,13 +3,13 @@ import { getCities } from "@/lib/data/home";
 import { SearchIcon } from "../icons";
 import { FilterChips, FilterChipsSkeleton } from "./filter-chips";
 
-/** Hero: "On the radar this month", full-width search and filter chips (spec 5.2). */
+/** Hero: "Your next laugh is on the radar" (Dina, 2026-12-08), full-width search and filter chips (spec 5.2). */
 export async function Hero({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const cities = await getCities();
   return (
     <section className="mx-auto flex max-w-[1280px] flex-col gap-3.5 px-[18px] pt-3 pb-6 md:gap-5 md:px-8 md:pt-6 md:pb-10">
       <h1 className="font-display text-[40px] leading-none md:text-display-xl">
-        On the radar <span className="text-spotlight-yellow">this month</span>
+        Your next <span className="text-spotlight-yellow">laugh</span> is on the radar
       </h1>
       <p className="hidden text-lg leading-7 text-lavender-text md:block">
         Every stand-up show in Egypt and our comedians on tour, in one place.
