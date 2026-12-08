@@ -9,8 +9,8 @@ import { DEFAULT_FILTERS, LANGUAGE_OPTIONS, TYPE_OPTIONS, type ShowsFilters, typ
 export const CALENDAR_DEFAULT_COUNTRY = "EG";
 /** How many months ahead the › arrow can go. */
 export const CALENDAR_MONTHS_AHEAD = 12;
-/** Shows listed in a desktop day box before "+N more". */
-export const CALENDAR_CELL_MAX = 3;
+/** Shows listed in a desktop day box before "+N more" (compact boxes, 2026-12-08). */
+export const CALENDAR_CELL_MAX = 2;
 
 export type YearMonth = { y: number; m: number };
 
@@ -215,4 +215,29 @@ export function shortTime(date: Date): string {
   const p = cairoParts(date);
   const h = p.hour % 12 === 0 ? 12 : p.hour % 12;
   return `${h}${p.minute ? `:${pad(p.minute)}` : ""} ${p.hour < 12 ? "AM" : "PM"}`;
+}
+
+/** The month a day (YYYY-MM-DD) is in. */
+export function monthOfDay(iso: string): YearMonth {
+  return { y: Number(iso.slice(0, 4)), m: Number(iso.slice(5, 7)) };
+}
+
+/** The day n days after (or before) a day. */
+export function addDays(iso: string, n: number): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  const at = new Date(Date.UTC(y, m - 1, d + n));
+  return dayIso(at.getUTCFullYear(), at.getUTCMonth() + 1, at.getUTCDate());
+}
+
+/**
+ * The day panel's ‹ › days: the day before (not before today) and the day after
+ * (not past the last month the calendar shows). Null when there is no such day.
+ */
+export function dayMover(iso: string, now: Date): { prev: string | null; next: string | null } {
+  const today = cairoDayIso(now);
+  const last = addMonths(currentMonth(now), CALENDAR_MONTHS_AHEAD);
+  const lastDay = dayIso(last.y, last.m, daysIn(last));
+  const prev = addDays(iso, -1);
+  const next = addDays(iso, 1);
+  return { prev: prev >= today ? prev : null, next: next <= lastDay ? next : null };
 }
