@@ -14,7 +14,7 @@ import { ChevronDown, DashboardIcon, ShieldIcon, SignOutIcon, UserIcon } from ".
  * then My account, Dashboard, Admin panel (super admin only) and Sign out, each with an icon.
  */
 export function AccountMenu({ viewer }: { viewer: Viewer }) {
-  const { name, email, photo, isSuperAdmin } = viewer;
+  const { name, email, photo, isSuperAdmin, hasDashboard } = viewer;
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
 
@@ -68,12 +68,14 @@ export function AccountMenu({ viewer }: { viewer: Viewer }) {
               </span>
               My account
             </Link>
-            <Link role="menuitem" href="/dashboard" onClick={close} className={item}>
-              <span className={icon}>
-                <DashboardIcon size={18} />
-              </span>
-              Dashboard
-            </Link>
+            {hasDashboard && (
+              <Link role="menuitem" href="/dashboard" onClick={close} className={item}>
+                <span className={icon}>
+                  <DashboardIcon size={18} />
+                </span>
+                Dashboard
+              </Link>
+            )}
             {isSuperAdmin && (
               <Link role="menuitem" href="/admin" onClick={close} className={item}>
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-stage-black text-white">
