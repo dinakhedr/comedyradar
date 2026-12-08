@@ -1,0 +1,129 @@
+import { describe, expect, it } from "vitest";
+import { parseShowsFilters } from "./shows-filters";
+import {
+  addMonths,
+  calendarHref,
+  calendarHrefFromList,
+  calendarToShowsFilters,
+  dayHeading,
+  groupByDay,
+  listHrefFromCalendar,
+  monthWeeks,
+  parseCalendarFilters,
+  pickDay,
+  shortTime,
+} from "./shows-calendar";
+
+// 8 Dec 2026, 9 PM in Cairo (UTC+2).
+const now = new Date("2026-12-08T19:00:00Z");
+
+describe("parseCalendarFilters", () => {
+  it("opens on this month and Egypt", () => {
+    const f = parseCalendarFilters({}, now);
+    expect(f.month).toEqual({ y: 2026, m: 12 });
+    expect(f.country).toBe("EG");
+    expect(f.day).toBeNull();
+  });
+  it("reads all countries, a month and a day", () => {
+    const f = parseCalendarFilters({ in: "all", month: "2027-01", day: "2027-01-15" }, now);
+    expect(f.country).toBeNull();
+    expect(f.month).toEqual({ y: 2027, m: 1 });
+    expect(f.day).toBe("2027-01-15");
+  });
+  it("keeps months between this month and 12 months ahead", () => {
+    expect(parseCalendarFilters({ month: "2025-05" }, now).month).toEqual({ y: 2026, m: 12 });
+    expect(parseCalendarFilters({ month: "2030-01" }, now).month).toEqual({ y: 2027, m: 12 });
+    expect(parseCalendarFilters({ month: "2026-13" }, now).month).toEqual({ y: 2026, m: 12 });
+  });
+  it("drops a day outside the month", () => {
+    expect(parseCalendarFilters({ day: "2027-01-03" }, now).day).toBeNull();
+    expect(parseCalendarFilters({ month: "2027-02", day: "2027-02-30" }, now).day).toBeNull();
+  });
+});
+
+describe("calendarHref", () => {
+  const f = parseCalendarFilters({}, now);
+  it("leaves the defaults out", () => {
+    expect(calendarHref(f, {}, now)).toBe("/shows/calendar");
+  });
+  it("adds month, day, country and filters", () => {
+    expect(calendarHref(f, { month: { y: 2027, m: 1 } }, now)).toBe("/shows/calendar?month=2027-01");
+    expect(calendarHref(f, { country: null }, now)).toBe("/shows/calendar?in=all");
+    expect(calendarHref(f, { day: "2026-12-10", city: "cairo", comedian: "momos" }, now)).toBe(
+      "/shows/calendar?day=2026-12-10&city=cairo&comedian=momos",
+    );
+  });
+  it("clears the day when the month changes", () => {
+    const g = { ...f, day: "2026-12-10" };
+    expect(calendarHref(g, { month: { y: 2027, m: 1 } }, now)).toBe("/shows/calendar?month=2027-01");
+  });
+});
+
+describe("switching between List and Calendar", () => {
+  it("keeps country, city and performer", () => {
+    const list = parseShowsFilters({ in: "lb", city: "beirut", comedian: "x", when: "weekend" });
+    expect(calendarHrefFromList(list)).toBe("/shows/calendar?in=lb&city=beirut&comedian=x");
+    expect(calendarHrefFromList(parseShowsFilters({}))).toBe("/shows/calendar");
+    const cal = parseCalendarFilters({ city: "cairo" }, now);
+    expect(listHrefFromCalendar(cal)).toBe("/shows?in=eg&city=cairo");
+    expect(listHrefFromCalendar(parseCalendarFilters({ in: "all" }, now))).toBe("/shows");
+  });
+});
+
+describe("calendarToShowsFilters", () => {
+  it("asks for the whole month", () => {
+    const s = calendarToShowsFilters(parseCalendarFilters({ month: "2027-02" }, now));
+    expect(s).toMatchObject({ when: "dates", from: "2027-02-01", to: "2027-02-28", country: "EG" });
+  });
+});
+
+describe("monthWeeks", () => {
+  it("starts weeks on Sunday", () => {
+    const weeks = monthWeeks({ y: 2026, m: 12 }); // 1 Dec 2026 is a Tuesday
+    expect(weeks).toHaveLength(5);
+    expect(weeks[0][0]).toEqual({ iso: "2026-11-29", day: 29, inMonth: false });
+    expect(weeks[0][2]).toEqual({ iso: "2026-12-01", day: 1, inMonth: true });
+    expect(weeks[4][6]).toEqual({ iso: "2027-01-02", day: 2, inMonth: false });
+  });
+  it("has 4 weeks for a February that starts on Sunday", () => {
+    expect(monthWeeks({ y: 2026, m: 2 })).toHaveLength(4);
+  });
+});
+
+describe("groupByDay", () => {
+  it("uses Cairo days and sorts by time", () => {
+    const m = groupByDay([
+      { starts_at: "2026-12-10T19:00:00Z" },
+      { starts_at: "2026-12-10T17:30:00Z" },
+      { starts_at: "2026-12-10T22:30:00Z" }, // 00:30 on 11 Dec in Cairo
+    ]);
+    expect(m.get("2026-12-10")?.map((s) => s.starts_at)).toEqual(["2026-12-10T17:30:00Z", "2026-12-10T19:00:00Z"]);
+    expect(m.get("2026-12-11")).toHaveLength(1);
+  });
+});
+
+describe("pickDay", () => {
+  const f = parseCalendarFilters({}, now);
+  it("uses the picked day", () => {
+    expect(pickDay({ ...f, day: "2026-12-20" }, new Map(), now)).toBe("2026-12-20");
+  });
+  it("uses today when it has shows, else the next day with shows", () => {
+    expect(pickDay(f, new Map([["2026-12-08", [1]], ["2026-12-10", [1]]]), now)).toBe("2026-12-08");
+    expect(pickDay(f, new Map([["2026-12-10", [1]]]), now)).toBe("2026-12-10");
+    expect(pickDay(f, new Map(), now)).toBe("2026-12-08");
+  });
+  it("uses the first day with shows in another month", () => {
+    const g = parseCalendarFilters({ month: "2027-01" }, now);
+    expect(pickDay(g, new Map([["2027-01-09", [1]], ["2027-01-04", [1]]]), now)).toBe("2027-01-04");
+    expect(pickDay(g, new Map(), now)).toBeNull();
+  });
+});
+
+describe("labels", () => {
+  it("formats day headings and short times", () => {
+    expect(dayHeading("2026-12-10")).toEqual({ weekday: "Thursday", date: "10 December", short: "Thu 10 Dec" });
+    expect(shortTime(new Date("2026-12-10T18:00:00Z"))).toBe("8 PM");
+    expect(shortTime(new Date("2026-12-10T17:30:00Z"))).toBe("7:30 PM");
+    expect(addMonths({ y: 2026, m: 12 }, 1)).toEqual({ y: 2027, m: 1 });
+  });
+});
