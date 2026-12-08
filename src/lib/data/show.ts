@@ -83,7 +83,7 @@ export async function getShow(slug: string): Promise<ShowDetail | null> {
       "id, slug, title, description, starts_at, ends_at, doors_at, good_to_know, status, zone, signal, created_at, updated_at, price_min, " +
         "price_max, currency, ticket_url, poster_url, poster_tall_url, language, age_rating, equal_lineup, free_entry, " +
         "cities!inner(name, slug, countries!inner(name, code)), " +
-        "venues(name, slug, address, map_url, capacity, status), tours(name, slug, status, poster_url, poster_tall_url), " +
+        "venues!shows_venue_id_fkey(name, slug, address, map_url, capacity, status), tours(name, slug, status, poster_url, poster_tall_url), " +
         `show_performers(billing_order, is_special_guest, comedians(${PERSON}), ` +
         `comedy_groups(${PERSON}, is_club, is_organiser, group_members(display_order, left_on, comedians(${PERSON}))))`,
     )

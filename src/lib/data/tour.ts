@@ -83,7 +83,7 @@ export async function getTour(slug: string): Promise<TourDetail | null> {
       `id, slug, name, description, poster_url, poster_tall_url, comedians(${PERSON}), ` +
         `comedy_groups(${PERSON}, is_club, is_organiser, group_members(display_order, left_on, comedians(${PERSON}))), ` +
         "shows(id, slug, title, starts_at, status, zone, signal, created_at, ticket_url, free_entry, " +
-        "cities!inner(name, countries!inner(name, code)), venues(name, status))",
+        "cities!inner(name, countries!inner(name, code)), venues!shows_venue_id_fkey(name, status))",
     )
     .eq("slug", slug)
     .eq("status", "published")

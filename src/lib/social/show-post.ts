@@ -17,7 +17,7 @@ export const DEFAULT_TIME_ZONE = "Africa/Cairo";
 export const SHOW_POST_SELECT =
   "id, slug, title, starts_at, status, poster_url, poster_tall_url, tour_id, equal_lineup, free_entry, ticket_url, " +
   "tours(name, poster_url, poster_tall_url), " +
-  "venues(name, area, cities(name, countries(code, name))), " +
+  "venues!shows_venue_id_fkey(name, area, cities(name, countries(code, name))), " +
   "cities(name, countries(code, name)), " +
   "show_performers(comedian_id, group_id, link_status, billing_order, is_special_guest, comedians(id, name, name_ar, slug, photo_url, instagram_url), " +
   "comedy_groups(id, name, name_ar, slug, photo_url, instagram_url, is_organiser))";
