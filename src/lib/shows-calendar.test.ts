@@ -11,6 +11,9 @@ import {
   monthWeeks,
   parseCalendarFilters,
   pickDay,
+  addDays,
+  dayMover,
+  monthOfDay,
   shortTime,
 } from "./shows-calendar";
 
@@ -125,5 +128,19 @@ describe("labels", () => {
     expect(shortTime(new Date("2026-12-10T18:00:00Z"))).toBe("8 PM");
     expect(shortTime(new Date("2026-12-10T17:30:00Z"))).toBe("7:30 PM");
     expect(addMonths({ y: 2026, m: 12 }, 1)).toEqual({ y: 2027, m: 1 });
+  });
+});
+
+describe("day panel helpers", () => {
+  const now = new Date("2026-12-08T10:00:00Z");
+  it("adds days across months and years", () => {
+    expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
+    expect(addDays("2027-03-01", -1)).toBe("2027-02-28");
+    expect(monthOfDay("2027-01-05")).toEqual({ y: 2027, m: 1 });
+  });
+  it("moves between days, never before today or past the last month", () => {
+    expect(dayMover("2026-12-10", now)).toEqual({ prev: "2026-12-09", next: "2026-12-11" });
+    expect(dayMover("2026-12-08", now)).toEqual({ prev: null, next: "2026-12-09" });
+    expect(dayMover("2027-12-31", now)).toEqual({ prev: "2027-12-30", next: null });
   });
 });
