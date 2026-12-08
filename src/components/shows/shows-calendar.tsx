@@ -303,7 +303,8 @@ export async function ShowsCalendar({ searchParams }: { searchParams: SP }) {
                       className="flex min-w-0 gap-1.5 rounded-[7px] bg-radar-purple px-1.5 py-1 text-[12.5px] leading-tight whitespace-nowrap hover:bg-black/30"
                     >
                       <span className="shrink-0 font-extrabold text-spotlight-yellow">{shortTime(new Date(s.starts_at))}</span>
-                      <span className="truncate font-bold">
+                      {/* dir="auto": an Arabic title is cut at its end (left), not its start */}
+                      <span dir="auto" className="truncate text-left font-bold">
                         <Title show={s} />
                       </span>
                     </Link>
