@@ -24,6 +24,8 @@ import {
   type ShowsFilters,
 } from "@/lib/shows-filters";
 import { FilterSheet, NavCheckbox, NavSelect, type NavOption } from "./nav-controls";
+import { ViewSwitch } from "./view-switch";
+import { calendarHrefFromList } from "@/lib/shows-calendar";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
@@ -34,7 +36,7 @@ const chipOff = "border-plum-line font-bold text-white hover:border-spotlight-ye
 const rowLabel = "w-16 shrink-0 text-[13px] font-extrabold tracking-[1px] text-lavender-text";
 
 /** The badge on an All shows card: the Coming up badge, or ON TOUR for shows abroad. */
-function listBadge(show: ShowRow): BadgeInfo | null {
+export function listBadge(show: ShowRow): BadgeInfo | null {
   return cardBadge(show) ?? (show.zone === "outbound" ? { label: "On tour", tone: "purple", icon: "tour" } : null);
 }
 
@@ -302,9 +304,12 @@ export async function ShowsListing({ searchParams, city }: { searchParams: SP; c
               </>
             )}
           </h1>
-          <p className="text-sm text-lavender-text md:text-[17px]">
-            {upcoming} upcoming {upcoming === 1 ? "show" : "shows"} in Egypt and on tour
-          </p>
+          <div className="flex w-full flex-col gap-3 md:w-auto md:flex-row md:items-center md:gap-5">
+            <p className="text-sm text-lavender-text md:text-[17px]">
+              {upcoming} upcoming {upcoming === 1 ? "show" : "shows"} in Egypt and on tour
+            </p>
+            <ViewSwitch view="list" listHref={href(c)} calendarHref={calendarHrefFromList(f)} className="w-full md:w-auto" />
+          </div>
         </div>
         <SearchForm c={c} />
       </section>

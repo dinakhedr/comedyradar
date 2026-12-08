@@ -573,3 +573,20 @@ export function LockIcon({ className, size = 20 }: IconProps) {
     </svg>
   );
 }
+
+export function CalendarIcon({ className, size = 20 }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <rect x="3.5" y="5" width="17" height="15" rx="2.5" />
+      <path d="M3.5 10 H20.5 M8 3 V7 M16 3 V7" />
+    </svg>
+  );
+}
+
+export function ListIcon({ className, size = 20 }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <path d="M9 6 H20 M9 12 H20 M9 18 H20 M4.5 6 H4.6 M4.5 12 H4.6 M4.5 18 H4.6" />
+    </svg>
+  );
+}

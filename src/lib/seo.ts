@@ -158,6 +158,7 @@ export const ROBOTS_DISALLOW = [
 export const STATIC_SITEMAP: { path: string; changeFrequency: "daily" | "weekly" | "monthly" | "yearly"; priority: number }[] = [
   { path: "/", changeFrequency: "daily", priority: 1 },
   { path: "/shows", changeFrequency: "daily", priority: 0.9 },
+  { path: "/shows/calendar", changeFrequency: "daily", priority: 0.7 },
   { path: "/tours", changeFrequency: "daily", priority: 0.8 },
   { path: "/comedians", changeFrequency: "weekly", priority: 0.8 },
   { path: "/groups", changeFrequency: "weekly", priority: 0.7 },

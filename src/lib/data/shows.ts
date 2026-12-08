@@ -17,15 +17,16 @@ export type PerformerOption = { kind: "comedian" | "group"; name: string; slug: 
 
 /** Trending is sorted here, not in the database, so it reads at most this many shows. */
 const TRENDING_LIMIT = 500;
+/** Most shows read for one calendar month. */
+const CALENDAR_LIMIT = 1000;
 
-/** One page of the All shows list for the given filters (spec 7.1). */
-export async function getShowsPage(f: ShowsFilters): Promise<ShowsPage> {
-  "use cache";
-  cacheLife(LISTING_CACHE);
-  cacheTag("shows", "profiles");
-  const db = createPublicClient();
-  if (!db) return { shows: [], total: 0 };
+type Db = NonNullable<ReturnType<typeof createPublicClient>>;
 
+/**
+ * The upcoming-shows query with every All shows filter applied (no order or
+ * paging), or null when the picked performer does not exist.
+ */
+async function filteredShows(db: Db, f: ShowsFilters) {
   // Performer filter: a comedian's own shows plus the shows of their current groups.
   let performer: string | null = null;
   if (f.comedian) {
@@ -35,7 +36,7 @@ export async function getShowsPage(f: ShowsFilters): Promise<ShowsPage> {
       .eq("slug", f.comedian)
       .eq("status", "published")
       .maybeSingle();
-    if (!data) return { shows: [], total: 0 };
+    if (!data) return null;
     const groups = ((data.group_members ?? []) as { group_id: string; left_on: string | null }[])
       .filter((m) => !m.left_on)
       .map((m) => m.group_id);
@@ -44,7 +45,7 @@ export async function getShowsPage(f: ShowsFilters): Promise<ShowsPage> {
       .join(",");
   } else if (f.group) {
     const { data } = await db.from("comedy_groups").select("id").eq("slug", f.group).eq("status", "published").maybeSingle();
-    if (!data) return { shows: [], total: 0 };
+    if (!data) return null;
     performer = `group_ids.cs.{${data.id}}`;
   }
 
@@ -64,6 +65,20 @@ export async function getShowsPage(f: ShowsFilters): Promise<ShowsPage> {
   // Only one or() filter per request: when both are set, wrap them in one and().
   if (performer && search) q = q.or(`and(or(${performer}),or(${search}))`);
   else if (performer || search) q = q.or((performer ?? search)!);
+  // Wrapped: a query builder is awaitable, so returning it bare would run it.
+  return { q };
+}
+
+/** One page of the All shows list for the given filters (spec 7.1). */
+export async function getShowsPage(f: ShowsFilters): Promise<ShowsPage> {
+  "use cache";
+  cacheLife(LISTING_CACHE);
+  cacheTag("shows", "profiles");
+  const db = createPublicClient();
+  if (!db) return { shows: [], total: 0 };
+  const found = await filteredShows(db, f);
+  if (!found) return { shows: [], total: 0 };
+  let q = found.q;
 
   const offset = (f.page - 1) * SHOWS_PER_PAGE;
   if (f.sort === "trending") {
@@ -77,6 +92,20 @@ export async function getShowsPage(f: ShowsFilters): Promise<ShowsPage> {
   const { data, error, count } = await q.range(offset, offset + SHOWS_PER_PAGE - 1);
   if (error) console.error("getShowsPage", error.message);
   return { shows: (data ?? []) as unknown as ShowRow[], total: count ?? 0 };
+}
+
+/** Every show of a calendar month (Pick dates filter = the whole month), soonest first. */
+export async function getCalendarShows(f: ShowsFilters): Promise<ShowRow[]> {
+  "use cache";
+  cacheLife(LISTING_CACHE);
+  cacheTag("shows", "profiles");
+  const db = createPublicClient();
+  if (!db) return [];
+  const found = await filteredShows(db, f);
+  if (!found) return [];
+  const { data, error } = await found.q.order("starts_at").limit(CALENDAR_LIMIT);
+  if (error) console.error("getCalendarShows", error.message);
+  return (data ?? []) as unknown as ShowRow[];
 }
 
 /** All upcoming shows in every zone (the title line "[N] upcoming shows"). */
