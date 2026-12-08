@@ -263,7 +263,16 @@ async function TourContent({ params }: { params: PageProps<"/tours/[slug]">["par
       {/* On this tour */}
       <section aria-labelledby="on-tour" className={`${container} flex flex-col gap-3 pb-8 md:gap-5 md:pb-14`}>
         <h2 id="on-tour" className={h2}>
-          On this <span className="text-laugh-pink">tour</span>
+          {owner.kind === "group" && owner.is_organiser ? (
+            // A show organiser runs the tour; it does not perform on it (Dina, 2026-12-08).
+            <>
+              Organised <span className="text-laugh-pink">by</span>
+            </>
+          ) : (
+            <>
+              On this <span className="text-laugh-pink">tour</span>
+            </>
+          )}
         </h2>
         {owner.kind === "group" ? (
           <LineupCard group={owner} comedians={owner.members} />

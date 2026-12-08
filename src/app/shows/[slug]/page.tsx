@@ -289,11 +289,14 @@ function DetailsPanel({ show }: { show: ShowDetail }) {
 
 function OnStage({ show }: { show: ShowDetail }) {
   if (show.performers.length === 0) return null;
-  const group = show.performers.find((p) => p.kind === "group") ?? null;
+  const found = show.performers.find((p) => p.kind === "group") ?? null;
+  // A show organiser (Dina, 2026-12-08) is not on stage: it is shown at the top of the page only.
+  const group = found && found.kind === "group" && found.is_organiser ? null : found;
   const comedians: (Person & { special_guest?: boolean })[] = [
     ...(group && group.kind === "group" ? group.members : []),
     ...show.performers.filter((p) => p.kind === "comedian"),
   ].filter((p, i, all) => all.findIndex((x) => x.id === p.id) === i);
+  if (!group && comedians.length === 0) return null;
 
   return (
     <section aria-labelledby="on-stage" className={`${container} flex flex-col gap-3 pb-8 md:gap-5 md:pb-14`}>
