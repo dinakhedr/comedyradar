@@ -26,7 +26,9 @@ async function SignInContent({ searchParams }: { searchParams: PageProps<"/signi
   const next = safeNext(first(sp.next));
   const notice = NOTICES[first(sp.error) ?? ""];
   // Already signed in: the header's "Sign in" button leads straight to the dashboard.
-  if (process.env.NEXT_PUBLIC_SUPABASE_URL) {
+  // Not when a page just sent them here because their account couldn't be read
+  // (?error=signin): going straight back would loop between the two pages.
+  if (process.env.NEXT_PUBLIC_SUPABASE_URL && first(sp.error) !== "signin") {
     const { data } = await (await createClient()).auth.getClaims();
     if (data?.claims) redirect(next);
   }
