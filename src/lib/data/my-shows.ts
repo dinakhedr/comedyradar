@@ -155,7 +155,7 @@ export async function getMyShows(f: ShowsListFilters): Promise<ShowsList> {
     supabase
       .from("shows")
       .select(
-        "id, slug, title, starts_at, status, signal, signal_request, ticket_url, tour_id, city_id, cities(name), venues(name), tours(name), " +
+        "id, slug, title, starts_at, status, signal, signal_request, ticket_url, tour_id, city_id, cities(name), venues!shows_venue_id_fkey(name), tours(name), " +
           "show_performers(billing_order, comedians(name), comedy_groups(name))",
       )
       .in("id", ids.slice(0, 1000))

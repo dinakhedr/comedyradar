@@ -35,7 +35,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/admin/shows
   const supabase = await createClient();
   const [{ data }, { count: spots }] = await Promise.all([
     ids.length
-      ? supabase.from("shows").select("id, title, starts_at, status, tour_id, venues(name), cities(name)").in("id", ids).order("starts_at")
+      ? supabase.from("shows").select("id, title, starts_at, status, tour_id, venues!shows_venue_id_fkey(name), cities(name)").in("id", ids).order("starts_at")
       : Promise.resolve({ data: [] }),
     ids.length
       ? supabase.from("spotlight_placements").select("id", { count: "exact", head: true }).in("show_id", ids)

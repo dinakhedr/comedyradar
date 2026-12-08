@@ -50,7 +50,7 @@ export type EditableTour = {
 };
 
 const DATE_FIELDS =
-  "id, title, starts_at, doors_at, status, city_id, venue_id, ticket_url, price_min, price_max, currency, language, age_rating, cities(name), venues(name)";
+  "id, title, starts_at, doors_at, status, city_id, venue_id, ticket_url, price_min, price_max, currency, language, age_rating, cities(name), venues!shows_venue_id_fkey(name)";
 type RawDate = Omit<TourDate, "city_name" | "venue_name"> & { cities: { name: string } | null; venues: { name: string } | null };
 const toDate = ({ cities, venues, ...d }: RawDate): TourDate => ({ ...d, city_name: cities?.name ?? null, venue_name: venues?.name ?? null });
 
