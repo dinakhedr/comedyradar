@@ -9,6 +9,7 @@ import { checkDisplayName } from "@/lib/account-forms";
 import { getAdminAccount, requireSuperAdmin } from "@/lib/data/admin";
 import { text, UUID } from "@/lib/profile-server";
 import { createClient as createSupabase } from "@supabase/supabase-js";
+import { promoteMember } from "@/lib/promote-member";
 import { createClient } from "@/lib/supabase/server";
 
 /** Admin Accounts (spec 11.5 item 5). Passwords are never seen: a reset sends the person a link from Supabase Auth. */
@@ -166,6 +167,7 @@ export async function grantAccountAccess(form: FormData): Promise<void> {
     p_role: role,
   });
   if (error) console.error("admin_grant_access", error.message);
+  if (!error && data === "ok") await promoteMember(id);
   refresh();
   back(form, !error && data === "ok" ? "access_added" : "error");
 }
