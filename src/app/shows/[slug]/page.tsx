@@ -152,26 +152,29 @@ function performerPageHref(p: ShowDetail["performers"][number]) {
   return p.kind === "group" ? `/groups/${p.slug}` : `/comedians/${p.slug}`;
 }
 
+function LineupRow({ performers }: { performers: ShowDetail["performers"] }) {
+  return (
+    <ul aria-label="Lineup" className="flex flex-wrap gap-x-6 gap-y-3">
+      {performers.map((p) => (
+        <li key={`${p.kind}:${p.id}`} className="flex items-center gap-3">
+          <Avatar person={p} ring={actRing(p)} size="h-11 w-11 md:h-12 md:w-12" />
+          <Link href={performerPageHref(p)} className="text-[17px] font-extrabold text-spotlight-yellow hover:text-white md:text-[19px]">
+            {p.name}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function PerformerRow({ show }: { show: ShowDetail }) {
   const main = show.performers[0];
   if (!main) return null;
-  // A show organiser (Dina, 2026-12-08) stands alone at the top; its comedians are under On stage.
+  // A show organiser (Dina, 2026-12-08) stands on its own line; with "Show all comedians equally"
+  // ticked, the comedians follow side by side on the line below.
   const organiser = main.kind === "group" && main.is_organiser;
   // "Show all comedians equally" (Dina, 2026-12-01, option B): everyone side by side, like the main act.
-  if (show.equal_lineup && show.performers.length > 1 && !organiser) {
-    return (
-      <ul aria-label="Lineup" className="flex flex-wrap gap-x-6 gap-y-3">
-        {show.performers.map((p) => (
-          <li key={`${p.kind}:${p.id}`} className="flex items-center gap-3">
-            <Avatar person={p} ring={actRing(p)} size="h-11 w-11 md:h-12 md:w-12" />
-            <Link href={performerPageHref(p)} className="text-[17px] font-extrabold text-spotlight-yellow hover:text-white md:text-[19px]">
-              {p.name}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    );
-  }
+  if (show.equal_lineup && show.performers.length > 1 && !organiser) return <LineupRow performers={show.performers} />;
   const href = performerPageHref(main);
   const sub =
     main.kind === "group"
@@ -179,7 +182,7 @@ function PerformerRow({ show }: { show: ShowDetail }) {
       : show.performers.length > 1
         ? `With ${joinNames(show.performers.slice(1).map((p) => p.name))}`
         : "Comedian";
-  return (
+  const lead = (
     <div className="flex items-center gap-3">
       <Avatar person={main} ring={actRing(main)} size="h-11 w-11 md:h-12 md:w-12" />
       <div className="flex min-w-0 flex-col">
@@ -188,6 +191,13 @@ function PerformerRow({ show }: { show: ShowDetail }) {
         </Link>
         <span className="text-[13px] text-lavender-text md:text-small">{sub}</span>
       </div>
+    </div>
+  );
+  if (!(organiser && show.equal_lineup && show.performers.length > 1)) return lead;
+  return (
+    <div className="flex flex-col gap-4">
+      {lead}
+      <LineupRow performers={show.performers.slice(1)} />
     </div>
   );
 }
