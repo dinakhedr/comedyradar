@@ -19,6 +19,8 @@ export type ShowRow = {
   headliner_photo_url: string | null;
   /** The main act is a group ticked as a comedy club. */
   headliner_is_club: boolean;
+  /** The main act is a group set as a show organiser (production house or venue). */
+  headliner_is_organiser?: boolean;
   comedian_ids: string[];
   group_ids: string[];
   performer_count: number;
@@ -59,6 +61,8 @@ export type TrackItem = {
   member_count: number;
   /** Groups only: a comedy club, shown with a CLUB tag instead of GROUP. */
   is_club: boolean;
+  /** Groups only: a show organiser, shown with an ORGANISER tag. */
+  is_organiser?: boolean;
   upcoming_count: number;
   on_tour: boolean;
   created_at: string;

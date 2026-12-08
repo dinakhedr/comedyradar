@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getHomeSettings, getTrackItems } from "@/lib/data/home";
 import type { TrackItem } from "@/lib/data/types";
 import { CoverImage } from "../placeholder-image";
+import { GROUP_BG, GROUP_BORDER, GROUP_TAG, groupKind } from "@/lib/group-kind";
 
 function subline(item: TrackItem): string {
   if (item.on_tour) return "On tour";
@@ -44,7 +45,7 @@ export async function ComediansToTrack() {
               <span className="relative block">
                 <span
                   className={`block h-[92px] w-[92px] overflow-hidden rounded-full border-[3px] md:h-28 md:w-28 ${
-                    item.kind === "comedian" ? "border-laugh-pink" : item.is_club ? "border-club-teal" : "border-spotlight-yellow"
+                    item.kind === "comedian" ? "border-laugh-pink" : GROUP_BORDER[groupKind(item)]
                   }`}
                 >
                   <CoverImage src={item.photo_url} alt="" iconSize={44} className="h-full w-full" tone="deep" />
@@ -52,10 +53,10 @@ export async function ComediansToTrack() {
                 {item.kind === "group" && (
                   <span
                     className={`absolute -bottom-1.5 left-1/2 -translate-x-1/2 rounded-md px-2 py-[3px] text-[11px] font-extrabold tracking-wider text-radar-purple ${
-                      item.is_club ? "bg-club-teal" : "bg-spotlight-yellow"
+                      GROUP_BG[groupKind(item)]
                     }`}
                   >
-                    {item.is_club ? "CLUB" : "GROUP"}
+                    {GROUP_TAG[groupKind(item)].toUpperCase()}
                   </span>
                 )}
               </span>

@@ -430,6 +430,29 @@ reset role;
 select pg_temp.check((select is_club and bio = 'club bio' from public.comedy_groups where slug = 'style-test'),
   'a group admin edit keeps the club flag');
 
+-- Show organiser flag (Dina, 2026-12-08): only the super admin sets it; never both club and organiser.
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+update public.comedy_groups set is_organiser = true, is_club = false where slug = 'style-test';
+reset role;
+select pg_temp.check((select is_club and not is_organiser from public.comedy_groups where slug = 'style-test'),
+  'a group admin cannot make the group a show organiser');
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
+set local request.jwt.claim.aal = 'aal2';
+update public.comedy_groups set is_organiser = true, is_club = false where slug = 'style-test';
+reset role;
+select pg_temp.check((select is_organiser and not is_club from public.comedy_groups where slug = 'style-test'),
+  'the super admin marks a group as a show organiser');
+savepoint both_flags;
+do $$ begin
+  update public.comedy_groups set is_club = true where slug = 'style-test';
+  raise exception 'both flags allowed';
+exception when check_violation then null;
+end $$;
+release savepoint both_flags;
+select pg_temp.check(true, 'a group cannot be both a club and a show organiser');
+
 set local role authenticated;
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
 select pg_temp.check((select total = 2 from public.my_page_stats(current_date - 30) where kind = 'group_view'),

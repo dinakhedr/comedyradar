@@ -22,7 +22,9 @@ export function ShowCard({ show, now, badge: override }: { show: ShowRow; now: D
   // Whole lineup on one line, main act first (Dina, 2026-12-01, option A), only when
   // "Show all comedians equally" is ticked (2026-12-02); cut with "…" when long.
   const rest = lineupRest(show);
-  const names = show.headliner_name ? [show.headliner_name, ...rest].join(", ") : undefined;
+  // A show organiser's show (Dina, 2026-12-08) names only its comedians: they are the draw.
+  const lead = show.headliner_is_organiser && rest.length > 0 ? null : show.headliner_name;
+  const names = lead ? [lead, ...rest].join(", ") : rest.join(", ") || undefined;
 
   return (
     <article className="relative flex items-center gap-3 rounded-2xl bg-radar-plum p-3 md:flex-col md:items-stretch md:gap-0 md:overflow-hidden md:rounded-card md:p-0">
@@ -58,17 +60,17 @@ export function ShowCard({ show, now, badge: override }: { show: ShowRow; now: D
           </Link>
         </h3>
         <p className="truncate text-[13px] text-lavender-text md:text-[15px] md:font-bold md:text-white" title={rest.length ? names : undefined}>
-          {show.headliner_name &&
+          {lead &&
             (performer ? (
               <Link href={performer} className="hover:underline">
-                {show.headliner_name}
+                {lead}
               </Link>
             ) : (
-              show.headliner_name
+              lead
             ))}
-          {rest.length > 0 && `, ${rest.join(", ")}`}
+          {rest.length > 0 && `${lead ? ", " : ""}${rest.join(", ")}`}
           <span className="md:hidden">
-            {show.headliner_name ? " · " : ""}
+            {names ? " · " : ""}
             {show.city_name}
           </span>
         </p>

@@ -17,6 +17,7 @@ import { SITE_URL } from "@/lib/site";
 import { detailOpenGraph, langOf, posterOrBackup } from "@/lib/seo";
 import { shortDate, splitDates, tourStats, tourZoneLabel } from "@/lib/tour-page";
 import { TrackView } from "@/components/page-tracker";
+import { GROUP_LABEL, GROUP_TAG, GROUP_TONE, groupKind } from "@/lib/group-kind";
 
 const container = "mx-auto max-w-[1280px] px-[18px] md:px-8";
 const h2 = "font-display text-[24px] md:text-[40px]";
@@ -154,8 +155,8 @@ async function TourContent({ params }: { params: PageProps<"/tours/[slug]">["par
           >
             <div className="flex flex-col gap-3.5 md:gap-4">
               <div className="flex flex-wrap gap-1.5 md:gap-2">
-                <Badge tone={owner.kind === "comedian" ? "pink" : owner.is_club ? "teal" : "yellow"} size="md">
-                  {owner.kind === "comedian" ? "Comedian tour" : owner.is_club ? "Club tour" : "Group tour"}
+                <Badge tone={owner.kind === "comedian" ? "pink" : GROUP_TONE[groupKind(owner)]} size="md">
+                  {owner.kind === "comedian" ? "Comedian tour" : `${GROUP_TAG[groupKind(owner)]} tour`}
                 </Badge>
                 {zone && (
                   <Badge tone="purple" size="md">
@@ -172,7 +173,7 @@ async function TourContent({ params }: { params: PageProps<"/tours/[slug]">["par
                   </Link>
                   <span className="text-[13px] text-lavender-text md:text-small">
                     {owner.kind === "group"
-                      ? `${owner.is_club ? "Comedy club" : "Comedy group"}${owner.members.length ? ` · ${owner.members.length} comedians` : ""}`
+                      ? `${GROUP_LABEL[groupKind(owner)]}${owner.members.length ? ` · ${owner.members.length} comedians` : ""}`
                       : "Comedian"}
                   </span>
                 </div>

@@ -42,7 +42,7 @@ export type ShowDetail = {
   free_entry: boolean;
 };
 
-export type Performer = (Person & { kind: "group"; is_club: boolean; members: Person[] }) | (Person & { kind: "comedian"; special_guest?: boolean });
+export type Performer = (Person & { kind: "group"; is_club: boolean; is_organiser: boolean; members: Person[] }) | (Person & { kind: "comedian"; special_guest?: boolean });
 
 type Raw = Omit<ShowDetail, "city" | "venue" | "tour" | "performers"> & {
   cities: { name: string; slug: string; countries: { name: string; code: string } };
@@ -56,6 +56,7 @@ type Raw = Omit<ShowDetail, "city" | "venue" | "tour" | "performers"> & {
       | (Person & {
           status: string;
           is_club: boolean | null;
+          is_organiser: boolean | null;
           group_members: {
             display_order: number;
             left_on: string | null;
@@ -84,7 +85,7 @@ export async function getShow(slug: string): Promise<ShowDetail | null> {
         "cities!inner(name, slug, countries!inner(name, code)), " +
         "venues(name, slug, address, map_url, capacity, status), tours(name, slug, status, poster_url, poster_tall_url), " +
         `show_performers(billing_order, is_special_guest, comedians(${PERSON}), ` +
-        `comedy_groups(${PERSON}, is_club, group_members(display_order, left_on, comedians(${PERSON}))))`,
+        `comedy_groups(${PERSON}, is_club, is_organiser, group_members(display_order, left_on, comedians(${PERSON}))))`,
     )
     .eq("slug", slug)
     .in("status", ["published", "sold_out", "cancelled"])
@@ -105,7 +106,7 @@ export async function getShow(slug: string): Promise<ShowDetail | null> {
           .filter((m) => !m.left_on && pub(m.comedians))
           .sort((a, b) => a.display_order - b.display_order)
           .map((m) => person(m.comedians!));
-        return [{ kind: "group" as const, ...person(g), is_club: g.is_club === true, members }];
+        return [{ kind: "group" as const, ...person(g), is_club: g.is_club === true, is_organiser: g.is_organiser === true, members }];
       }
       if (pub(p.comedians)) return [{ kind: "comedian" as const, ...person(p.comedians), special_guest: p.is_special_guest === true }];
       return [];
