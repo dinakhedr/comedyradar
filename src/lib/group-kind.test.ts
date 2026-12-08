@@ -22,9 +22,9 @@ describe("groupTypeFlags", () => {
 });
 
 describe("show organiser shows", () => {
-  it("are a Lineup, not a Group show", () => {
-    expect(groupShowBadge({ headliner_is_organiser: true }, "purple")).toEqual({ label: "Lineup", tone: "purple", icon: "lineup" });
-    expect(groupShowBadge({ headliner_is_club: true }, "purple").label).toBe("Club show");
+  it("get an orange Organiser show pill", () => {
+    expect(groupShowBadge({ headliner_is_organiser: true })).toEqual({ label: "Organiser show", tone: "orange", icon: "group" });
+    expect(groupShowBadge({ headliner_is_club: true }).label).toBe("Club show");
   });
 
   it("always list their comedians on the card", () => {

@@ -26,12 +26,13 @@ export function placeBadge(show: Pick<ShowRow, "country_code">): BadgeInfo | nul
 
 /**
  * "Group show" pill, or a teal "Club show" one when the group is a comedy club (Dina, 2026-12-01).
- * A show organiser's show (production house or venue, Dina 2026-12-08) is a "Lineup": the
- * comedians are the draw, not the organiser.
+ * A show organiser's show (production house or venue) gets an orange "Organiser show" pill
+ * (Dina, 2026-12-08).
  */
-export function groupShowBadge(show: { headliner_is_club?: boolean | null; headliner_is_organiser?: boolean | null }, tone: BadgeTone): BadgeInfo {
-  if (show.headliner_is_organiser) return { label: "Lineup", tone, icon: "lineup" };
-  return show.headliner_is_club ? { label: "Club show", tone: "teal", icon: "group" } : { label: "Group show", tone, icon: "group" };
+export function groupShowBadge(show: { headliner_is_club?: boolean | null; headliner_is_organiser?: boolean | null }): BadgeInfo {
+  if (show.headliner_is_organiser) return { label: "Organiser show", tone: "orange", icon: "group" };
+  // Same colour as the group's own tag: yellow GROUP, teal CLUB, orange ORGANISER (Dina, 2026-12-08).
+  return show.headliner_is_club ? { label: "Club show", tone: "teal", icon: "group" } : { label: "Group show", tone: "yellow", icon: "group" };
 }
 
 /** The one badge on a Coming up card (sold out, signal, group show or visiting). */
@@ -42,7 +43,7 @@ export function cardBadge(show: ShowRow): BadgeInfo | null {
   if (show.display_signal === "strong") return { label: "Strong", tone: "pink", icon: "strong" };
   if (show.display_signal === "fading") return { label: "Fading", tone: "pink", icon: "fading" };
   if (show.display_signal === "new") return { label: "New", tone: "yellow", icon: "new" };
-  if (show.headliner_type === "group") return groupShowBadge(show, "purple");
+  if (show.headliner_type === "group") return groupShowBadge(show);
   if (show.zone === "inbound") return { label: "Visiting", tone: "pink", icon: "visiting" };
   return null;
 }
@@ -59,8 +60,8 @@ export function signalBadge(show: ShowRow): BadgeInfo | null {
 /** Type badge on a Spotlight slide (GROUP SHOW or CLUB SHOW, LINEUP, VISITING, ON TOUR, SOLO). */
 export function typeBadge(show: ShowRow): BadgeInfo {
   if (show.headliner_type === "group") {
-    if (show.headliner_is_organiser) return { label: "Lineup", tone: "purple" };
-    return show.headliner_is_club ? { label: "Club show", tone: "teal" } : { label: "Group show", tone: "purple" };
+    if (show.headliner_is_organiser) return { label: "Organiser show", tone: "orange" };
+    return show.headliner_is_club ? { label: "Club show", tone: "teal" } : { label: "Group show", tone: "yellow" };
   }
   if (show.zone === "inbound") return { label: "Visiting", tone: "purple" };
   if (show.zone === "outbound") return { label: "On tour", tone: "purple" };

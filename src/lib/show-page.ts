@@ -30,7 +30,7 @@ export function showBadges(
   const kind = performers[0]?.kind;
   if (kind === "group") {
     const g = performers[0];
-    badges.push(groupShowBadge({ headliner_is_club: g.is_club, headliner_is_organiser: g.is_organiser }, "plum"));
+    badges.push(groupShowBadge({ headliner_is_club: g.is_club, headliner_is_organiser: g.is_organiser }));
   }
   else if (performers.length > 1) badges.push({ label: "Lineup", tone: "plum", icon: "lineup" });
   else if (performers.length) badges.push({ label: "Solo", tone: "plum", icon: "solo" });
