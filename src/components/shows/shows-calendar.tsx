@@ -30,6 +30,7 @@ import {
 } from "@/lib/shows-calendar";
 import { FilterSheet, NavSelect, type NavOption } from "./nav-controls";
 import { listBadge } from "./shows-listing";
+import { PerformerSearch } from "./performer-search";
 import { ViewSwitch } from "./view-switch";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
@@ -84,7 +85,7 @@ function MoreControls({ c, idPrefix }: { c: Ctx; idPrefix: string }) {
   }
   return (
     <>
-      <NavSelect id={`${idPrefix}-performer`} label="Performer" value={performerValue} options={performerOptions} className="md:w-auto" />
+      <PerformerSearch id={`${idPrefix}-performer`} value={performerValue} options={performerOptions} className="md:w-[230px]" />
       <NavSelect
         id={`${idPrefix}-type`}
         label="Comedians or groups"
@@ -165,20 +166,14 @@ export async function ShowsCalendar({ searchParams }: { searchParams: SP }) {
         </div>
       </section>
 
-      {/* Desktop filters */}
+      {/* Desktop filters: one row (Dina, 2026-12-08) */}
       <section aria-label="Filters" className={`${container} hidden pb-6 md:block`}>
-        <div className="flex flex-wrap items-center gap-2.5 rounded-[20px] bg-radar-plum px-[22px] py-4">
-          <div role="group" aria-label="Where" className="flex flex-wrap items-center gap-2.5">
-            <span className={rowLabel}>WHERE</span>
-            <CountryControl c={c} id="d-country" />
-            <CityControl c={c} id="d-city" />
-          </div>
-          <div role="group" aria-label="More filters" className="flex flex-wrap items-center gap-2.5 lg:ml-4">
-            <span className={rowLabel}>MORE</span>
-            <MoreControls c={c} idPrefix="d" />
-          </div>
+        <div className="flex flex-wrap items-center gap-2.5 rounded-[20px] bg-radar-plum px-[22px] py-4 xl:flex-nowrap">
+          <CountryControl c={c} id="d-country" />
+          <CityControl c={c} id="d-city" />
+          <MoreControls c={c} idPrefix="d" />
           {isFiltered(f) && (
-            <Link href={clearHref(c)} scroll={false} className="ml-auto min-h-11 px-1 py-2.5 text-[15px] font-extrabold text-spotlight-yellow underline hover:text-white">
+            <Link href={clearHref(c)} scroll={false} className="ml-auto min-h-11 shrink-0 px-1 py-2.5 text-[15px] font-extrabold whitespace-nowrap text-spotlight-yellow underline hover:text-white">
               Clear all
             </Link>
           )}
