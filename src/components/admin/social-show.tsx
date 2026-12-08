@@ -8,13 +8,14 @@ import { ErrorNote, SuccessNote } from "@/components/status-note";
 import { byCountryName, flagOf } from "@/lib/countries";
 import { formatShowDate } from "@/lib/dates";
 import { instagramHandle } from "@/lib/social/text";
-import { DEFAULT_POSTER_FRAME, showDateParts, SHOW_POST_TEMPLATES, showPostCaption, type PosterFrame, type ShowPost, type ShowPostTemplate } from "@/lib/social/show-post";
+import { DEFAULT_POSTER_FRAME, defaultLead, showDateParts, SHOW_POST_TEMPLATES, showPostCaption, type PosterFrame, type ShowPost, type ShowPostLead, type ShowPostTemplate } from "@/lib/social/show-post";
 
 const norm = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[ً-ٰٟ̀-ͯ]/g, "").replace(/\s+/g, " ").trim();
 const CAPTION_MAX = 2200;
 
-function imageUrl(id: string, frame: PosterFrame, download = false) {
+function imageUrl(id: string, frame: PosterFrame, lead: ShowPostLead, download = false) {
   const u = new URLSearchParams();
+  u.set("lead", lead);
   if (frame.zoom !== DEFAULT_POSTER_FRAME.zoom) u.set("zoom", String(frame.zoom));
   if (frame.x !== DEFAULT_POSTER_FRAME.x) u.set("posX", String(frame.x));
   if (frame.y !== DEFAULT_POSTER_FRAME.y) u.set("posY", String(frame.y));
@@ -46,6 +47,8 @@ export function SocialShow({ shows, initialId }: { shows: ShowPost[]; initialId:
   const [failedSrc, setFailedSrc] = useState("");
   const [copied, setCopied] = useState(0);
   const [copyFailed, setCopyFailed] = useState(false);
+  // "Big name" toggle (Dina, 2026-12-08): null = the show's default.
+  const [leadChoice, setLeadChoice] = useState<ShowPostLead | null>(null);
 
   useEffect(() => {
     const t = setTimeout(() => setDebouncedFrame(frame), 400);
@@ -79,8 +82,9 @@ export function SocialShow({ shows, initialId }: { shows: ShowPost[]; initialId:
   }, [shows, q, country, city, from, to, past, now]);
 
   const filtered = Boolean(q || country || city || from || to);
-  const preview = picked ? imageUrl(picked.id, debouncedFrame) : "";
-  const download = picked ? imageUrl(picked.id, frame, true) : "";
+  const lead: ShowPostLead = picked ? (picked.title ? (leadChoice ?? defaultLead(picked)) : "act") : "act";
+  const preview = picked ? imageUrl(picked.id, debouncedFrame, lead) : "";
+  const download = picked ? imageUrl(picked.id, frame, lead, true) : "";
   const failed = Boolean(preview) && failedSrc === preview;
   const loading = Boolean(preview) && loadedSrc !== preview && !failed;
   const source = picked ? (picked.poster ? "poster" : picked.performer.photo_url ? "photo" : "none") : "none";
@@ -89,6 +93,7 @@ export function SocialShow({ shows, initialId }: { shows: ShowPost[]; initialId:
     setId(s.id);
     setFrame(DEFAULT_POSTER_FRAME);
     setDebouncedFrame(DEFAULT_POSTER_FRAME);
+    setLeadChoice(null);
     setCopied(0);
     setCopyFailed(false);
     window.history.replaceState(window.history.state, "", `/admin/social?tab=show&show=${encodeURIComponent(s.id)}`);
@@ -105,7 +110,7 @@ export function SocialShow({ shows, initialId }: { shows: ShowPost[]; initialId:
   async function copyLink() {
     if (!picked) return;
     try {
-      await navigator.clipboard.writeText(new URL(imageUrl(picked.id, frame), window.location.origin).toString());
+      await navigator.clipboard.writeText(new URL(imageUrl(picked.id, frame, lead), window.location.origin).toString());
       setCopyFailed(false);
       setCopied((n) => n + 1);
     } catch {
@@ -257,6 +262,7 @@ export function SocialShow({ shows, initialId }: { shows: ShowPost[]; initialId:
             {failed && <ErrorNote>The image could not be made. Please try again.</ErrorNote>}
             {source === "photo" && <p className="text-sm text-radar-purple/75">This show has no poster, so the {picked.performer.kind === "group" ? "group" : "comedian"}&rsquo;s photo is used.</p>}
             {source === "none" && <p className="text-sm text-radar-purple/75">This show has no poster and the {picked.performer.kind === "group" ? "group" : "comedian"} has no photo, so the frame is plain purple.</p>}
+            {picked.title && <LeadToggle show={picked} lead={lead} onChange={setLeadChoice} />}
             {source !== "none" && <PosterControls frame={frame} onChange={setFrame} />}
 
             <div className="flex flex-wrap items-center gap-2">
@@ -274,7 +280,7 @@ export function SocialShow({ shows, initialId }: { shows: ShowPost[]; initialId:
           </>
         )}
       </section>
-      {picked && <CaptionBox key={picked.id} show={picked} />}
+      {picked && <CaptionBox key={picked.id} show={picked} lead={lead} />}
     </div>
   );
 }
@@ -320,10 +326,43 @@ function PosterControls({ frame, onChange }: { frame: PosterFrame; onChange: (f:
   );
 }
 
+/**
+ * "Big name" toggle (Dina, 2026-12-08): the show name or the performer goes big on the image
+ * and leads the caption. Starts on the show name for a show organiser's show.
+ */
+function LeadToggle({ show, lead, onChange }: { show: ShowPost; lead: ShowPostLead; onChange: (v: ShowPostLead) => void }) {
+  const options: { value: ShowPostLead; label: string }[] = [
+    { value: "show", label: "Show name" },
+    { value: "act", label: show.performer.name },
+  ];
+  return (
+    <div className="flex flex-col gap-2">
+      <p id="lead-label" className={labelCls}>
+        Big name on the image
+      </p>
+      <div role="radiogroup" aria-labelledby="lead-label" className="flex flex-wrap gap-2">
+        {options.map((o) => (
+          <button
+            key={o.value}
+            type="button"
+            role="radio"
+            aria-checked={lead === o.value}
+            onClick={() => onChange(o.value)}
+            className={`inline-flex min-h-11 max-w-full items-center truncate rounded-button px-3 text-[15px] font-extrabold ${lead === o.value ? "bg-radar-purple text-white" : "border-2 border-radar-purple/25 hover:bg-lavender"}`}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+      <p className="text-sm text-radar-purple/75">Also changes the first line of the caption.</p>
+    </div>
+  );
+}
+
 /** Instagram caption: pick a template, edit the words, copy. */
-function CaptionBox({ show }: { show: ShowPost }) {
+function CaptionBox({ show, lead }: { show: ShowPost; lead: ShowPostLead }) {
   const [template, setTemplate] = useState<ShowPostTemplate>("new");
-  const auto = showPostCaption(show, template);
+  const auto = showPostCaption(show, template, lead);
   const [edited, setEdited] = useState<{ base: string; text: string } | null>(null);
   const text = edited && edited.base === auto ? edited.text : auto;
   const [copied, setCopied] = useState(0);

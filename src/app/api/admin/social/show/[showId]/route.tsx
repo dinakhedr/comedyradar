@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import { SHOW_POST_SIZE, ShowPostImage } from "@/lib/social/show-post-image";
 import { flagDataUrl, imageDataUrl, socialAssets, superAdminClient } from "@/lib/social/server";
-import { posterFrameOf, SHOW_POST_SELECT, showPostFileName, showPostHeadings, toShowPost, type RawShowPost } from "@/lib/social/show-post";
+import { defaultLead, posterFrameOf, SHOW_POST_SELECT, showPostFileName, showPostHeadings, toShowPost, type RawShowPost } from "@/lib/social/show-post";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const plain = (body: string, status: number) => new Response(body, { status, headers: { "cache-control": "no-store" } });
@@ -9,7 +9,8 @@ const plain = (body: string, status: number) => new Response(body, { status, hea
 /**
  * Show Instagram image (docs/social-templates.md, template 2), 1080 × 1350 PNG.
  * Super admin only (with 2-step): everyone else gets 403.
- * ?zoom=, ?posX=, ?posY= move the poster in its frame; ?download=1 saves it as a file and logs it.
+ * ?zoom=, ?posX=, ?posY= move the poster in its frame; ?lead=show|act picks the big name;
+ * ?download=1 saves it as a file and logs it.
  */
 export async function GET(request: Request, ctx: RouteContext<"/api/admin/social/show/[showId]">) {
   const supabase = await superAdminClient();
@@ -47,7 +48,8 @@ export async function GET(request: Request, ctx: RouteContext<"/api/admin/social
   const headers: Record<string, string> = { "cache-control": "private, no-store" };
   if (download) headers["content-disposition"] = `attachment; filename="${showPostFileName(show.slug, show.startsAt, show.timeZone)}"`;
 
-  const headings = showPostHeadings(show);
+  const leadParam = sp.get("lead");
+  const headings = showPostHeadings(show, leadParam === "show" || leadParam === "act" ? leadParam : defaultLead(show));
   return new ImageResponse(
     (
       <ShowPostImage
