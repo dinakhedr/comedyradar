@@ -400,7 +400,7 @@ export type AdminAccountRow = {
     access_id?: string;
     profile_id?: string;
     name: string;
-    kind: "comedian" | "group";
+    kind: "comedian" | "group" | "venue";
     slug: string;
     role: "manager" | "moderator";
     via_team: boolean;

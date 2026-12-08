@@ -6,7 +6,7 @@ import { useActionState, useId, useState } from "react";
 import { claimProfile, type ClaimState } from "@/app/actions/profiles";
 import { errorCls, FormMessage, inputCls, labelCls } from "@/components/auth/fields";
 import { card, outlineBtn, yellowBtn } from "@/components/dashboard/ui";
-import { AVAILABLE_PROOFS, claimRelations, PROOF_METHODS, type ProfileKind } from "@/lib/profile-forms";
+import { claimRelations, PROOF_METHODS, proofsFor, type ClaimKind } from "@/lib/profile-forms";
 import type { GroupKind } from "@/lib/group-kind";
 import { SubmitButton } from "@/components/submit-button";
 
@@ -45,7 +45,7 @@ export function CopyLink({ url, label }: { url: string; label: string }) {
   );
 }
 
-function ProofField({ method, error }: { method: string; error?: string }) {
+function ProofField({ method, error, kind }: { method: string; error?: string; kind: ClaimKind }) {
   const id = useId();
   const field = {
     official_dm: { label: "Instagram account you will message from", placeholder: "@yourname", type: "text", auto: "off" },
@@ -72,8 +72,9 @@ function ProofField({ method, error }: { method: string; error?: string }) {
             Write and sign a short letter like this one, then upload a photo or PDF of it:
             <br />
             <em>
-              &ldquo;I, [comedian or group name], authorise [your name] to manage my Comedy Radar page on my behalf.
-              Signed, [name], [date], [phone or email].&rdquo;
+              {kind === "venue"
+                ? "\u201CI, [owner or general manager of the venue], authorise [your name] to manage [venue name]\u2019s Comedy Radar page. Signed, [name], [date], [phone or email].\u201D"
+                : "\u201CI, [comedian or group name], authorise [your name] to manage my Comedy Radar page on my behalf. Signed, [name], [date], [phone or email].\u201D"}
             </em>
           </p>
         </details>
@@ -165,7 +166,7 @@ export function ClaimForm({
   area = "dashboard",
   groupKind = null,
 }: {
-  kind: ProfileKind;
+  kind: ClaimKind;
   profileId: string;
   profileName: string;
   email: string;
@@ -176,7 +177,7 @@ export function ClaimForm({
   const [state, action, pending] = useActionState<ClaimState, FormData>(claimProfile, {});
   const [method, setMethod] = useState<string>("official_dm");
   const e = state.errors ?? {};
-  const methods = PROOF_METHODS.filter((m) => AVAILABLE_PROOFS.includes(m.value));
+  const methods = PROOF_METHODS.filter((m) => proofsFor(kind).includes(m.value));
 
   if (state.done) return <Done done={state.done} profileName={profileName} email={email} area={area} />;
 
@@ -226,7 +227,7 @@ export function ClaimForm({
               </label>
               {on && (
                 <div className="pl-8">
-                  <ProofField method={m.value} error={m.value === "document" ? e.file : e.proof} />
+                  <ProofField kind={kind} method={m.value} error={m.value === "document" ? e.file : e.proof} />
                 </div>
               )}
             </div>

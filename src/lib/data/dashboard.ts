@@ -162,3 +162,38 @@ export async function getOverview(profiles: ManagedProfile[], picked: ManagedPro
     clicks: stats.clicks,
   };
 }
+
+/** A venue this account manages (venue Managers, 8 Dec 2026). */
+export type ManagedVenue = {
+  id: string;
+  name: string;
+  slug: string;
+  city: string;
+  area: string | null;
+  address: string | null;
+  website: string | null;
+  map_url: string | null;
+  instagram_url: string | null;
+  facebook_url: string | null;
+  logo_url: string | null;
+  status: string;
+};
+
+/** Venues the account is the Manager of. */
+export const getMyVenues = cache(async (): Promise<ManagedVenue[]> => {
+  const account = await requireAccount();
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("profile_access")
+    .select("venues(id, name, slug, area, address, website, map_url, instagram_url, facebook_url, logo_url, status, cities(name))")
+    .eq("account_id", account.id)
+    .eq("status", "active")
+    .eq("role", "manager")
+    .not("venue_id", "is", null);
+  if (error) console.error("getMyVenues", error.message);
+  type Raw = { venues: (Omit<ManagedVenue, "city"> & { cities: { name: string } | null }) | null };
+  return ((data ?? []) as unknown as Raw[])
+    .flatMap((r) => (r.venues ? [r.venues] : []))
+    .map(({ cities, ...v }) => ({ ...v, city: cities?.name ?? "" }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+});

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { publicPagePath } from "@/lib/claim-paths";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -175,9 +176,9 @@ async function Content({ params, searchParams }: { params: PageProps<"/admin/acc
             <ul className="flex flex-col">
               {a.profiles.map((p) => (
                 <li key={`${p.kind}-${p.slug}`} className={row}>
-                  <Link href={`/${p.kind === "group" ? "groups" : "comedians"}/${p.slug}`} className="min-w-0 flex-1 font-extrabold break-words hover:underline">
+                  <Link href={publicPagePath(p.kind, p.slug)} className="min-w-0 flex-1 font-extrabold break-words hover:underline">
                     {p.name}
-                    <span className="ml-1.5 text-xs font-bold text-radar-purple/70">{p.kind === "group" ? "Group" : "Comedian"}</span>
+                    <span className="ml-1.5 text-xs font-bold text-radar-purple/70">{p.kind === "group" ? "Group" : p.kind === "venue" ? "Venue" : "Comedian"}</span>
                     {p.via_team && <span className="ml-1.5 text-xs font-bold text-radar-purple/70">through a team</span>}
                   </Link>
                   {p.access_id ? (
@@ -187,7 +188,7 @@ async function Content({ params, searchParams }: { params: PageProps<"/admin/acc
                         <input type="hidden" name="access" value={p.access_id} />
                         <select name="role" defaultValue={p.role} aria-label={`Role on ${p.name}`} className={`${inputCls} min-h-11 w-36 bg-white`}>
                           <option value="manager">{ROLE_LABELS.manager}</option>
-                          <option value="moderator">{ROLE_LABELS.moderator}</option>
+                          {p.kind !== "venue" && <option value="moderator">{ROLE_LABELS.moderator}</option>}
                         </select>
                         <SubmitButton className={saveBtn} aria-label={`Save role on ${p.name}`} title="Save role">
                           <SaveIcon />
