@@ -28,7 +28,7 @@ describe("card pills", () => {
 
 describe("club shows", () => {
   it("say Club show in teal when the group is a comedy club", () => {
-    expect(cardBadge(show({ headliner_type: "group" }))).toEqual({ label: "Group show", tone: "purple", icon: "group" });
+    expect(cardBadge(show({ headliner_type: "group" }))).toEqual({ label: "Group show", tone: "yellow", icon: "group" });
     expect(cardBadge(show({ headliner_type: "group", headliner_is_club: true }))).toEqual({ label: "Club show", tone: "teal", icon: "group" });
     expect(typeBadge(show({ headliner_type: "group", headliner_is_club: true }))).toEqual({ label: "Club show", tone: "teal" });
   });
