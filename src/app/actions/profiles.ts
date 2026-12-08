@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { claimArea } from "@/lib/claim-paths";
 import { updateTag } from "next/cache";
 import {
   checkClaim,
@@ -165,7 +166,8 @@ async function makeProfile(form: FormData, accountId: string, admin: boolean): P
   }
 
   updateTag("profiles");
-  redirect(`/dashboard/profiles?created=${kind === "group" ? "g" : "c"}:${slug}`);
+  const created = `${kind === "group" ? "g" : "c"}:${slug}`;
+  redirect(claimArea(form.get("area")) === "account" ? `/account/claims?created=${created}` : `/dashboard/profiles?created=${created}`);
 }
 
 // ---------------------------------------------------------------------------

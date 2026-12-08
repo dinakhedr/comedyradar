@@ -273,7 +273,7 @@ export async function ComediansListing({ searchParams }: { searchParams: SP }) {
             <p className="text-sm text-lavender-text md:text-base">Claim your profile to add your bio, shows and podcast links.</p>
           </div>
           <Link
-            href="/dashboard/profiles/new"
+            href="/account/claims/new"
             className="flex min-h-12 shrink-0 items-center justify-center rounded-button bg-spotlight-yellow px-7 text-[15px] font-extrabold text-radar-purple hover:bg-white md:text-base"
           >
             Claim your profile

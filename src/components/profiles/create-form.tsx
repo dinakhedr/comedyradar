@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useEffect, useId, useState, useTransition } from "react";
 import { adminCreateProfile, createProfile, findComedians, type CreateState } from "@/app/actions/profiles";
 import { adminEditPath } from "@/lib/admin-paths";
+import { CLAIM_PATHS, type ClaimArea } from "@/lib/claim-paths";
 import { errorCls, FormMessage, inputCls, labelCls } from "@/components/auth/fields";
 import { card, outlineBtn, yellowBtn } from "@/components/dashboard/ui";
 import { PhotoCropField } from "@/components/profiles/photo-crop-field";
@@ -212,7 +213,18 @@ export function GroupTypeField({ defaultValue }: { defaultValue: GroupKind }) {
   );
 }
 
-export function CreateProfileForm({ kind, countries, admin = false }: { kind: ProfileKind; countries: Country[]; admin?: boolean }) {
+export function CreateProfileForm({
+  kind,
+  countries,
+  admin = false,
+  area = "dashboard",
+}: {
+  kind: ProfileKind;
+  countries: Country[];
+  admin?: boolean;
+  /** Where a non-admin came from: the Dashboard or My account (members). */
+  area?: ClaimArea;
+}) {
   const [state, action, pending] = useActionState<CreateState, FormData>(admin ? adminCreateProfile : createProfile, {});
   const e = state.errors ?? {};
   const v = state.input?.fields ?? {};
@@ -224,6 +236,7 @@ export function CreateProfileForm({ kind, countries, admin = false }: { kind: Pr
     // The key re-fills the fields with what was typed after each answer.
     <form key={state.attempt ?? 0} action={action} className="flex flex-col gap-6" noValidate>
       <input type="hidden" name="kind" value={kind} />
+      {!admin && <input type="hidden" name="area" value={area} />}
       <FormMessage message={state.message} />
 
       {state.duplicates && state.duplicates.length > 0 && (
@@ -248,7 +261,7 @@ export function CreateProfileForm({ kind, countries, admin = false }: { kind: Pr
                     Open it<span className="sr-only">: {d.name}</span>
                   </Link>
                 ) : d.status === "published" && d.slug && (
-                  <Link href={`/dashboard/profiles/claim/${d.kind}/${d.slug}`} className={yellowBtn}>
+                  <Link href={CLAIM_PATHS[area].claim(d.kind, d.slug)} className={yellowBtn}>
                     Claim this one<span className="sr-only">: {d.name}</span>
                   </Link>
                 )}

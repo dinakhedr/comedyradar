@@ -19,7 +19,7 @@ const COLUMNS = [
     title: "For comedians",
     links: [
       { href: "/for-comedians", label: "List your shows" },
-      { href: "/dashboard/profiles/new", label: "Claim your profile" },
+      { href: "/account/claims/new", label: "Claim your profile" },
       { href: "/signin", label: "Sign in" },
     ],
   },

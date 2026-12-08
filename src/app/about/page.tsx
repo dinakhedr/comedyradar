@@ -180,7 +180,7 @@ export default function AboutPage() {
                 List your shows free
               </Link>
               <Link
-                href="/dashboard/profiles/new"
+                href="/account/claims/new"
                 className="flex min-h-12 items-center justify-center rounded-button border-2 border-radar-purple px-6 text-[15px] font-extrabold hover:bg-white md:text-base"
               >
                 Claim your profile

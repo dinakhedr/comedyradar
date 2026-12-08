@@ -76,7 +76,7 @@ export function SignUpForm() {
       <p className="rounded-button bg-lavender px-3.5 py-3 text-sm text-radar-purple">
         <strong className="block text-[15px]">Comedian, group or organiser?</strong>
         Sign up here too. Then go to{" "}
-        <Link href="/dashboard/profiles/new" className="font-extrabold underline">
+        <Link href="/account/claims/new" className="font-extrabold underline">
           Create or claim your page
         </Link>{" "}
         to add your page or claim the one we made. Invited by a team? Use the link in your invitation email.
