@@ -35,7 +35,7 @@ async function Content() {
       <section aria-label="Site numbers" className="grid grid-cols-2 gap-3 md:grid-cols-5 md:gap-4">
         <StatTile label="Upcoming live shows" value={o.upcoming_shows} />
         <StatTile label="Active tours" value={o.active_tours} />
-        <StatTile label="Profiles" value={o.profiles} note={`${o.profiles_verified} verified · ${o.profiles_no_admin} no admin`} />
+        <StatTile label="Profiles" value={o.profiles} note={`${o.profiles_verified} verified · ${o.profiles_no_admin} no Manager`} />
         <StatTile label="Creator accounts" value={o.creator_accounts} />
         <StatTile label="Waiting for review" value={waiting} />
       </section>
@@ -121,7 +121,7 @@ async function Content() {
             </p>
           </div>
           <div className="flex flex-col gap-1">
-            <h3 className="font-extrabold">Seeded profiles with shows but no admin ({o.seeded_no_admin.length})</h3>
+            <h3 className="font-extrabold">Seeded profiles with shows but no Manager ({o.seeded_no_admin.length})</h3>
             {o.seeded_no_admin.length === 0 ? (
               <p className="text-sm text-radar-purple/75">None.</p>
             ) : (

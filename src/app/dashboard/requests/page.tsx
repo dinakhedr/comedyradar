@@ -131,7 +131,7 @@ function SentInviteCard({ m }: { m: SentInvite }) {
 
 const EMPTY: Record<RequestTab, string> = {
   incoming: "Nothing waiting for your answer. When someone tags your profile in a lineup, a group or a podcast, or invites you to a team, it shows up here.",
-  sent: "Nothing waiting. When you tag a profile you don't manage, the request waits here until its admin answers.",
+  sent: "Nothing waiting. When you tag a profile you don't manage, the request waits here until its Manager answers.",
   history: "Answered requests show up here.",
 };
 
@@ -232,7 +232,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/dashboard/r
       </section>
 
       <p className="text-sm text-radar-purple/75">
-        A tag, a group membership or a podcast co-host shows on the public pages only after the admin of that comedian&apos;s profile accepts it. Only profile Admins can answer.
+        A tag, a group membership or a podcast co-host shows on the public pages only after the Manager of that comedian&apos;s page accepts it. Only page Managers can answer.
       </p>
     </>
   );

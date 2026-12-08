@@ -44,7 +44,7 @@ export default function AdminNewShowPage({ searchParams }: PageProps<"/admin/sho
           Back to Shows and tours
         </Link>
         <h1 className="font-display text-[32px] leading-none md:text-[44px]">ADD NEW SHOW</h1>
-        <p className="text-base text-radar-purple/80">For any comedian or group. You do not become an admin of the profile.</p>
+        <p className="text-base text-radar-purple/80">For any comedian or group. You do not become a Manager of the page.</p>
       </div>
       <Suspense fallback={<div className={`${card} h-96 animate-pulse`} />}>
         <Form searchParams={searchParams} />

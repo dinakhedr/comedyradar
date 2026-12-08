@@ -395,7 +395,7 @@ async function Content({
                   Required
                 </Tag>,
               ],
-              ["2-step for profile admins", "Not offered yet"],
+              ["2-step for page Managers", "Not offered yet"],
               [
                 "Passwords",
                 "Handled only by Supabase Auth. Nobody can see them.",

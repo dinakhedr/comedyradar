@@ -30,7 +30,7 @@ function AccessFields({ shareable, initial, error }: { shareable: ManagedProfile
         <input type="radio" name="scope" value="all" checked={scope === "all"} onChange={() => setScope("all")} className="mt-0.5 h-5 w-5 shrink-0 accent-radar-purple" />
         <span className="flex flex-1 flex-col gap-1">
           <span className="font-extrabold">All profiles in this dashboard</span>
-          <span className="text-sm text-radar-purple/75">One role for every profile you are admin of, including profiles you add later.</span>
+          <span className="text-sm text-radar-purple/75">One role for every page you are Manager of, including profiles you add later.</span>
         </span>
       </label>
       {scope === "all" && (
@@ -156,7 +156,7 @@ export function InviteForm({ shareable }: { shareable: ManagedProfile[] }) {
       </div>
       <AccessFields shareable={shareable} error={e.access} />
       <p className="text-sm text-radar-purple/75">
-        Only profiles where you are Admin can be shared. A group does not include its members&apos; solo profiles.
+        Only pages where you are Manager can be shared. A group does not include its members&apos; solo profiles.
       </p>
       <FormMessage message={state.message} tone={state.ok ? "ok" : "error"} />
       <SubmitButton type="submit" disabled={pending} className={`${yellowBtn} self-start`}>

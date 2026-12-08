@@ -27,7 +27,7 @@ export type Team = {
   members: TeamMember[];
   invites: TeamMember[];
   /** Profiles the owner is admin of: the only ones that can be shared. */
-  shareable: (ManagedProfile & { role: "admin" })[];
+  shareable: (ManagedProfile & { role: "manager" })[];
   profiles: ManagedProfile[];
 };
 
@@ -41,7 +41,7 @@ type Raw = Omit<TeamMember, "email" | "name" | "access" | "chips"> & {
 export async function getTeam(): Promise<Team> {
   await requireAccount();
   const profiles = await getMyProfiles();
-  const shareable = profiles.filter((p): p is ManagedProfile & { role: "admin" } => p.role === "admin");
+  const shareable = profiles.filter((p): p is ManagedProfile & { role: "manager" } => p.role === "manager");
   const nameOf = new Map(profiles.map((p) => [`${p.kind}:${p.id}`, p.name]));
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("my_team");
@@ -71,7 +71,7 @@ export async function getTeam(): Promise<Team> {
           : (r.selected ?? []).flatMap((s) => {
               const kind: TeamAccess["kind"] = s.kind === "group" ? "group" : "comedian";
               const name = nameOf.get(`${kind}:${s.id}`);
-              return name ? [{ kind, id: s.id, role: (s.role === "admin" ? "admin" : "moderator") as Role, name }] : [];
+              return name ? [{ kind, id: s.id, role: (s.role === "manager" ? "manager" : "moderator") as Role, name }] : [];
             });
     return {
       id: r.id,

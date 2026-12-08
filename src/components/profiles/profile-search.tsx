@@ -26,7 +26,7 @@ function Result({ p, area }: { p: FoundProfile; area: ClaimArea }) {
         <span className="flex flex-wrap items-center gap-2 text-sm text-radar-purple/75">
           {kindLabel}
           {p.status === "pending" && <StatusPill status="pending" label="In review" />}
-          {p.status === "published" && p.has_admin && <Tag tone="outline">Has an admin</Tag>}
+          {p.status === "published" && p.has_admin && <Tag tone="outline">Has a Manager</Tag>}
         </span>
         {p.status === "published" && p.has_admin && (
           <span className="text-sm text-radar-purple/80">

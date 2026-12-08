@@ -1,6 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { cache } from "react";
+import { dashboardHome } from "@/lib/account-forms";
 import { createClient } from "@/lib/supabase/server";
 
 /** What the public header needs to know about the person looking at the page. */
@@ -9,7 +10,7 @@ export type Viewer = {
   isSuperAdmin: boolean;
   email: string;
   photo: string | null;
-  /** Dina (8 Dec 2026): accounts of type Member see no Dashboard link; Comedian, Manager and the super admin do. */
+  /** Manager or Moderator of a page, a team invite waiting, or the super admin. Members (no pages) see no Dashboard link. */
   hasDashboard: boolean;
 };
 
@@ -25,11 +26,15 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
   const { data } = await supabase.auth.getClaims();
   const claims = data?.claims;
   if (!claims?.sub) return null;
-  const { data: row } = await supabase
-    .from("accounts")
-    .select("display_name, is_super_admin, is_suspended, avatar_url, account_type")
-    .eq("id", claims.sub)
-    .maybeSingle();
+  const [{ data: row }, pages, invites] = await Promise.all([
+    supabase
+      .from("accounts")
+      .select("display_name, is_super_admin, is_suspended, avatar_url")
+      .eq("id", claims.sub)
+      .maybeSingle(),
+    supabase.rpc("my_profiles"),
+    supabase.rpc("my_team_invites"),
+  ]);
   const isSuperAdmin = Boolean(row?.is_super_admin && !row?.is_suspended);
   const email = typeof claims.email === "string" ? claims.email : "";
   return {
@@ -37,6 +42,7 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
     isSuperAdmin,
     email,
     photo: row?.avatar_url ?? null,
-    hasDashboard: isSuperAdmin || (Boolean(row) && row?.account_type !== "member"),
+    hasDashboard:
+      dashboardHome({ profiles: pages.data?.length ?? 0, invites: invites.data?.length ?? 0, isSuperAdmin }) === "/dashboard",
   };
 });

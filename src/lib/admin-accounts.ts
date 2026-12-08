@@ -2,8 +2,8 @@
 
 export const ACCOUNT_TYPES = [
   { value: "member", label: "Members" },
-  { value: "comedian", label: "Comedians" },
-  { value: "manager", label: "Managers or agents" },
+  { value: "moderator", label: "Moderators" },
+  { value: "manager", label: "Managers" },
   { value: "team", label: "Team members" },
 ] as const;
 
@@ -23,15 +23,13 @@ export const accountStatusOf = (v?: string) =>
 export const isAccountAction = (v: string): v is AccountAction =>
   (ACCOUNT_ACTIONS as readonly string[]).includes(v);
 
-/** The account types the super admin can set (a label only: it gives no rights). */
-export const ACCOUNT_KINDS = [
-  { value: "member", label: "Member" },
-  { value: "comedian", label: "Comedian" },
-  { value: "manager", label: "Manager or agent" },
-] as const;
-export type AccountKind = (typeof ACCOUNT_KINDS)[number]["value"];
-export const isAccountKind = (v: string): v is AccountKind => ACCOUNT_KINDS.some((k) => k.value === v);
-export const accountKindLabel = (v: string) => ACCOUNT_KINDS.find((k) => k.value === v)?.label ?? "Member";
+/**
+ * What an account is, from its pages (roles plan part 2, Dina 8 Dec 2026): Manager on any page,
+ * only Moderator, or no pages (Member). There is no account type to set any more.
+ */
+export const ACCOUNT_ROLES = { member: "Member", moderator: "Moderator", manager: "Manager" } as const;
+export type AccountRole = keyof typeof ACCOUNT_ROLES;
+export const accountRoleLabel = (v: string) => ACCOUNT_ROLES[v as AccountRole] ?? "Member";
 
 /** Phone as saved: digits, spaces, +, -, ( ) only, at most 30 characters; "" clears it. null = not valid. */
 export function cleanPhone(raw: string): string | null {

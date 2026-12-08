@@ -137,7 +137,7 @@ export default function TermsPage() {
               </p>
               <p>
                 An account gets access to a comedian or group page only with a
-                role on that page: <strong className="text-white">Admin</strong>{" "}
+                role on that page: <strong className="text-white">Manager</strong>{" "}
                 (can edit the page, add shows and manage the team) or{" "}
                 <strong className="text-white">Moderator</strong> (can add and
                 edit shows). You are responsible for what people you invite do

@@ -4,11 +4,11 @@
  */
 
 export const ROLES = [
-  { value: "admin", label: "Admin", help: "Edits the profile, manages the team and members, adds shows and tours." },
+  { value: "manager", label: "Manager", help: "Edits the profile, manages the team and members, adds shows and tours." },
   { value: "moderator", label: "Moderator", help: "Adds and edits shows and tours, marks them sold out or cancelled. No profile edits, no team changes." },
 ] as const;
 export type Role = (typeof ROLES)[number]["value"];
-export const isRole = (v: unknown): v is Role => v === "admin" || v === "moderator";
+export const isRole = (v: unknown): v is Role => v === "manager" || v === "moderator";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -55,7 +55,7 @@ export function checkInvite(
   return { email, access: a.access, errors };
 }
 
-/** "All profiles · Moderator", or one chip per profile like "HighFive · Admin". */
+/** "All profiles · Moderator", or one chip per profile like "HighFive · Manager". */
 export function accessChips(
   m: { scope: string; all_role: string | null },
   rows: { name: string; role: string }[],

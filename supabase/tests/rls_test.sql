@@ -22,8 +22,8 @@ insert into auth.users (id, email, raw_user_meta_data) values
 update public.accounts set is_super_admin = true where id = '00000000-0000-0000-0000-00000000000c';
 
 select pg_temp.check((select count(*) = 3 from public.accounts), 'sign-up creates an account row');
-select pg_temp.check((select account_type = 'manager' from public.accounts where id = '00000000-0000-0000-0000-00000000000b'),
-                     'account type comes from sign-up');
+select pg_temp.check(private.account_role('00000000-0000-0000-0000-00000000000b') = 'member',
+                     'a new sign-up with no pages is a member');
 
 -- Locations (as the database owner). The starting list from the migrations is
 -- replaced by fixed test rows (the whole test is rolled back).
@@ -44,7 +44,7 @@ values ('30000000-0000-0000-0000-00000000000a', 'Comic A', 'comic-a', 'published
 select pg_temp.check((select status = 'pending' and not verified and not seeded
                       from public.comedians where id = '30000000-0000-0000-0000-00000000000a'),
                      'new profile is pending, not verified, not seeded');
-select pg_temp.check((select role = 'admin' from public.profile_access
+select pg_temp.check((select role = 'manager' from public.profile_access
                       where comedian_id = '30000000-0000-0000-0000-00000000000a'
                         and account_id = '00000000-0000-0000-0000-00000000000a'),
                      'creator becomes profile admin');
@@ -390,7 +390,7 @@ end $$;
 -- Page views and ticket clicks (dashboard part 1).
 update public.comedy_groups set status = 'published' where slug = 'style-test';
 insert into public.profile_access (account_id, group_id, role)
-select '00000000-0000-0000-0000-00000000000a', id, 'admin' from public.comedy_groups where slug = 'style-test';
+select '00000000-0000-0000-0000-00000000000a', id, 'manager' from public.comedy_groups where slug = 'style-test';
 
 set local role anon;
 select public.record_page_stat('group_view', (select id from public.comedy_groups where slug = 'style-test'));
@@ -641,7 +641,7 @@ values ('90000000-0000-0000-0000-000000000002', '30000000-0000-0000-0000-0000000
 set local role authenticated;
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
 select pg_temp.check(public.admin_review_queue() is null
-                     and public.admin_decide_claim('90000000-0000-0000-0000-000000000001', 'admin', true, null, null) = 'forbidden',
+                     and public.admin_decide_claim('90000000-0000-0000-0000-000000000001', 'manager', true, null, null) = 'forbidden',
   'only the super admin sees and decides the review queue');
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
 set local request.jwt.claim.aal = 'aal2';
@@ -667,18 +667,18 @@ reset role;
 set local role authenticated;
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
 select pg_temp.check(public.admin_profiles('all', '', '', '') is null
-                     and public.admin_grant_access('comedian', '30000000-0000-0000-0000-00000000000a', 'b@test', 'admin') = 'forbidden',
+                     and public.admin_grant_access('comedian', '30000000-0000-0000-0000-00000000000a', 'b@test', 'manager') = 'forbidden',
   'only the super admin lists profiles and gives access');
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
 set local request.jwt.claim.aal = 'aal2';
 select pg_temp.check((select (public.admin_profiles('comedian', 'renamed', '', '') -> 'rows' -> 0 ->> 'slug') = 'comic-a'),
   'the super admin searches profiles by name');
-select pg_temp.check(public.admin_grant_access('comedian', '30000000-0000-0000-0000-00000000000a', 'nobody@test', 'admin') = 'no_account',
+select pg_temp.check(public.admin_grant_access('comedian', '30000000-0000-0000-0000-00000000000a', 'nobody@test', 'manager') = 'no_account',
   'access needs an existing account');
-select pg_temp.check(public.admin_grant_access('comedian', '30000000-0000-0000-0000-00000000000a', 'B@test', 'admin') = 'ok',
+select pg_temp.check(public.admin_grant_access('comedian', '30000000-0000-0000-0000-00000000000a', 'B@test', 'manager') = 'ok',
   'the super admin gives access by email');
 select pg_temp.check((select count(*) = 1 from jsonb_array_elements(public.admin_profile_access('comedian', '30000000-0000-0000-0000-00000000000a')) e
-                      where e ->> 'email' = 'b@test' and e ->> 'role' = 'admin'),
+                      where e ->> 'email' = 'b@test' and e ->> 'role' = 'manager'),
   'the access list shows the new admin');
 select pg_temp.check(public.admin_change_access((select id from public.profile_access
                        where account_id = '00000000-0000-0000-0000-00000000000b' and comedian_id = '30000000-0000-0000-0000-00000000000a'), 'remove') = 'ok',
@@ -734,8 +734,7 @@ set local role authenticated;
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
 select pg_temp.check(public.admin_accounts('', '', '') is null
                      and public.admin_account('00000000-0000-0000-0000-00000000000a') is null
-                     and public.admin_account_action('00000000-0000-0000-0000-00000000000a', 'suspend') = 'forbidden'
-                     and public.admin_set_account_type('00000000-0000-0000-0000-00000000000a', 'manager') = 'forbidden',
+                     and public.admin_account_action('00000000-0000-0000-0000-00000000000a', 'suspend') = 'forbidden',
   'only the super admin lists and suspends accounts');
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
 set local request.jwt.claim.aal = 'aal2';
@@ -752,15 +751,11 @@ select pg_temp.check((select count(*) = 1 from jsonb_array_elements(public.admin
                       where r ->> 'id' = '00000000-0000-0000-0000-00000000000b'),
   'suspended accounts can be listed');
 select pg_temp.check(public.admin_account_action('00000000-0000-0000-0000-00000000000b', 'unsuspend') = 'ok', 'the super admin lifts a suspension');
-select pg_temp.check(public.admin_set_account_type('00000000-0000-0000-0000-00000000000b', 'boss') = 'bad_value', 'only the two account types can be set');
-select pg_temp.check(public.admin_set_account_type('00000000-0000-0000-0000-00000000000b', 'manager') = 'ok', 'the super admin changes an account type');
 set local request.jwt.claim.aal = '';
 reset role;
 select pg_temp.check((select count(*) = 0 from auth.sessions where user_id = '00000000-0000-0000-0000-00000000000b'),
   'suspending signs the account out of every device');
 select pg_temp.check((select not is_suspended from public.accounts where id = '00000000-0000-0000-0000-00000000000b'), 'an unsuspended account works again');
-select pg_temp.check((select account_type = 'manager' from public.accounts where id = '00000000-0000-0000-0000-00000000000b'), 'the new account type is saved');
-update public.accounts set account_type = 'comedian' where id = '00000000-0000-0000-0000-00000000000b';
 
 -- ---------------------------------------------------------------- contact form
 set local role anon;
@@ -1271,8 +1266,9 @@ reset role;
 -- ---------------------------------------------------------------- member type and deleting accounts
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-00000000000d', 'd@test', '{"full_name":"Fan D"}');
-select pg_temp.check((select account_type = 'member' from public.accounts where id = '00000000-0000-0000-0000-00000000000d'),
-  'a new sign-up without a type is a member');
+select pg_temp.check(private.account_role('00000000-0000-0000-0000-00000000000d') = 'member'
+                     and not exists (select 1 from information_schema.columns where table_name = 'accounts' and column_name = 'account_type'),
+  'a new sign-up is a member and accounts have no type column');
 insert into public.contact_messages (name, email, message) values ('Fan D', 'D@test', 'hello');
 insert into public.newsletter_subscribers (email) values ('d@test');
 insert into public.activity_log (account_id, action, entity_type, details)
@@ -1287,8 +1283,9 @@ select pg_temp.check(public.admin_delete_account('00000000-0000-0000-0000-000000
   'a creator cannot delete someone else''s account');
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
 set local request.jwt.claim.aal = 'aal2';
-select pg_temp.check(public.admin_set_account_type('00000000-0000-0000-0000-00000000000d', 'member') = 'ok',
-  'the super admin can set the member type');
+select pg_temp.check((select count(*) = 1 from jsonb_array_elements(public.admin_accounts('d@test', 'member', '') -> 'rows') r
+                      where r ->> 'id' = '00000000-0000-0000-0000-00000000000d'),
+  'the super admin lists members (no pages)');
 select pg_temp.check(public.admin_delete_account('00000000-0000-0000-0000-00000000000c', 's@test') = 'protected',
   'the super admin cannot delete a super admin account');
 select pg_temp.check(public.delete_my_account('s@test') = 'protected', 'the super admin cannot delete themselves');

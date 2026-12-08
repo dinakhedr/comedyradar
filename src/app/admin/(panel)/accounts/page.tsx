@@ -9,7 +9,7 @@ import {
   ACCOUNT_STATUSES,
   ACCOUNT_TYPES,
   accountStatusOf,
-  accountKindLabel,
+  accountRoleLabel,
   accountTypeOf,
 } from "@/lib/admin-accounts";
 import { ROLE_LABELS } from "@/lib/dashboard";
@@ -38,7 +38,6 @@ const MSG: Record<string, [string, boolean]> = {
   ],
   unsuspend: ["Suspension lifted.", true],
   deleted: ["Account deleted for good.", true],
-  type_saved: ["Account type changed.", true],
   reset_sent: ["Password reset link sent to their email.", true],
   rate_limit: [
     "Too many emails were sent just now. Please try again in a few minutes.",
@@ -70,7 +69,7 @@ function statusTag(a: AdminAccountRow) {
     return <Tag tone="outline">Email not confirmed</Tag>;
   return <Tag tone="yellow">Active</Tag>;
 }
-const typeLabel = (a: AdminAccountRow) => accountKindLabel(a.type);
+const typeLabel = (a: AdminAccountRow) => (a.super_admin ? "Super admin" : accountRoleLabel(a.type));
 
 function ProfilesCell({ a }: { a: AdminAccountRow }) {
   if (a.profiles.length === 0)
@@ -128,8 +127,8 @@ async function Content({
           note={`${data.stats.new_7} new this week`}
         />
         <StatTile label="Members" value={data.stats.members ?? 0} />
-        <StatTile label="Comedians" value={data.stats.comedians} />
-        <StatTile label="Managers or agents" value={data.stats.managers} />
+        <StatTile label="Moderators" value={data.stats.moderators ?? 0} />
+        <StatTile label="Managers" value={data.stats.managers} />
         <StatTile label="Email not confirmed" value={data.stats.unconfirmed} />
         <StatTile label="Suspended" value={data.stats.suspended} />
       </section>
@@ -161,7 +160,7 @@ async function Content({
             </div>
             <div className="flex flex-col gap-1">
               <label htmlFor="aa-type" className={labelCls}>
-                Type
+                Role
               </label>
               <select
                 id="aa-type"
@@ -169,7 +168,7 @@ async function Content({
                 defaultValue={type}
                 className={`${inputCls} min-h-11`}
               >
-                <option value="">All types</option>
+                <option value="">Everyone</option>
                 {ACCOUNT_TYPES.map((t) => (
                   <option key={t.value} value={t.value}>
                     {t.label}

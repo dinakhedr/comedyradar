@@ -19,16 +19,16 @@ async function adminProfile(form: FormData) {
   const id = text(form.get("profile_id"));
   if (!UUID.test(id)) return null;
   const p = (await getMyProfiles()).find((x) => x.kind === kind && x.id === id);
-  if (p && p.role === "admin") return { ...p, account };
+  if (p && p.role === "manager") return { ...p, account };
   // The super admin can change any profile (Admin > Profiles > Edit); the database checks it again.
   if (await isSuperAdminNow()) {
     const row = await getProfileForSuperAdmin(kind, id);
-    if (row) return { kind, id, name: row.name, slug: row.slug, photo_url: row.photo_url, status: row.status, verified: row.verified, role: "admin" as const, account };
+    if (row) return { kind, id, name: row.name, slug: row.slug, photo_url: row.photo_url, status: row.status, verified: row.verified, role: "manager" as const, account };
   }
   return null;
 }
 
-const NOT_ADMIN = "Only an admin of this profile can change it.";
+const NOT_ADMIN = "Only a Manager of this page can change it.";
 
 export type EditState = { ok?: boolean; message?: string; errors?: ProfileErrors & { photo?: string }; attempt?: number };
 

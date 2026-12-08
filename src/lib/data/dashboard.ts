@@ -15,7 +15,6 @@ export type Account = {
   id: string;
   email: string;
   display_name: string | null;
-  account_type: "comedian" | "manager";
   is_suspended: boolean;
   is_super_admin: boolean;
   avatar_url: string | null;
@@ -29,7 +28,7 @@ export const requireAccount = cache(async (): Promise<Account> => {
   if (!claims?.sub) redirect("/signin?error=signin");
   const { data: row } = await supabase
     .from("accounts")
-    .select("id, display_name, account_type, is_suspended, is_super_admin, avatar_url")
+    .select("id, display_name, is_suspended, is_super_admin, avatar_url")
     .eq("id", claims.sub)
     .maybeSingle();
   if (!row) redirect("/signin?error=signin");

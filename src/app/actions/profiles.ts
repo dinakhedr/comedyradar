@@ -226,7 +226,7 @@ export async function claimProfile(_prev: ClaimState, form: FormData): Promise<C
       type: "claim",
       account_id: account.id,
       [column]: profileId,
-      role: "admin",
+      role: "manager",
       relation: text(form.get("relation")),
       proof_method: method,
       proof_value: proofValue,

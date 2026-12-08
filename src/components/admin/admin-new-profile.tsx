@@ -22,7 +22,7 @@ export function AdminNewProfile({ kind }: { kind: "comedian" | "group" }) {
         </Link>
         <h1 className="font-display text-[32px] leading-none md:text-[44px]">{group ? "ADD NEW GROUP" : "ADD NEW COMEDIAN"}</h1>
         <p className="text-base text-radar-purple/80">
-          It is marked &ldquo;seeded by Comedy Radar&rdquo;. You do not become its admin, so its owner can claim it later.
+          It is marked &ldquo;seeded by Comedy Radar&rdquo;. You do not become its Manager, so its owner can claim it later.
         </p>
       </div>
       <Suspense fallback={<div className={`${card} h-96 animate-pulse`} />}>

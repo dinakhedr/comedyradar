@@ -22,7 +22,7 @@ async function allProfiles(): Promise<ManagedProfile[]> {
   ]);
   if (c.error) console.error("admin performers", c.error.message);
   if (g.error) console.error("admin performers", g.error.message);
-  const as = (kind: "comedian" | "group") => (p: RawProfile): ManagedProfile => ({ ...p, kind, role: "admin" });
+  const as = (kind: "comedian" | "group") => (p: RawProfile): ManagedProfile => ({ ...p, kind, role: "manager" });
   return [...((c.data ?? []) as RawProfile[]).map(as("comedian")), ...((g.data ?? []) as RawProfile[]).map(as("group"))].sort((a, b) =>
     a.name.localeCompare(b.name),
   );
@@ -55,5 +55,5 @@ export async function findAnyPerformer(kind: "comedian" | "group", id: string): 
     .eq("id", id)
     .neq("status", "archived")
     .maybeSingle();
-  return data ? { ...(data as RawProfile), kind, role: "admin" } : null;
+  return data ? { ...(data as RawProfile), kind, role: "manager" } : null;
 }

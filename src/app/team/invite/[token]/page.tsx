@@ -67,7 +67,7 @@ async function Content({ params }: { params: PageProps<"/team/invite/[token]">["
         </ul>
       )}
       <p className="text-sm text-radar-purple/80">
-        Admins edit the profile, the team and members, and add shows and tours. Moderators add and edit shows and tours only.
+        Managers edit the page, the team and members, and add shows and tours. Moderators add and edit shows and tours only.
       </p>
       {!signedIn ? (
         <>

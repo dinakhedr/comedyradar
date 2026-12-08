@@ -19,7 +19,7 @@ const when = (iso: string) =>
 
 function SidePanel({ p }: { p: EditableProfile }) {
   const status = profileStatus(p);
-  const admin = p.role === "admin";
+  const admin = p.role === "manager";
   return (
     <aside aria-label="Profile status" className="flex flex-col gap-4">
       <section className={`${card} flex flex-col gap-3`}>
@@ -77,7 +77,7 @@ function SidePanel({ p }: { p: EditableProfile }) {
                 {person.name}
                 {person.me && " (you)"}
               </span>
-              <Tag tone={person.role === "admin" ? "yellow" : "outline"}>{ROLE_LABELS[person.role]}</Tag>
+              <Tag tone={person.role === "manager" ? "yellow" : "outline"}>{ROLE_LABELS[person.role]}</Tag>
             </li>
           ))}
         </ul>
@@ -117,7 +117,7 @@ async function Content({ params, searchParams }: { params: PageProps<"/dashboard
   const [{ slug }, sp] = await Promise.all([params, searchParams]);
   const p = await getEditableProfile(decodeURIComponent(slug), typeof sp.type === "string" ? sp.type : undefined);
   if (!p) notFound();
-  const countries = p.role === "admin" ? await getCountries() : [];
+  const countries = p.role === "manager" ? await getCountries() : [];
 
   return (
     <>
@@ -130,11 +130,11 @@ async function Content({ params, searchParams }: { params: PageProps<"/dashboard
       </div>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
         <div className="flex min-w-0 flex-col gap-6">
-          {p.role === "admin" ? (
+          {p.role === "manager" ? (
             <ProfileEditForm p={p} countries={countries} />
           ) : (
             <p className="rounded-card border-2 border-laugh-pink bg-white px-4 py-3 font-bold">
-              You are a moderator of this profile. Only its admins can change these details.
+              You are a moderator of this profile. Only its Managers can change these details.
             </p>
           )}
           {p.kind === "group" ? <Members p={p} /> : <Podcasts p={p} />}
