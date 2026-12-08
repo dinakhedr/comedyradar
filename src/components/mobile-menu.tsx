@@ -75,14 +75,16 @@ export function MobileMenu({ viewer }: { viewer: Viewer | null }) {
                 <UserIcon size={18} />
                 My account
               </Link>
-              <Link
-                href="/dashboard"
-                onClick={() => setOpen(false)}
-                className="flex min-h-12 items-center justify-center gap-2 rounded-button border-2 border-spotlight-yellow text-base font-extrabold text-spotlight-yellow"
-              >
-                <DashboardIcon size={18} />
-                Dashboard
-              </Link>
+              {viewer.hasDashboard && (
+                <Link
+                  href="/dashboard"
+                  onClick={() => setOpen(false)}
+                  className="flex min-h-12 items-center justify-center gap-2 rounded-button border-2 border-spotlight-yellow text-base font-extrabold text-spotlight-yellow"
+                >
+                  <DashboardIcon size={18} />
+                  Dashboard
+                </Link>
+              )}
               {viewer.isSuperAdmin && (
                 <Link
                   href="/admin"

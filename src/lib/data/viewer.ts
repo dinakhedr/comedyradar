@@ -9,6 +9,8 @@ export type Viewer = {
   isSuperAdmin: boolean;
   email: string;
   photo: string | null;
+  /** Dina (8 Dec 2026): accounts of type Member see no Dashboard link; Comedian, Manager and the super admin do. */
+  hasDashboard: boolean;
 };
 
 /**
@@ -25,14 +27,16 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
   if (!claims?.sub) return null;
   const { data: row } = await supabase
     .from("accounts")
-    .select("display_name, is_super_admin, is_suspended, avatar_url")
+    .select("display_name, is_super_admin, is_suspended, avatar_url, account_type")
     .eq("id", claims.sub)
     .maybeSingle();
+  const isSuperAdmin = Boolean(row?.is_super_admin && !row?.is_suspended);
   const email = typeof claims.email === "string" ? claims.email : "";
   return {
     name: row?.display_name || email || "My account",
-    isSuperAdmin: Boolean(row?.is_super_admin && !row?.is_suspended),
+    isSuperAdmin,
     email,
     photo: row?.avatar_url ?? null,
+    hasDashboard: isSuperAdmin || (Boolean(row) && row?.account_type !== "member"),
   };
 });
