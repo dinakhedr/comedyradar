@@ -3,20 +3,18 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { signOut } from "@/app/actions/auth";
+import type { Viewer } from "@/lib/data/viewer";
+import { AccountAvatar } from "./account-avatar";
 import { SubmitButton } from "./submit-button";
-import { ChevronDown } from "./icons";
-
-/** First letter of the name, for the round avatar. */
-export function initialOf(name: string): string {
-  return (name.trim()[0] ?? "?").toUpperCase();
-}
+import { ChevronDown, DashboardIcon, ShieldIcon, SignOutIcon, UserIcon } from "./icons";
 
 /**
  * Public header, signed in (spec 7: "avatar menu → Dashboard, Sign out"):
- * a round letter avatar that opens My account, Dashboard, Admin panel (super admin only)
- * and Sign out.
+ * the account photo (or first letter) opens a card with the photo, name and email,
+ * then My account, Dashboard, Admin panel (super admin only) and Sign out, each with an icon.
  */
-export function AccountMenu({ name, isSuperAdmin }: { name: string; isSuperAdmin: boolean }) {
+export function AccountMenu({ viewer }: { viewer: Viewer }) {
+  const { name, email, photo, isSuperAdmin } = viewer;
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
 
@@ -34,7 +32,10 @@ export function AccountMenu({ name, isSuperAdmin }: { name: string; isSuperAdmin
     };
   }, [open]);
 
-  const item = "flex min-h-11 w-full items-center rounded-lg px-3 text-left text-[15px] font-bold hover:bg-lavender";
+  const close = () => setOpen(false);
+  const item =
+    "group flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-[15px] font-bold hover:bg-lavender focus-visible:bg-lavender";
+  const icon = "flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-lavender text-radar-purple group-hover:bg-white";
   return (
     <div ref={box} className="relative">
       <button
@@ -45,30 +46,48 @@ export function AccountMenu({ name, isSuperAdmin }: { name: string; isSuperAdmin
         onClick={() => setOpen((o) => !o)}
         className="flex min-h-11 items-center gap-1.5 rounded-button pr-1 text-white hover:text-spotlight-yellow"
       >
-        <span aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-full bg-spotlight-yellow text-lg font-extrabold text-radar-purple">
-          {initialOf(name)}
+        <span className={`rounded-full ring-2 ${open ? "ring-spotlight-yellow" : "ring-transparent"}`}>
+          <AccountAvatar name={name} photo={photo} />
         </span>
         <span className="sr-only">Your account: {name}</span>
-        <ChevronDown />
+        <ChevronDown className={`transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
-        <div id="account-menu" role="menu" className="absolute right-0 z-50 mt-2 w-60 rounded-card bg-white p-2 text-radar-purple shadow-lg">
-          <p className="truncate border-b border-radar-purple/10 px-3 pt-1 pb-2 text-sm">
-            Signed in as <strong>{name}</strong>
-          </p>
-          <Link role="menuitem" href="/account" onClick={() => setOpen(false)} className={`${item} mt-1`}>
-            My account
+        <div id="account-menu" role="menu" className="absolute right-0 z-50 mt-2 w-72 overflow-hidden rounded-card bg-white text-radar-purple shadow-lg">
+          <Link href="/account" onClick={close} className="flex items-center gap-3 bg-radar-purple px-4 py-4 text-white hover:bg-radar-plum">
+            <AccountAvatar name={name} photo={photo} size={48} />
+            <span className="flex min-w-0 flex-col">
+              <strong className="truncate text-base">{name}</strong>
+              {email && email !== name && <span className="truncate text-sm text-lavender-text">{email}</span>}
+            </span>
           </Link>
-          <Link role="menuitem" href="/dashboard" onClick={() => setOpen(false)} className={item}>
-            Dashboard
-          </Link>
-          {isSuperAdmin && (
-            <Link role="menuitem" href="/admin" onClick={() => setOpen(false)} className={item}>
-              Admin panel
+          <div className="flex flex-col gap-0.5 p-2">
+            <Link role="menuitem" href="/account" onClick={close} className={item}>
+              <span className={icon}>
+                <UserIcon size={18} />
+              </span>
+              My account
             </Link>
-          )}
-          <form action={signOut}>
+            <Link role="menuitem" href="/dashboard" onClick={close} className={item}>
+              <span className={icon}>
+                <DashboardIcon size={18} />
+              </span>
+              Dashboard
+            </Link>
+            {isSuperAdmin && (
+              <Link role="menuitem" href="/admin" onClick={close} className={item}>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-stage-black text-white">
+                  <ShieldIcon size={18} />
+                </span>
+                Admin panel
+              </Link>
+            )}
+          </div>
+          <form action={signOut} className="border-t border-radar-purple/10 p-2">
             <SubmitButton role="menuitem" className={item}>
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-laugh-pink/10 text-laugh-pink">
+                <SignOutIcon size={18} />
+              </span>
               Sign out
             </SubmitButton>
           </form>
