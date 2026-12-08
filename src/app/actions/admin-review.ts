@@ -4,6 +4,7 @@ import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireSuperAdmin } from "@/lib/data/admin";
 import { text, UUID } from "@/lib/profile-server";
+import { promoteMember } from "@/lib/promote-member";
 import { createClient } from "@/lib/supabase/server";
 
 /** Review queue decisions (spec 11.5 item 2). Each one runs a database function that checks the super admin again. */
@@ -41,6 +42,12 @@ export async function decideClaim(form: FormData): Promise<void> {
     p_reason: text(form.get("reason")),
     p_note: text(form.get("note")),
   });
+  if (r === "ok" && (decision === "admin" || decision === "moderator")) {
+    const supabase = await createClient();
+    const { data } = await supabase.from("access_requests").select("account_id").eq("id", id).maybeSingle();
+    const accountId = (data as { account_id: string | null } | null)?.account_id;
+    if (accountId) await promoteMember(accountId);
+  }
   back(form, r);
 }
 
