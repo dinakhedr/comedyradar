@@ -3,7 +3,7 @@ import type { ManagedProfile } from "@/lib/dashboard";
 import { sumStats } from "@/lib/page-stats";
 import type { ShowTab } from "@/lib/show-forms";
 import { createClient } from "@/lib/supabase/server";
-import { getMyProfiles, requireAccount } from "./dashboard";
+import { getMyProfiles, getMyVenues, requireAccount } from "./dashboard";
 
 /** Data for Add a show and the dashboard Shows list (spec 11.4 items 4 and 9). Runs as the signed-in account. */
 
@@ -11,16 +11,40 @@ export type CityOption = { id: string; name: string; country_id: string; country
 export type VenueOption = { id: string; name: string; city_id: string; pending: boolean };
 export type TourOption = { id: string; name: string; comedian_id: string | null; group_id: string | null };
 
-export type ShowFormOptions = { profiles: ManagedProfile[]; cities: CityOption[]; venues: VenueOption[]; tours: TourOption[] };
+export type MyVenueOption = { id: string; name: string; city_id: string; city_name: string };
+export type ShowFormOptions = {
+  profiles: ManagedProfile[];
+  cities: CityOption[];
+  venues: VenueOption[];
+  tours: TourOption[];
+  /** Venues this account manages: it can add shows there with any performer (Dina, 8 Dec 2026). */
+  myVenues?: MyVenueOption[];
+  /** Every published comedian and group, for venue shows (only loaded for venue Managers). */
+  anyPerformers?: ManagedProfile[];
+};
+
+/** Every published comedian and group, as picker entries. */
+async function publishedPerformers(): Promise<ManagedProfile[]> {
+  const supabase = await createClient();
+  const cols = "id, name, slug, photo_url, status, verified";
+  const [c, g] = await Promise.all([
+    supabase.from("comedians").select(cols).eq("status", "published").order("name").limit(3000),
+    supabase.from("comedy_groups").select(cols).eq("status", "published").order("name").limit(1000),
+  ]);
+  type Raw = Omit<ManagedProfile, "kind" | "role">;
+  const as = (kind: "comedian" | "group") => (p: Raw): ManagedProfile => ({ ...p, kind, role: "manager" });
+  return [...((c.data ?? []) as Raw[]).map(as("comedian")), ...((g.data ?? []) as Raw[]).map(as("group"))].sort((a, b) => a.name.localeCompare(b.name));
+}
 
 export async function getShowFormOptions(): Promise<ShowFormOptions> {
   const account = await requireAccount();
   const supabase = await createClient();
-  const [profiles, cities, venues, tours] = await Promise.all([
+  const [profiles, cities, venues, tours, managed] = await Promise.all([
     getMyProfiles(),
     supabase.from("cities").select("id, name, country_id, countries(name, is_market)").order("name").limit(500),
     supabase.from("venues").select("id, name, city_id, status, created_by").in("status", ["published", "pending"]).order("name").limit(2000),
     supabase.from("tours").select("id, name, comedian_id, group_id, status").neq("status", "archived").order("created_at", { ascending: false }).limit(200),
+    getMyVenues(),
   ]);
   type RawCity = { id: string; name: string; country_id: string; countries: { name: string; is_market: boolean } | null };
   const cityList = ((cities.data ?? []) as unknown as RawCity[])
@@ -31,7 +55,15 @@ export async function getShowFormOptions(): Promise<ShowFormOptions> {
   const venueList = ((venues.data ?? []) as RawVenue[])
     .filter((v) => v.status === "published" || v.created_by === account.id)
     .map((v) => ({ id: v.id, name: v.name, city_id: v.city_id, pending: v.status !== "published" }));
-  return { profiles, cities: cityList, venues: venueList, tours: (tours.data ?? []) as TourOption[] };
+  const myVenues = managed.map((v) => ({ id: v.id, name: v.name, city_id: v.city_id, city_name: v.city }));
+  return {
+    profiles,
+    cities: cityList,
+    venues: venueList,
+    tours: (tours.data ?? []) as TourOption[],
+    myVenues,
+    anyPerformers: myVenues.length ? await publishedPerformers() : [],
+  };
 }
 
 export type EditableShow = {
@@ -53,13 +85,15 @@ export type EditableShow = {
   good_to_know: string[];
   poster_url: string | null;
   poster_tall_url: string | null;
-  status: "draft" | "pending" | "published" | "sold_out" | "cancelled";
+  status: "draft" | "pending" | "published" | "sold_out" | "cancelled" | "archived";
   signal: string;
   signal_request: string | null;
   tour_id: string | null;
   performer: string | null;
   lineup: { id: string; name: string; link_status: string; special_guest: boolean }[];
   equal_lineup: boolean;
+  /** Set when a venue Manager added the show at their venue. */
+  added_by_venue_id: string | null;
 };
 
 /** A show this account manages, for the edit form (or to copy into a new one). */
@@ -70,7 +104,7 @@ export async function getEditableShow(id: string): Promise<EditableShow | null> 
     .from("shows")
     .select(
       "id, slug, title, description, starts_at, doors_at, city_id, venue_id, ticket_url, price_min, price_max, currency, language, " +
-        "age_rating, good_to_know, poster_url, poster_tall_url, status, signal, signal_request, tour_id, equal_lineup, free_entry, " +
+        "age_rating, good_to_know, poster_url, poster_tall_url, status, signal, signal_request, tour_id, equal_lineup, free_entry, added_by_venue_id, " +
         "show_performers(comedian_id, group_id, billing_order, link_status, is_special_guest, comedians(name), comedy_groups(name))",
     )
     .eq("id", id)
@@ -146,7 +180,7 @@ const DAYS = 30;
 export async function getMyShows(f: ShowsListFilters): Promise<ShowsList> {
   const profiles = await getMyProfiles();
   const ids = await myShowIds(f.profile ? [f.profile] : profiles, !f.profile);
-  const empty = { upcoming: 0, drafts: 0, review: 0, past: 0, cancelled: 0 };
+  const empty = { upcoming: 0, drafts: 0, review: 0, past: 0, cancelled: 0, archived: 0 };
   if (!ids.length) return { shows: [], counts: empty, tiles: { upcoming: 0, drafts: 0, review: 0, clicks: 0 }, cities: [] };
 
   const supabase = await createClient();
@@ -199,6 +233,7 @@ export async function getMyShows(f: ShowsListFilters): Promise<ShowsList> {
 
   const tabOf = (s: ListedShow): ShowTab => {
     if (s.status === "cancelled") return "cancelled";
+    if (s.status === "archived") return "archived";
     if (s.status === "draft") return "drafts";
     if (s.status === "pending") return "review";
     return new Date(s.starts_at).getTime() < now ? "past" : "upcoming";

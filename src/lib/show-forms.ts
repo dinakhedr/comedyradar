@@ -265,6 +265,7 @@ export const SHOW_TABS = [
   { value: "review", label: "In review" },
   { value: "past", label: "Past" },
   { value: "cancelled", label: "Cancelled" },
+  { value: "archived", label: "Archived" },
 ] as const;
 export type ShowTab = (typeof SHOW_TABS)[number]["value"];
 

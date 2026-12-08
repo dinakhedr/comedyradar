@@ -1,6 +1,6 @@
 /** Review queue (spec 11.5 item 2): tabs, labels and item types. */
 
-export type ReviewType = "claims" | "profiles" | "shows" | "venues" | "names";
+export type ReviewType = "claims" | "profiles" | "shows" | "venues" | "names" | "edits";
 
 export type ReviewItem = {
   type: ReviewType;
@@ -23,6 +23,7 @@ export const REVIEW_TABS = [
   { value: "shows", label: "Shows" },
   { value: "venues", label: "Venues" },
   { value: "names", label: "Name changes" },
+  { value: "edits", label: "Edited shows" },
   { value: "done", label: "Done" },
 ] as const;
 export type ReviewTab = (typeof REVIEW_TABS)[number]["value"];
@@ -35,6 +36,7 @@ export const TYPE_LABELS: Record<ReviewType, string> = {
   shows: "Show",
   venues: "Venue",
   names: "Name change",
+  edits: "Edited show",
 };
 
 export const RELATION_LABELS: Record<string, string> = {
@@ -64,3 +66,25 @@ export function waited(iso: string | null, now: Date): string {
   const days = Math.floor((now.getTime() - new Date(iso).getTime()) / 86_400_000);
   return days <= 0 ? "today" : days === 1 ? "1 day" : `${days} days`;
 }
+
+/** Names for show fields in "Edited shows" (venue Managers' changes after approval). */
+export const SHOW_FIELD_LABELS: Record<string, string> = {
+  title: "Title",
+  description: "Description",
+  starts_at: "Date and time",
+  ends_at: "End time",
+  doors_at: "Doors",
+  ticket_url: "Ticket link",
+  price_min: "Price from",
+  price_max: "Price to",
+  currency: "Currency",
+  poster_url: "Wide poster",
+  poster_tall_url: "Tall poster",
+  language: "Language",
+  age_rating: "Age",
+  good_to_know: "Good to know",
+  free_entry: "Free Entry",
+  status: "Status",
+  slug: "Link",
+  tour_id: "Tour",
+};

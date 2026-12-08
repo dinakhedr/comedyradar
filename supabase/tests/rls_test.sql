@@ -1415,4 +1415,72 @@ select pg_temp.check(public.manager_update_venue('50000000-0000-0000-0000-000000
   'someone else cannot edit the venue');
 reset role;
 
+-- Venue Managers add shows at their venue (8 Dec 2026): pending first, edits after approval flagged.
+set local request.jwt.claim.sub = '';
+insert into public.comedians (id, name, slug, status) values
+  ('30000000-0000-0000-0000-0000000000e1', 'Free Comic', 'free-comic', 'published'),
+  ('30000000-0000-0000-0000-0000000000e2', 'Managed Comic', 'managed-comic', 'published');
+insert into public.profile_access (account_id, comedian_id, role, status)
+values ('00000000-0000-0000-0000-0000000000e2', '30000000-0000-0000-0000-0000000000e2', 'manager', 'active');
+
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000e1';
+insert into public.shows (id, slug, title, starts_at, city_id, venue_id, added_by_venue_id, zone, market_country_id, status)
+values ('40000000-0000-0000-0000-0000000000e2', 'venue-night', 'Venue Night', now() + interval '6 days',
+        '20000000-0000-0000-0000-000000000001', '50000000-0000-0000-0000-0000000000e2', '50000000-0000-0000-0000-0000000000e1',
+        'local', '10000000-0000-0000-0000-000000000001', 'draft');
+select pg_temp.check((select venue_id = '50000000-0000-0000-0000-0000000000e1' from public.shows where id = '40000000-0000-0000-0000-0000000000e2'),
+  'a venue show is always at the Manager''s venue');
+insert into public.show_performers (show_id, comedian_id, billing_order) values
+  ('40000000-0000-0000-0000-0000000000e2', '30000000-0000-0000-0000-0000000000e1', 1),
+  ('40000000-0000-0000-0000-0000000000e2', '30000000-0000-0000-0000-0000000000e2', 2);
+select pg_temp.check((select link_status = 'accepted' from public.show_performers where show_id = '40000000-0000-0000-0000-0000000000e2' and comedian_id = '30000000-0000-0000-0000-0000000000e1')
+                     and (select link_status = 'pending' from public.show_performers where show_id = '40000000-0000-0000-0000-0000000000e2' and comedian_id = '30000000-0000-0000-0000-0000000000e2'),
+  'on a venue show, comedians nobody manages are listed at once and managed ones are asked');
+update public.shows set status = 'published' where id = '40000000-0000-0000-0000-0000000000e2';
+select pg_temp.check((select status = 'pending' and edit_flagged_at is null from public.shows where id = '40000000-0000-0000-0000-0000000000e2'),
+  'a venue show waits for review');
+select pg_temp.check(private.can_write_object('posters', 'venue/50000000-0000-0000-0000-0000000000e1/show-1.jpg')
+                     and not private.can_write_object('posters', 'venue/50000000-0000-0000-0000-0000000000e2/show-1.jpg'),
+  'a venue Manager uploads posters only for their venue');
+
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000e2';
+do $$ begin
+  insert into public.shows (slug, title, starts_at, city_id, added_by_venue_id, zone, market_country_id)
+  values ('sneaky', 'Sneaky', now() + interval '6 days', '20000000-0000-0000-0000-000000000001',
+          '50000000-0000-0000-0000-0000000000e1', 'local', '10000000-0000-0000-0000-000000000001');
+  raise exception 'FAILED: someone added a show for another venue';
+exception when insufficient_privilege then raise notice 'ok - only the venue''s Manager adds shows for it';
+end $$;
+
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
+set local request.jwt.claim.aal = 'aal2';
+update public.shows set status = 'published' where id = '40000000-0000-0000-0000-0000000000e2';
+set local request.jwt.claim.aal = '';
+
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000e1';
+update public.shows set title = 'Venue Night Live', venue_id = '50000000-0000-0000-0000-0000000000e2'
+ where id = '40000000-0000-0000-0000-0000000000e2';
+select pg_temp.check((select title = 'Venue Night Live' and status = 'published' and venue_id = '50000000-0000-0000-0000-0000000000e1'
+                             and edit_flagged_at is not null and edit_flag_fields = array['title']
+                      from public.shows where id = '40000000-0000-0000-0000-0000000000e2'),
+  'an edit after approval is live at once and flagged, the venue stays');
+update public.shows set status = 'archived' where id = '40000000-0000-0000-0000-0000000000e2';
+select pg_temp.check((select status = 'archived' and edit_flag_fields = array['status', 'title'] from public.shows where id = '40000000-0000-0000-0000-0000000000e2'),
+  'a venue Manager archives their show, and it is flagged too');
+update public.shows set edit_flagged_at = null, edit_flag_fields = null where id = '40000000-0000-0000-0000-0000000000e2';
+select pg_temp.check((select edit_flagged_at is not null from public.shows where id = '40000000-0000-0000-0000-0000000000e2'),
+  'a venue Manager cannot clear the flag');
+
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
+set local request.jwt.claim.aal = 'aal2';
+select pg_temp.check((select count(*) = 1 from jsonb_array_elements(public.admin_review_queue() -> 'pending') i
+                      where i ->> 'type' = 'edits' and i ->> 'id' = '40000000-0000-0000-0000-0000000000e2'),
+  'the review queue lists the edited show');
+select pg_temp.check(public.admin_clear_show_flag('40000000-0000-0000-0000-0000000000e2') = 'ok', 'the super admin marks the edit as checked');
+select pg_temp.check((select edit_flagged_at is null and edit_flag_fields is null from public.shows where id = '40000000-0000-0000-0000-0000000000e2'),
+  'a checked show leaves the Edited shows list');
+set local request.jwt.claim.aal = '';
+reset role;
+
 rollback;

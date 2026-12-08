@@ -573,3 +573,13 @@ export function LockIcon({ className, size = 20 }: IconProps) {
     </svg>
   );
 }
+
+export function ArchiveIcon({ className, size = 20 }: IconProps) {
+  return (
+    <svg {...base(size)} strokeWidth={2} className={className}>
+      <rect x="3" y="4" width="18" height="4" rx="1" />
+      <path d="M5 8 V19 A1 1 0 0 0 6 20 H18 A1 1 0 0 0 19 19 V8" />
+      <path d="M10 12 H14" />
+    </svg>
+  );
+}

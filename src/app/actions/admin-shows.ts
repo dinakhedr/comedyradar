@@ -10,7 +10,7 @@ import { createClient } from "@/lib/supabase/server";
 
 /** Admin Shows and tours (spec 11.5 item 4). Each action runs a database function that checks the super admin again. */
 
-const SHOW_STATUSES = ["draft", "pending", "published", "sold_out", "cancelled"];
+const SHOW_STATUSES = ["draft", "pending", "published", "sold_out", "cancelled", "archived"];
 const CONTENT_KINDS = ["tour", "podcast", "venue"];
 
 /** Back to the same list, with a message. */
