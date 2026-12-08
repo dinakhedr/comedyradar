@@ -1,6 +1,7 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import { safeNext } from "@/lib/auth-forms";
+import { homeAfterSignIn } from "@/lib/home-path";
 import { createClient } from "@/lib/supabase/server";
 
 const OTP_TYPES: EmailOtpType[] = ["signup", "email", "recovery", "invite", "email_change", "magiclink"];
@@ -24,7 +25,11 @@ export async function GET(request: NextRequest) {
     ok = !(await supabase.auth.verifyOtp({ type, token_hash: tokenHash })).error;
   }
 
-  const to = new URL(ok ? next : "/signin?error=link", url.origin);
-  if (ok && to.pathname === "/dashboard") to.searchParams.set("welcome", "1");
+  // Members with no pages land on My account straight away (no Dashboard flash).
+  const target = ok && next === "/dashboard" ? await homeAfterSignIn(supabase) : next;
+  const to = new URL(ok ? target : "/signin?error=link", url.origin);
+  // "Your email is confirmed" only after the sign-up email, not every Google sign-in.
+  const fromSignUp = url.searchParams.get("w") === "1" || type === "signup";
+  if (ok && fromSignUp && (to.pathname === "/dashboard" || to.pathname === "/account")) to.searchParams.set("welcome", "1");
   return NextResponse.redirect(to);
 }

@@ -2,6 +2,7 @@
 
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { homeAfterSignIn } from "@/lib/home-path";
 import {
   authMessage,
   checkNewPassword,
@@ -48,7 +49,7 @@ export async function signUp(_prev: AuthState, form: FormData): Promise<AuthStat
     email: input.email,
     password: input.password,
     options: {
-      emailRedirectTo: `${await origin()}/auth/confirm?next=/dashboard`,
+      emailRedirectTo: `${await origin()}/auth/confirm?next=/dashboard&w=1`,
       // Used only for the display name (see private.handle_new_user). Everyone signs up the
       // same way now; the old account type keeps its database default.
       data: { full_name: input.name },
@@ -56,7 +57,7 @@ export async function signUp(_prev: AuthState, form: FormData): Promise<AuthStat
   });
   if (error) return { message: authMessage(error.code, "We couldn't create your account. Please try again.") };
   // With email confirmation on, Supabase does not say whether the email was already used.
-  if (data.session) redirect("/dashboard");
+  if (data.session) redirect(await homeAfterSignIn(supabase));
   return { ok: true, email: input.email };
 }
 
@@ -70,7 +71,8 @@ export async function signIn(_prev: AuthState, form: FormData): Promise<AuthStat
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return { message: authMessage(error.code, "We couldn't sign you in. Please try again."), email };
-  redirect(safeNext(form.get("next")));
+  const next = safeNext(form.get("next"));
+  redirect(next === "/dashboard" ? await homeAfterSignIn(supabase) : next);
 }
 
 /** Continue with Google: Supabase sends the person to Google, then back to /auth/confirm with a code. */
@@ -116,7 +118,7 @@ export async function updatePassword(_prev: AuthState, form: FormData): Promise<
   if (!data?.claims) return { message: "Your reset link has expired. Please ask for a new one." };
   const { error } = await supabase.auth.updateUser({ password });
   if (error) return { message: authMessage(error.code, "We couldn't save your new password. Please try again.") };
-  redirect("/dashboard?password=updated");
+  redirect(`${await homeAfterSignIn(supabase)}?password=updated`);
 }
 
 export async function signOut() {
