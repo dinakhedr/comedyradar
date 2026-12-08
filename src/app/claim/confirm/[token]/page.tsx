@@ -17,6 +17,8 @@ const RELATION: Record<string, string> = {
   self: "they are the comedian",
   manager: "they are the manager",
   member: "they are a member of the group",
+  owner: "they are the owner",
+  staff: "they work for the organiser",
 };
 
 type ToConfirm = { profile_name: string; profile_kind: string; claimant_name: string | null; relation: string | null; confirmed: boolean };

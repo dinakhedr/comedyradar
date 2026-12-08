@@ -158,16 +158,38 @@ export function checkProfile(f: ProfileInput): { values?: ProfileValues; errors:
 // Claims
 // ---------------------------------------------------------------------------
 
-export const CLAIM_RELATIONS: Record<ProfileKind, { value: string; label: string }[]> = {
+export type ClaimRelation = { value: string; label: string };
+
+/** "Who are you?" choices for each kind of page (comedian, or group / club / organiser). */
+export const CLAIM_RELATIONS: Record<ProfileKind | "club" | "organiser", ClaimRelation[]> = {
   comedian: [
     { value: "self", label: "I am this comedian" },
-    { value: "manager", label: "I am the manager" },
+    { value: "manager", label: "I am their manager" },
   ],
   group: [
     { value: "member", label: "A member of the group" },
     { value: "manager", label: "I am the manager" },
   ],
+  club: [
+    { value: "owner", label: "I own or run this club" },
+    { value: "manager", label: "I manage it for the owner" },
+  ],
+  organiser: [
+    { value: "staff", label: "I work for this organiser" },
+    { value: "owner", label: "I own this company" },
+  ],
 };
+
+/** The choices to show for a page: groups use their kind (group, club or organiser). */
+export function claimRelations(kind: ProfileKind, groupKind?: "group" | "club" | "organiser" | null): ClaimRelation[] {
+  return kind === "group" ? CLAIM_RELATIONS[groupKind ?? "group"] : CLAIM_RELATIONS.comedian;
+}
+
+/** Every choice a page of this kind may send (a group page can be a club or an organiser). */
+function allowedRelations(kind: ProfileKind): string[] {
+  const lists = kind === "group" ? [CLAIM_RELATIONS.group, CLAIM_RELATIONS.club, CLAIM_RELATIONS.organiser] : [CLAIM_RELATIONS.comedian];
+  return lists.flat().map((r) => r.value);
+}
 
 export const PROOF_METHODS = [
   {
@@ -214,7 +236,7 @@ export function checkClaim(
   available: readonly string[],
 ): { errors: ClaimErrors; proofValue: string | null } {
   const errors: ClaimErrors = {};
-  if (!CLAIM_RELATIONS[kind].some((r) => r.value === f.relation)) errors.relation = "Please choose who you are.";
+  if (!allowedRelations(kind).includes(f.relation)) errors.relation = "Please choose who you are.";
   if (!available.includes(f.method)) errors.method = "Please choose how you will prove it.";
   let proofValue: string | null = null;
   if (f.method === "official_dm") {

@@ -6,7 +6,8 @@ import { useActionState, useId, useState } from "react";
 import { claimProfile, type ClaimState } from "@/app/actions/profiles";
 import { errorCls, FormMessage, inputCls, labelCls } from "@/components/auth/fields";
 import { card, outlineBtn, yellowBtn } from "@/components/dashboard/ui";
-import { AVAILABLE_PROOFS, CLAIM_RELATIONS, PROOF_METHODS, type ProfileKind } from "@/lib/profile-forms";
+import { AVAILABLE_PROOFS, claimRelations, PROOF_METHODS, type ProfileKind } from "@/lib/profile-forms";
+import type { GroupKind } from "@/lib/group-kind";
 import { SubmitButton } from "@/components/submit-button";
 
 const INSTAGRAM = "https://instagram.com/comedy_radar";
@@ -162,12 +163,15 @@ export function ClaimForm({
   profileName,
   email,
   area = "dashboard",
+  groupKind = null,
 }: {
   kind: ProfileKind;
   profileId: string;
   profileName: string;
   email: string;
   area?: ClaimArea;
+  /** Group, club or organiser: picks the "Who are you?" choices. */
+  groupKind?: GroupKind | null;
 }) {
   const [state, action, pending] = useActionState<ClaimState, FormData>(claimProfile, {});
   const [method, setMethod] = useState<string>("official_dm");
@@ -187,7 +191,7 @@ export function ClaimForm({
         <p aria-hidden="true" className="mb-1 text-heading font-extrabold">
           Who are you?
         </p>
-        {CLAIM_RELATIONS[kind].map((r, i) => (
+        {claimRelations(kind, groupKind).map((r, i) => (
           <label key={r.value} className="flex min-h-11 items-center gap-3 text-base font-bold">
             <input type="radio" name="relation" value={r.value} defaultChecked={i === 0} className="h-5 w-5 accent-radar-purple" />
             {r.label}

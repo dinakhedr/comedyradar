@@ -11,6 +11,7 @@ import { ShareButton } from "@/components/share-button";
 import { ShowCard } from "@/components/show-card";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { ClaimPageBox } from "@/components/claim-page-box";
 import { SocialLinks } from "@/components/social-links";
 import { TourWideCard } from "@/components/tour-wide-card";
 import { TrackedLink } from "@/components/analytics/tracked-link";
@@ -352,6 +353,8 @@ async function ComedianContent({ params }: { params: PageProps<"/comedians/[slug
           ))}
         </section>
       )}
+
+      <ClaimPageBox kind="comedian" slug={c.slug} className={`${container} pb-10 md:pb-14`} />
     </>
   );
 }

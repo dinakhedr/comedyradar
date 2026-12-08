@@ -23,6 +23,8 @@ export type ClaimTarget = {
   name: string;
   slug: string;
   photo_url: string | null;
+  /** Group, club or organiser (null for comedians). */
+  group_kind: GroupKind | null;
   has_admin: boolean;
 };
 
@@ -31,12 +33,21 @@ export async function getClaimTarget(kind: ProfileKind, slug: string): Promise<C
   await requireAccount();
   const supabase = await createClient();
   const table = kind === "group" ? "comedy_groups" : "comedians";
-  const { data } = await supabase.from(table).select("id, name, slug, photo_url").eq("slug", slug).eq("status", "published").maybeSingle();
+  const cols = kind === "group" ? "id, name, slug, photo_url, is_club, is_organiser" : "id, name, slug, photo_url";
+  const { data } = await supabase.from(table).select(cols).eq("slug", slug).eq("status", "published").maybeSingle();
   if (!data) return null;
-  const row = data as Omit<ClaimTarget, "kind" | "has_admin">;
+  const { is_club, is_organiser, ...row } = data as unknown as Omit<ClaimTarget, "kind" | "has_admin" | "group_kind"> & {
+    is_club?: boolean;
+    is_organiser?: boolean;
+  };
   const { data: found } = await supabase.rpc("find_profiles", { q: row.name });
   const match = ((found ?? []) as { id: string; has_admin: boolean }[]).find((p) => p.id === row.id);
-  return { ...row, kind, has_admin: match?.has_admin ?? false };
+  return {
+    ...row,
+    kind,
+    group_kind: kind === "group" ? groupKind({ is_club, is_organiser }) : null,
+    has_admin: match?.has_admin ?? false,
+  };
 }
 
 export type MyClaim = {
