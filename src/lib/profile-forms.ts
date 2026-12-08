@@ -4,6 +4,12 @@
 import { GROUP_LANGUAGES, GROUP_STYLES, type GroupLanguage, type GroupStyle } from "./group-styles";
 
 export type ProfileKind = "comedian" | "group";
+/** Pages people can claim: comedians, groups (also clubs and organisers) and venues (8 Dec 2026). */
+export type ClaimKind = ProfileKind | "venue";
+export const CLAIM_KINDS: readonly ClaimKind[] = ["comedian", "group", "venue"];
+export function claimKind(v: unknown): ClaimKind | null {
+  return CLAIM_KINDS.includes(v as ClaimKind) ? (v as ClaimKind) : null;
+}
 
 /** "Badr Nour" → "badr-nour". Arabic-only or empty names fall back to the kind. */
 export function slugify(name: string, fallback = "profile"): string {
@@ -161,7 +167,7 @@ export function checkProfile(f: ProfileInput): { values?: ProfileValues; errors:
 export type ClaimRelation = { value: string; label: string };
 
 /** "Who are you?" choices for each kind of page (comedian, or group / club / organiser). */
-export const CLAIM_RELATIONS: Record<ProfileKind | "club" | "organiser", ClaimRelation[]> = {
+export const CLAIM_RELATIONS: Record<ClaimKind | "club" | "organiser", ClaimRelation[]> = {
   comedian: [
     { value: "self", label: "I am this comedian" },
     { value: "manager", label: "I am their manager" },
@@ -178,16 +184,20 @@ export const CLAIM_RELATIONS: Record<ProfileKind | "club" | "organiser", ClaimRe
     { value: "staff", label: "I work for this organiser" },
     { value: "owner", label: "I own this company" },
   ],
+  venue: [
+    { value: "owner", label: "I own or run this venue" },
+    { value: "staff", label: "I book the shows or events here" },
+  ],
 };
 
 /** The choices to show for a page: groups use their kind (group, club or organiser). */
-export function claimRelations(kind: ProfileKind, groupKind?: "group" | "club" | "organiser" | null): ClaimRelation[] {
-  return kind === "group" ? CLAIM_RELATIONS[groupKind ?? "group"] : CLAIM_RELATIONS.comedian;
+export function claimRelations(kind: ClaimKind, groupKind?: "group" | "club" | "organiser" | null): ClaimRelation[] {
+  return kind === "group" ? CLAIM_RELATIONS[groupKind ?? "group"] : CLAIM_RELATIONS[kind];
 }
 
 /** Every choice a page of this kind may send (a group page can be a club or an organiser). */
-function allowedRelations(kind: ProfileKind): string[] {
-  const lists = kind === "group" ? [CLAIM_RELATIONS.group, CLAIM_RELATIONS.club, CLAIM_RELATIONS.organiser] : [CLAIM_RELATIONS.comedian];
+function allowedRelations(kind: ClaimKind): string[] {
+  const lists = kind === "group" ? [CLAIM_RELATIONS.group, CLAIM_RELATIONS.club, CLAIM_RELATIONS.organiser] : [CLAIM_RELATIONS[kind]];
   return lists.flat().map((r) => r.value);
 }
 
@@ -195,7 +205,7 @@ export const PROOF_METHODS = [
   {
     value: "official_dm",
     label: "Message from the official account",
-    hint: "Fastest. Send one Instagram DM to @comedy_radar from the profile's official account, with your account email.",
+    hint: "Fastest. Send one Instagram DM to @comedy_radar from the page's official account, with your account email.",
   },
   {
     value: "comedian_confirms",
@@ -219,6 +229,11 @@ export type ProofMethod = (typeof PROOF_METHODS)[number]["value"];
 /** Proof methods offered now. Business email needs an email service (later, Dina's choice). */
 export const AVAILABLE_PROOFS: ProofMethod[] = PROOF_METHODS.map((m) => m.value).filter((m) => m !== "business_email");
 
+/** Proof methods for a kind of page: "The comedian or a group member confirms" makes no sense for a venue. */
+export function proofsFor(kind: ClaimKind): ProofMethod[] {
+  return kind === "venue" ? AVAILABLE_PROOFS.filter((m) => m !== "comedian_confirms") : AVAILABLE_PROOFS;
+}
+
 export type ClaimErrors = Partial<Record<"relation" | "method" | "proof" | "file", string>>;
 
 export const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024;
@@ -231,7 +246,7 @@ export function cleanHandle(raw: string): string | null {
 }
 
 export function checkClaim(
-  kind: ProfileKind,
+  kind: ClaimKind,
   f: { relation: string; method: string; proof: string; file?: { size: number; type: string } | null },
   available: readonly string[],
 ): { errors: ClaimErrors; proofValue: string | null } {

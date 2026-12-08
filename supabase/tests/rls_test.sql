@@ -1340,4 +1340,79 @@ select pg_temp.check(not private.can_write_object('avatars', '00000000-0000-0000
   'a person cannot upload into someone else''s avatars folder');
 reset role;
 
+-- Venue Managers (8 Dec 2026): claim a venue, Dina approves, the Manager edits all but name and city.
+reset role;
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-0000000000e1', 'e1@test', '{"full_name":"Venue Person"}'),
+  ('00000000-0000-0000-0000-0000000000e2', 'e2@test', '{"full_name":"Someone Else"}');
+insert into public.venues (id, city_id, name, slug, status, map_url) values
+  ('50000000-0000-0000-0000-0000000000e1', '20000000-0000-0000-0000-000000000001', 'Laugh Hall', 'laugh-hall-cairo', 'published', 'https://maps.app.goo.gl/hall'),
+  ('50000000-0000-0000-0000-0000000000e2', '20000000-0000-0000-0000-000000000001', 'Other Hall', 'other-hall-cairo', 'published', 'https://maps.app.goo.gl/other');
+
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000e1';
+select pg_temp.check(exists (select 1 from public.find_profiles('Laugh Hall') where kind = 'venue' and place = 'Cairo' and slug = 'laugh-hall-cairo'),
+  'the claim search finds venues with their city');
+insert into public.access_requests (id, type, account_id, venue_id, role, relation, proof_method, proof_value)
+values ('90000000-0000-0000-0000-0000000000e1', 'claim', '00000000-0000-0000-0000-0000000000e1',
+        '50000000-0000-0000-0000-0000000000e1', 'manager', 'owner', 'official_dm', 'laughhall');
+select pg_temp.check(exists (select 1 from public.access_requests where id = '90000000-0000-0000-0000-0000000000e1'),
+  'a person claims a venue');
+do $$ begin
+  insert into public.access_requests (type, account_id, venue_id, role, relation, proof_method, proof_value)
+  values ('claim', '00000000-0000-0000-0000-0000000000e1', '50000000-0000-0000-0000-0000000000e2', 'manager', 'owner', 'comedian_confirms', 'X');
+  raise exception 'FAILED: venue claim with "the comedian confirms"';
+exception when check_violation then raise notice 'ok - a venue claim cannot use "the comedian confirms"';
+end $$;
+select pg_temp.check(public.manager_update_venue('50000000-0000-0000-0000-0000000000e1', 'Addr', null, 'https://maps.app.goo.gl/hall', null, null, null) = 'forbidden',
+  'a venue claim gives no editing before it is approved');
+
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
+set local request.jwt.claim.aal = 'aal2';
+select pg_temp.check((select count(*) = 1 from jsonb_array_elements(public.admin_review_queue() -> 'pending') i
+                      where i ->> 'id' = '90000000-0000-0000-0000-0000000000e1'
+                        and i -> 'detail' -> 'profile' ->> 'kind' = 'venue' and i ->> 'title' = 'Laugh Hall'),
+  'the review queue shows the venue claim');
+select pg_temp.check(public.admin_decide_claim('90000000-0000-0000-0000-0000000000e1', 'moderator', false, null, null) = 'not_found',
+  'venues get Managers only');
+select pg_temp.check(public.admin_decide_claim('90000000-0000-0000-0000-0000000000e1', 'manager', false, null, null) = 'ok',
+  'the super admin approves a venue claim');
+set local request.jwt.claim.aal = '';
+reset role;
+select pg_temp.check(private.account_role('00000000-0000-0000-0000-0000000000e1') = 'manager',
+  'an approved venue claimant is a Manager');
+
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000e1';
+select pg_temp.check(public.manager_update_venue('50000000-0000-0000-0000-0000000000e1', ' 5  Nile St ', 'https://hall.example',
+                       'https://maps.app.goo.gl/hall2', 'https://instagram.com/LaughHall', null, 'Zamalek') = 'ok',
+  'the venue Manager edits the venue');
+select pg_temp.check((select name = 'Laugh Hall' and address = '5 Nile St' and area = 'Zamalek'
+                      and instagram_url = 'https://www.instagram.com/LaughHall' and slug = 'laugh-hall-cairo'
+                      from public.venues where id = '50000000-0000-0000-0000-0000000000e1'),
+  'the edit is saved clean, name and link unchanged');
+update public.venues set name = 'Renamed', city_id = city_id where id = '50000000-0000-0000-0000-0000000000e1';
+select pg_temp.check((select name = 'Laugh Hall' from public.venues where id = '50000000-0000-0000-0000-0000000000e1'),
+  'the venue Manager cannot rename the venue');
+select pg_temp.check(public.manager_update_venue('50000000-0000-0000-0000-0000000000e2', null, null, 'https://maps.app.goo.gl/x', null, null, null) = 'forbidden',
+  'a venue Manager cannot edit another venue');
+select pg_temp.check(private.can_write_object('venues', '50000000-0000-0000-0000-0000000000e1/logo-1.webp')
+                     and not private.can_write_object('venues', '50000000-0000-0000-0000-0000000000e2/logo-1.webp'),
+  'a venue Manager uploads a logo only for their venue');
+select pg_temp.check(public.manager_set_venue_logo('50000000-0000-0000-0000-0000000000e1',
+                       'https://x.supabase.co/storage/v1/object/public/venues/50000000-0000-0000-0000-0000000000e1/logo-1.webp') = 'ok'
+                     and public.manager_set_venue_logo('50000000-0000-0000-0000-0000000000e1', 'https://evil.example/x.png') = 'bad_value',
+  'a venue Manager sets a logo from their venue folder only');
+insert into public.shows (id, slug, title, starts_at, city_id, venue_id, zone, market_country_id, status)
+values ('40000000-0000-0000-0000-0000000000e1', 'hall-night', 'Hall Night', now() + interval '5 days',
+        '20000000-0000-0000-0000-000000000001', '50000000-0000-0000-0000-0000000000e1', 'local', '10000000-0000-0000-0000-000000000001', 'published');
+update public.shows set status = 'published' where id = '40000000-0000-0000-0000-0000000000e1';
+select pg_temp.check((select status = 'pending' from public.shows where id = '40000000-0000-0000-0000-0000000000e1'),
+  'a show added by a venue Manager waits for review');
+
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000e2';
+select pg_temp.check(public.manager_update_venue('50000000-0000-0000-0000-0000000000e1', null, null, 'https://maps.app.goo.gl/x', null, null, null) = 'forbidden',
+  'someone else cannot edit the venue');
+reset role;
+
 rollback;

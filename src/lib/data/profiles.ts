@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import type { ProfileKind } from "@/lib/profile-forms";
+import type { ClaimKind } from "@/lib/profile-forms";
 import { createClient } from "@/lib/supabase/server";
 import { byCountryName } from "@/lib/countries";
 import { groupKind, type GroupKind } from "@/lib/group-kind";
@@ -18,27 +18,35 @@ export async function getCountries(): Promise<Country[]> {
 }
 
 export type ClaimTarget = {
-  kind: ProfileKind;
+  kind: ClaimKind;
   id: string;
   name: string;
   slug: string;
   photo_url: string | null;
   /** Group, club or organiser (null for comedians). */
   group_kind: GroupKind | null;
+  /** City of a venue (null for comedians and groups). */
+  place: string | null;
   has_admin: boolean;
 };
 
-/** A published profile to claim, by its page address. */
-export async function getClaimTarget(kind: ProfileKind, slug: string): Promise<ClaimTarget | null> {
+const CLAIM_SOURCES: Record<ClaimKind, { table: string; cols: string }> = {
+  comedian: { table: "comedians", cols: "id, name, slug, photo_url" },
+  group: { table: "comedy_groups", cols: "id, name, slug, photo_url, is_club, is_organiser" },
+  venue: { table: "venues", cols: "id, name, slug, photo_url:logo_url, cities(name)" },
+};
+
+/** A published page to claim (comedian, group or venue), by its page address. */
+export async function getClaimTarget(kind: ClaimKind, slug: string): Promise<ClaimTarget | null> {
   await requireAccount();
   const supabase = await createClient();
-  const table = kind === "group" ? "comedy_groups" : "comedians";
-  const cols = kind === "group" ? "id, name, slug, photo_url, is_club, is_organiser" : "id, name, slug, photo_url";
+  const { table, cols } = CLAIM_SOURCES[kind];
   const { data } = await supabase.from(table).select(cols).eq("slug", slug).eq("status", "published").maybeSingle();
   if (!data) return null;
-  const { is_club, is_organiser, ...row } = data as unknown as Omit<ClaimTarget, "kind" | "has_admin" | "group_kind"> & {
+  const { is_club, is_organiser, cities, ...row } = data as unknown as Omit<ClaimTarget, "kind" | "has_admin" | "group_kind" | "place"> & {
     is_club?: boolean;
     is_organiser?: boolean;
+    cities?: { name: string } | null;
   };
   const { data: found } = await supabase.rpc("find_profiles", { q: row.name });
   const match = ((found ?? []) as { id: string; has_admin: boolean }[]).find((p) => p.id === row.id);
@@ -46,13 +54,14 @@ export async function getClaimTarget(kind: ProfileKind, slug: string): Promise<C
     ...row,
     kind,
     group_kind: kind === "group" ? groupKind({ is_club, is_organiser }) : null,
+    place: cities?.name ?? null,
     has_admin: match?.has_admin ?? false,
   };
 }
 
 export type MyClaim = {
   id: string;
-  kind: ProfileKind;
+  kind: ClaimKind;
   profile_name: string;
   profile_slug: string | null;
   photo_url: string | null;
@@ -74,8 +83,8 @@ export const getMyClaims = cache(async (): Promise<MyClaim[]> => {
   const { data, error } = await supabase
     .from("access_requests")
     .select(
-      "id, comedian_id, proof_method, proof_value, status, confirmed_at, confirm_token, decision_reason, created_at, " +
-        "comedians(name, slug, photo_url), comedy_groups(name, slug, photo_url, is_club, is_organiser)",
+      "id, comedian_id, venue_id, proof_method, proof_value, status, confirmed_at, confirm_token, decision_reason, created_at, " +
+        "comedians(name, slug, photo_url), comedy_groups(name, slug, photo_url, is_club, is_organiser), venues(name, slug, photo_url:logo_url)",
     )
     .eq("account_id", account.id)
     .eq("type", "claim")
@@ -84,15 +93,17 @@ export const getMyClaims = cache(async (): Promise<MyClaim[]> => {
   if (error) console.error("getMyClaims", error.message);
   type Raw = Omit<MyClaim, "kind" | "profile_name" | "profile_slug" | "confirmed"> & {
     comedian_id: string | null;
+    venue_id: string | null;
     confirmed_at: string | null;
     comedians: { name: string; slug: string; photo_url: string | null } | null;
     comedy_groups: { name: string; slug: string; photo_url: string | null; is_club: boolean | null; is_organiser: boolean | null } | null;
+    venues: { name: string; slug: string; photo_url: string | null } | null;
   };
   return ((data ?? []) as unknown as Raw[]).map((r) => {
-    const p = r.comedians ?? r.comedy_groups;
+    const p = r.comedians ?? r.comedy_groups ?? r.venues;
     return {
       id: r.id,
-      kind: r.comedian_id ? "comedian" : "group",
+      kind: r.comedian_id ? "comedian" : r.venue_id ? "venue" : "group",
       profile_name: p?.name ?? "A profile",
       profile_slug: p?.slug ?? null,
       photo_url: p?.photo_url ?? null,

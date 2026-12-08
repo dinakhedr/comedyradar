@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { cache } from "react";
 import { dashboardHome } from "@/lib/account-forms";
 import { createClient } from "@/lib/supabase/server";
+import { countManagedVenues } from "@/lib/venue-access";
 
 /** What the public header needs to know about the person looking at the page. */
 export type Viewer = {
@@ -26,7 +27,7 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
   const { data } = await supabase.auth.getClaims();
   const claims = data?.claims;
   if (!claims?.sub) return null;
-  const [{ data: row }, pages, invites] = await Promise.all([
+  const [{ data: row }, pages, invites, venues] = await Promise.all([
     supabase
       .from("accounts")
       .select("display_name, is_super_admin, is_suspended, avatar_url")
@@ -34,6 +35,7 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
       .maybeSingle(),
     supabase.rpc("my_profiles"),
     supabase.rpc("my_team_invites"),
+    countManagedVenues(supabase, claims.sub),
   ]);
   const isSuperAdmin = Boolean(row?.is_super_admin && !row?.is_suspended);
   const email = typeof claims.email === "string" ? claims.email : "";
@@ -43,6 +45,6 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
     email,
     photo: row?.avatar_url ?? null,
     hasDashboard:
-      dashboardHome({ profiles: pages.data?.length ?? 0, invites: invites.data?.length ?? 0, isSuperAdmin }) === "/dashboard",
+      dashboardHome({ profiles: (pages.data?.length ?? 0) + venues, invites: invites.data?.length ?? 0, isSuperAdmin }) === "/dashboard",
   };
 });

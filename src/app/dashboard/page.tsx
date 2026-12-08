@@ -6,7 +6,7 @@ import { ExternalIcon } from "@/components/icons";
 import { card, ProfileCard, StatTile, yellowBtn } from "@/components/dashboard/ui";
 import { firstName, pickProfile, SHOW_STATUS_LABELS } from "@/lib/dashboard";
 import { formatShowDate } from "@/lib/dates";
-import { countIncomingRequests, getMyProfiles, getOverview, requireAccount, type DashboardShow } from "@/lib/data/dashboard";
+import { countIncomingRequests, getMyProfiles, getMyVenues, getOverview, requireAccount, type DashboardShow } from "@/lib/data/dashboard";
 import { getMyInvites } from "@/lib/data/team";
 import { ErrorNote, SuccessNote } from "@/components/status-note";
 import { ShowStatusPill } from "@/components/status";
@@ -68,11 +68,17 @@ function ShowsTable({ shows }: { shows: DashboardShow[] }) {
 
 async function OverviewContent({ searchParams }: { searchParams: PageProps<"/dashboard">["searchParams"] }) {
   const sp = await searchParams;
-  const [account, profiles, waiting, invites] = await Promise.all([requireAccount(), getMyProfiles(), countIncomingRequests(), getMyInvites()]);
+  const [account, profiles, waiting, invites, venues] = await Promise.all([
+    requireAccount(),
+    getMyProfiles(),
+    countIncomingRequests(),
+    getMyInvites(),
+    getMyVenues(),
+  ]);
   // Team invitations have their own banners below; this counts the other requests.
   const requests = Math.max(0, waiting - invites.length);
   // Members with no pages (and nothing waiting) have no dashboard yet: their home is My account.
-  if (dashboardHome({ profiles: profiles.length, invites: invites.length, isSuperAdmin: account.is_super_admin }) === "/account") {
+  if (dashboardHome({ profiles: profiles.length + venues.length, invites: invites.length, isSuperAdmin: account.is_super_admin }) === "/account") {
     const q = sp.welcome === "1" ? "?welcome=1" : sp.password === "updated" ? "?password=updated" : "";
     redirect(`/account${q}`);
   }
@@ -113,6 +119,19 @@ async function OverviewContent({ searchParams }: { searchParams: PageProps<"/das
                 ? "You manage 1 profile."
               : `You manage ${profiles.length} profiles.`}
         </p>
+        {venues.length > 0 && (
+          <p className="text-base text-radar-purple/80">
+            {venues.length === 1 ? "Venue" : "Venues"} you manage:{" "}
+            {venues.map((v, i) => (
+              <span key={v.id}>
+                {i > 0 && ", "}
+                <Link href={`/dashboard/venues/${v.id}`} className="font-extrabold underline">
+                  {v.name}
+                </Link>
+              </span>
+            ))}
+          </p>
+        )}
       </div>
 
       {requests > 0 && (

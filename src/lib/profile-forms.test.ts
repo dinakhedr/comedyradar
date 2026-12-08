@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkClaim, claimRelations, checkPodcast, checkProfile, cleanHandle, cleanSocial, cleanWebsite, nextSlug, slugify } from "./profile-forms";
+import { checkClaim, claimKind, claimRelations, proofsFor, checkPodcast, checkProfile, cleanHandle, cleanSocial, cleanWebsite, nextSlug, slugify } from "./profile-forms";
 
 const base = {
   kind: "comedian" as const,
@@ -78,6 +78,15 @@ describe("claims", () => {
     expect(checkClaim("group", { relation: "owner", method: "call", proof: "+20 100" }, all).errors).not.toHaveProperty("relation");
     expect(checkClaim("group", { relation: "staff", method: "call", proof: "+20 100" }, all).errors).not.toHaveProperty("relation");
     expect(checkClaim("comedian", { relation: "owner", method: "call", proof: "+20 100" }, all).errors).toHaveProperty("relation");
+  });
+  it("lets people claim venues, without the comedian-confirms proof", () => {
+    expect(claimKind("venue")).toBe("venue");
+    expect(claimKind("tour")).toBeNull();
+    expect(claimRelations("venue").map((r) => r.value)).toEqual(["owner", "staff"]);
+    expect(proofsFor("venue")).not.toContain("comedian_confirms");
+    expect(proofsFor("comedian")).toContain("comedian_confirms");
+    expect(checkClaim("venue", { relation: "owner", method: "comedian_confirms", proof: "Badr" }, proofsFor("venue")).errors).toHaveProperty("method");
+    expect(checkClaim("venue", { relation: "member", method: "call", proof: "+20 100" }, proofsFor("venue")).errors).toHaveProperty("relation");
   });
   it("reads Instagram handles", () => {
     expect(cleanHandle("https://instagram.com/Badr.Nour/")).toBe("badr.nour");

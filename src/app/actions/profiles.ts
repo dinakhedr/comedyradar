@@ -5,9 +5,11 @@ import { claimArea } from "@/lib/claim-paths";
 import { updateTag } from "next/cache";
 import {
   checkClaim,
-  AVAILABLE_PROOFS,
+  claimKind,
+  proofsFor,
   type ClaimErrors,
   type ProfileErrors,
+  type ClaimKind,
   type ProfileKind,
 } from "@/lib/profile-forms";
 import { adminListPath } from "@/lib/admin-paths";
@@ -18,7 +20,7 @@ import { createClient } from "@/lib/supabase/server";
 import { groupTypeFlags } from "@/lib/group-kind";
 
 export type FoundProfile = {
-  kind: ProfileKind;
+  kind: ClaimKind;
   id: string;
   name: string;
   name_ar: string | null;
@@ -27,6 +29,8 @@ export type FoundProfile = {
   status: "published" | "pending";
   has_admin: boolean;
   score: number;
+  /** City of a venue. */
+  place: string | null;
 };
 
 
@@ -179,9 +183,9 @@ export type ClaimState = { message?: string; errors?: ClaimErrors; done?: { meth
 export async function claimProfile(_prev: ClaimState, form: FormData): Promise<ClaimState> {
   const account = await requireAccount();
   if (account.is_suspended) return { message: "This account is suspended." };
-  const kind: ProfileKind = text(form.get("kind")) === "group" ? "group" : "comedian";
+  const kind = claimKind(text(form.get("kind"))) ?? "comedian";
   const profileId = text(form.get("profile_id"));
-  if (!UUID.test(profileId)) return { message: "We couldn't find this profile." };
+  if (!UUID.test(profileId)) return { message: "We couldn't find this page." };
 
   const doc = form.get("document");
   const file = doc instanceof File && doc.size > 0 ? doc : null;
@@ -189,16 +193,16 @@ export async function claimProfile(_prev: ClaimState, form: FormData): Promise<C
   const { errors, proofValue } = checkClaim(
     kind,
     { relation: text(form.get("relation")), method, proof: text(form.get(`proof_${method}`)), file: file ? { size: file.size, type: file.type } : null },
-    AVAILABLE_PROOFS,
+    proofsFor(kind),
   );
   if (Object.keys(errors).length) return { errors, message: "Please check the highlighted fields." };
 
   const supabase = await createClient();
-  const table = kind === "group" ? "comedy_groups" : "comedians";
+  const table = { comedian: "comedians", group: "comedy_groups", venue: "venues" }[kind];
   const { data: profile } = await supabase.from(table).select("id, status").eq("id", profileId).eq("status", "published").maybeSingle();
-  if (!profile) return { message: "We couldn't find this profile." };
+  if (!profile) return { message: "We couldn't find this page." };
 
-  const column = kind === "group" ? "group_id" : "comedian_id";
+  const column = { comedian: "comedian_id", group: "group_id", venue: "venue_id" }[kind];
   const { data: open } = await supabase
     .from("access_requests")
     .select("id")
@@ -207,7 +211,7 @@ export async function claimProfile(_prev: ClaimState, form: FormData): Promise<C
     .eq("status", "pending")
     .eq(column, profileId)
     .limit(1);
-  if (open?.length) return { message: "You already sent a claim for this profile. We will let you know when it is reviewed." };
+  if (open?.length) return { message: "You already sent a claim for this page. We will let you know when it is reviewed." };
 
   let proofPath: string | null = null;
   if (method === "document" && file) {

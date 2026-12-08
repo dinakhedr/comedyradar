@@ -73,7 +73,8 @@ async function ClaimDetail({ item, tab }: { item: ReviewItem; tab: ReviewTab }) 
     checks: { other_open_claims: number; handle_matches: boolean };
   };
   const doc = d.claim.proof_file_path ? await claimDocumentUrl(d.claim.proof_file_path) : null;
-  const page = d.profile.status === "published" ? `/${d.profile.kind === "group" ? "groups" : "comedians"}/${d.profile.slug}` : null;
+  const isVenue = d.profile.kind === "venue";
+  const page = d.profile.status === "published" ? `/${isVenue ? "venues" : d.profile.kind === "group" ? "groups" : "comedians"}/${d.profile.slug}` : null;
   return (
     <>
       <section className="flex flex-col gap-2">
@@ -154,7 +155,8 @@ async function ClaimDetail({ item, tab }: { item: ReviewItem; tab: ReviewTab }) 
           <legend className="sr-only">Decision</legend>
           {[
             ["manager", "Approve as Manager"],
-            ["moderator", "Approve as Moderator"],
+            // Venues get Managers only (8 Dec 2026).
+            ...(isVenue ? [] : [["moderator", "Approve as Moderator"]]),
             ["more_proof", "Ask for more proof"],
             ["reject", "Reject"],
           ].map(([v, l], i) => (
@@ -164,10 +166,12 @@ async function ClaimDetail({ item, tab }: { item: ReviewItem; tab: ReviewTab }) 
             </label>
           ))}
         </fieldset>
-        <label className="flex min-h-11 items-center gap-3 font-bold">
-          <input type="checkbox" name="verify" value="yes" defaultChecked={!d.profile.verified} className="h-5 w-5 accent-radar-purple" />
-          Mark the profile as verified (when approving)
-        </label>
+        {!isVenue && (
+          <label className="flex min-h-11 items-center gap-3 font-bold">
+            <input type="checkbox" name="verify" value="yes" defaultChecked={!d.profile.verified} className="h-5 w-5 accent-radar-purple" />
+            Mark the profile as verified (when approving)
+          </label>
+        )}
         <div className="flex flex-col gap-1">
           <label htmlFor={`reason-${item.id}`} className={labelCls}>
             Message to the person
