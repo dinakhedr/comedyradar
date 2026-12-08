@@ -43,7 +43,7 @@ type RawPerson = Person & { status: string };
 
 export const TOUR_COLUMNS =
   "id, slug, name, poster_url, owner_type, owner_id, owner_name, owner_slug, owner_photo_url, first_show_at, " +
-  "last_show_at, next_show_at, next_city_name, show_count, country_count, cities";
+  "last_show_at, next_show_at, next_city_name, show_count, country_count, cities, owner_is_club, owner_is_organiser";
 
 /** One published comedy group with members, upcoming group shows, tours and members' solo shows. */
 export async function getGroup(slug: string): Promise<GroupDetail | null> {

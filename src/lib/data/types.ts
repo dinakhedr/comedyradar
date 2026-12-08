@@ -41,6 +41,9 @@ export type TourRow = {
   owner_name: string;
   owner_slug: string;
   owner_photo_url: string | null;
+  /** Group owners: a comedy club or a show organiser (v_tours, Dina 2026-12-08). */
+  owner_is_club?: boolean;
+  owner_is_organiser?: boolean;
   first_show_at: string;
   last_show_at: string;
   next_show_at: string;
