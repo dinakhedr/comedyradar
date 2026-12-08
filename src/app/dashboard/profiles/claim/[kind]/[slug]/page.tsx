@@ -40,7 +40,7 @@ async function Content({ params }: { params: PageProps<"/dashboard/profiles/clai
       {account.is_suspended ? (
         <ErrorNote stay>This account is suspended. Please contact comedyradarnetwork@gmail.com.</ErrorNote>
       ) : (
-        <ClaimForm kind={kind} profileId={target.id} profileName={target.name} email={account.email} />
+        <ClaimForm kind={kind} profileId={target.id} profileName={target.name} email={account.email} groupKind={target.group_kind} />
       )}
     </>
   );

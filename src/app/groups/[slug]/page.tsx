@@ -12,6 +12,7 @@ import { ShareButton } from "@/components/share-button";
 import { ShowCard } from "@/components/show-card";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { ClaimPageBox } from "@/components/claim-page-box";
 import { SocialLinks } from "@/components/social-links";
 import { TourWideCard } from "@/components/tour-wide-card";
 import { getGroup, type GroupDetail } from "@/lib/data/group";
@@ -314,6 +315,8 @@ async function GroupContent({ params }: { params: PageProps<"/groups/[slug]">["p
           </ul>
         </section>
       )}
+
+      <ClaimPageBox kind="group" slug={g.slug} groupKind={groupKind(g)} className={`${container} pb-10 md:pb-14`} />
     </>
   );
 }

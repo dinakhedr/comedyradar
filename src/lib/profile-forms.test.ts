@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkClaim, checkPodcast, checkProfile, cleanHandle, cleanSocial, cleanWebsite, nextSlug, slugify } from "./profile-forms";
+import { checkClaim, claimRelations, checkPodcast, checkProfile, cleanHandle, cleanSocial, cleanWebsite, nextSlug, slugify } from "./profile-forms";
 
 const base = {
   kind: "comedian" as const,
@@ -69,6 +69,15 @@ describe("claims", () => {
       checkClaim("comedian", { relation: "manager", method: "document", proof: "", file: { size: 20_000_000, type: "application/pdf" } }, all)
         .errors.file,
     ).toMatch(/10 MB/);
+  });
+  it("offers who-are-you choices that match the page type", () => {
+    expect(claimRelations("comedian").map((r) => r.value)).toEqual(["self", "manager"]);
+    expect(claimRelations("group").map((r) => r.value)).toEqual(["member", "manager"]);
+    expect(claimRelations("group", "club").map((r) => r.value)).toEqual(["owner", "manager"]);
+    expect(claimRelations("group", "organiser").map((r) => r.value)).toEqual(["staff", "owner"]);
+    expect(checkClaim("group", { relation: "owner", method: "call", proof: "+20 100" }, all).errors).not.toHaveProperty("relation");
+    expect(checkClaim("group", { relation: "staff", method: "call", proof: "+20 100" }, all).errors).not.toHaveProperty("relation");
+    expect(checkClaim("comedian", { relation: "owner", method: "call", proof: "+20 100" }, all).errors).toHaveProperty("relation");
   });
   it("reads Instagram handles", () => {
     expect(cleanHandle("https://instagram.com/Badr.Nour/")).toBe("badr.nour");
