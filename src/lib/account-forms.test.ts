@@ -20,7 +20,7 @@ describe("dashboardHome", () => {
   });
 });
 
-import { cleanPhone, emailMatches, isAccountKind, accountKindLabel } from "./admin-accounts";
+import { accountRoleLabel, cleanPhone, emailMatches } from "./admin-accounts";
 
 describe("account page helpers", () => {
   it("cleans phone numbers", () => {
@@ -34,10 +34,9 @@ describe("account page helpers", () => {
     expect(emailMatches("sara@example.co", "sara@example.com")).toBe(false);
     expect(emailMatches("", null)).toBe(false);
   });
-  it("knows the account types", () => {
-    expect(isAccountKind("member")).toBe(true);
-    expect(isAccountKind("admin")).toBe(false);
-    expect(accountKindLabel("manager")).toBe("Manager or agent");
-    expect(accountKindLabel("weird")).toBe("Member");
+  it("labels what an account is from its pages", () => {
+    expect(accountRoleLabel("manager")).toBe("Manager");
+    expect(accountRoleLabel("moderator")).toBe("Moderator");
+    expect(accountRoleLabel("weird")).toBe("Member");
   });
 });

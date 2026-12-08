@@ -39,7 +39,7 @@ export function ProfileCard({ p }: { p: ManagedProfile }) {
         <span className="flex flex-wrap items-center gap-2">
           <StatusPill status={status.kind} label={status.label} />
           <Link href={`/dashboard/p/${p.slug}/edit${p.kind === "group" ? "?type=group" : ""}`} className="text-sm font-extrabold underline">
-            {p.role === "admin" ? "Edit" : "Open"}
+            {p.role === "manager" ? "Edit" : "Open"}
             <span className="sr-only"> {p.name}</span>
           </Link>
           {href && (

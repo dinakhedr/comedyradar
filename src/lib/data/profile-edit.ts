@@ -65,7 +65,7 @@ export async function getEditableProfile(slug: string, type?: string): Promise<E
 /** Any profile, for the super admin (Admin > Profiles > Edit), with full admin rights. Null for everyone else. */
 export async function getProfileForSuperAdmin(kind: ProfileKind, id: string): Promise<EditableProfile | null> {
   if (!(await isSuperAdminNow())) return null;
-  return loadEditable({ kind, id, role: "admin" });
+  return loadEditable({ kind, id, role: "manager" });
 }
 
 async function loadEditable(picked: { kind: ProfileKind; id: string; role: ProfileRole }): Promise<EditableProfile | null> {

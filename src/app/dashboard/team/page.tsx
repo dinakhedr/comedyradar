@@ -168,7 +168,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/dashboard/t
 
           <section aria-labelledby="roles" className={`${card} flex flex-col gap-3`}>
             <h2 id="roles" className="text-heading font-extrabold">
-              Admin or Moderator?
+              Manager or Moderator?
             </h2>
             <dl className="grid gap-3 md:grid-cols-2">
               {ROLES.map((r) => (
@@ -178,7 +178,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/dashboard/t
                 </div>
               ))}
             </dl>
-            <p className="text-sm text-radar-purple/75">A profile always keeps at least one admin. Removed people lose access at once; what they did stays in the history.</p>
+            <p className="text-sm text-radar-purple/75">A page always keeps at least one Manager. Removed people lose access at once; what they did stays in the history.</p>
           </section>
         </div>
 
@@ -188,7 +188,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/dashboard/t
           </h2>
           {team.shareable.length === 0 ? (
             <p className="text-base text-radar-purple/80">
-              You can invite people to the profiles where you are Admin. You don&apos;t have any yet.{" "}
+              You can invite people to the pages where you are Manager. You don&apos;t have any yet.{" "}
               <Link href="/dashboard/profiles/new" className="font-extrabold underline">
                 Create or claim a profile
               </Link>

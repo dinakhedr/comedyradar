@@ -13,7 +13,7 @@ export type ManagedProfile = {
   role: ProfileRole;
 };
 
-export type ProfileRole = "admin" | "moderator";
+export type ProfileRole = "manager" | "moderator";
 
 /** "c:badr-nour" or "g:highfive": the profile switcher value kept in the address (?p=). */
 export const profileKey = (p: Pick<ManagedProfile, "kind" | "slug">) => `${p.kind === "group" ? "g" : "c"}:${p.slug}`;
@@ -41,7 +41,7 @@ export const SHOW_STATUS_LABELS: Record<string, string> = {
   cancelled: "Cancelled",
 };
 
-export const ROLE_LABELS = { admin: "Admin", moderator: "Moderator" } as const;
+export const ROLE_LABELS = { manager: "Manager", moderator: "Moderator" } as const;
 
 /** "Dina" from "Dina Khedr"; falls back to "there" ("Hi there"). */
 export function firstName(name: string | null | undefined): string {

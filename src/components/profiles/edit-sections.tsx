@@ -22,7 +22,7 @@ export function Hidden({ p }: { p: EditableProfile }) {
 
 export async function Members({ p }: { p: EditableProfile }) {
   const members = await getGroupMembers(p.id);
-  const admin = p.role === "admin";
+  const admin = p.role === "manager";
   return (
     <section aria-labelledby="members" className={`${card} flex flex-col gap-4`}>
       <h2 id="members" className="text-heading font-extrabold">
@@ -62,7 +62,7 @@ export async function Members({ p }: { p: EditableProfile }) {
 
 export async function Podcasts({ p }: { p: EditableProfile }) {
   const podcasts = await getComedianPodcasts(p.id);
-  const admin = p.role === "admin";
+  const admin = p.role === "manager";
   return (
     <section aria-labelledby="podcasts" className={`${card} flex flex-col gap-4`}>
       <h2 id="podcasts" className="text-heading font-extrabold">

@@ -27,7 +27,7 @@ const STATUSES = [
 const VERIFIED = [
   { value: "verified", label: "Verified" },
   { value: "not_verified", label: "Not verified" },
-  { value: "no_admin", label: "No admin" },
+  { value: "no_admin", label: "No Manager" },
 ];
 const MSG: Record<string, string> = {
   saved: "Saved.",
@@ -151,7 +151,7 @@ async function SidePanel({ p, ret, close }: { p: AdminProfileRow; ret: string; c
                     Role for {a.name ?? a.email}
                   </label>
                   <select id={`role-${a.id}`} name="role" defaultValue={a.role} className={smallSelect}>
-                    <option value="admin">Admin</option>
+                    <option value="manager">Manager</option>
                     <option value="moderator">Moderator</option>
                   </select>
                   <SubmitButton className={`${outlineBtn} h-11 w-11 shrink-0 px-0!`} aria-label="Save role" title="Save role">
@@ -182,8 +182,8 @@ async function SidePanel({ p, ret, close }: { p: AdminProfileRow; ret: string; c
             <label htmlFor="grant-role" className="text-sm font-bold">
               Role
             </label>
-            <select id="grant-role" name="role" defaultValue="admin" className={smallSelect}>
-              <option value="admin">Admin</option>
+            <select id="grant-role" name="role" defaultValue="manager" className={smallSelect}>
+              <option value="manager">Manager</option>
               <option value="moderator">Moderator</option>
             </select>
             <SubmitButton className={`${outlineBtn} ml-auto`}>Add</SubmitButton>
@@ -245,7 +245,7 @@ async function Content({ kind, searchParams }: { kind: Kind; searchParams: Promi
       )}
       <section aria-label="Numbers" className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
         <StatTile label={kind === "group" ? "Groups" : "Comedians"} value={total} />
-        <StatTile label="No admin yet" value={noAdmin} />
+        <StatTile label="No Manager yet" value={noAdmin} />
         <StatTile label="Pending review" value={pendingAll.rows.length} />
       </section>
 
@@ -367,7 +367,7 @@ async function Content({ kind, searchParams }: { kind: Kind; searchParams: Promi
                     <th className="px-4 py-2 font-extrabold md:px-2">Profile</th>
                     <th className="px-2 py-2 font-extrabold">Country</th>
                     <th className="px-2 py-2 font-extrabold">Status</th>
-                    <th className="px-2 py-2 text-right font-extrabold">Admins</th>
+                    <th className="px-2 py-2 text-right font-extrabold">Managers</th>
                     <th className="px-2 py-2 text-right font-extrabold">Upcoming</th>
                     <th className="px-2 py-2">
                       <span className="sr-only">Actions</span>

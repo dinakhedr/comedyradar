@@ -44,8 +44,8 @@ export default async function AccountNewPage({ params }: PageProps<"/account/cla
         <h1 className="font-display text-[32px] leading-none md:text-[44px]">{kind === "group" ? "NEW GROUP" : "NEW COMEDIAN"}</h1>
         <p className="text-base text-lavender-text">
           {kind === "group"
-            ? "Add your group's page. You will be its admin and can invite your team later."
-            : "Add your comedian page. You will be its admin and can invite a manager later."}
+            ? "Add your group's page. You will be its Manager and can invite Moderators later."
+            : "Add your comedian page. You will be its Manager and can invite Moderators later."}
         </p>
       </div>
       <Suspense fallback={<div className={`${card} h-96 animate-pulse`} />}>

@@ -9,14 +9,13 @@ import {
   grantAccountAccess,
   saveAccountField,
   sendPasswordReset,
-  setAccountType,
 } from "@/app/actions/admin-accounts";
 import { inputCls } from "@/components/auth/field-classes";
 import { card, outlineBtn, Tag } from "@/components/dashboard/ui";
 import { CloseIcon, SaveIcon } from "@/components/icons";
 import { ErrorNote, SuccessNote } from "@/components/status-note";
 import { SubmitButton } from "@/components/submit-button";
-import { ACCOUNT_KINDS, accountKindLabel, signUpMethod } from "@/lib/admin-accounts";
+import { accountRoleLabel, signUpMethod } from "@/lib/admin-accounts";
 import { actionLabel, typeLabel } from "@/lib/admin-activity";
 import { ROLE_LABELS } from "@/lib/dashboard";
 import { AccountAvatar } from "@/components/account-avatar";
@@ -31,7 +30,6 @@ const MSG: Record<string, [string, boolean]> = {
   signout: ["Signed out of all devices. Open pages stop working within an hour.", true],
   suspend: ["Account suspended and signed out. It can no longer change anything.", true],
   unsuspend: ["Suspension lifted.", true],
-  type_saved: ["Account type saved.", true],
   name_saved: ["Name saved.", true],
   phone_saved: ["Phone saved.", true],
   access_saved: ["Role saved.", true],
@@ -140,8 +138,7 @@ async function Content({ params, searchParams }: { params: PageProps<"/admin/acc
           <p className="flex flex-wrap items-center gap-1.5">
             {statusTag(a)}
             {a.confirmed && <Tag tone="outline">Email confirmed</Tag>}
-            <Tag tone="outline">{accountKindLabel(a.type)}</Tag>
-            {a.super_admin && <Tag tone="purple">Super admin</Tag>}
+            {a.super_admin ? <Tag tone="purple">Super admin</Tag> : <Tag tone="outline">{accountRoleLabel(a.type)}</Tag>}
           </p>
         </div>
       </section>
@@ -161,25 +158,6 @@ async function Content({ params, searchParams }: { params: PageProps<"/admin/acc
           </h2>
           <FieldForm a={a} ret={ret} field="name" label="Name" value={a.name ?? ""} />
           <FieldForm a={a} ret={ret} field="phone" label="Phone" value={a.phone ?? ""} type="tel" />
-          <form action={setAccountType} className="flex flex-col gap-1">
-            {hidden}
-            <label htmlFor="acc-type" className="text-sm font-extrabold">
-              Account type
-            </label>
-            <div className="flex gap-2">
-              <select id="acc-type" name="type" defaultValue={a.type} className={`${inputCls} min-h-11 min-w-0 flex-1 bg-white`}>
-                {ACCOUNT_KINDS.map((k) => (
-                  <option key={k.value} value={k.value}>
-                    {k.label}
-                  </option>
-                ))}
-              </select>
-              <SubmitButton className={saveBtn} aria-label="Save account type" title="Save account type">
-                <SaveIcon />
-              </SubmitButton>
-            </div>
-            <span className="text-xs text-radar-purple/70">A label only. What they can do comes from the pages below.</span>
-          </form>
           <div className="flex flex-col gap-1">
             <span className="text-sm font-extrabold">Email</span>
             <span className="rounded-button bg-lavender px-4 py-2.5 text-sm break-all">{a.email}</span>
@@ -208,7 +186,7 @@ async function Content({ params, searchParams }: { params: PageProps<"/admin/acc
                         {hidden}
                         <input type="hidden" name="access" value={p.access_id} />
                         <select name="role" defaultValue={p.role} aria-label={`Role on ${p.name}`} className={`${inputCls} min-h-11 w-36 bg-white`}>
-                          <option value="admin">{ROLE_LABELS.admin}</option>
+                          <option value="manager">{ROLE_LABELS.manager}</option>
                           <option value="moderator">{ROLE_LABELS.moderator}</option>
                         </select>
                         <SubmitButton className={saveBtn} aria-label={`Save role on ${p.name}`} title="Save role">
@@ -225,7 +203,7 @@ async function Content({ params, searchParams }: { params: PageProps<"/admin/acc
                       </form>
                     </>
                   ) : (
-                    <Tag tone={p.role === "admin" ? "purple" : "outline"}>{ROLE_LABELS[p.role]}</Tag>
+                    <Tag tone={p.role === "manager" ? "purple" : "outline"}>{ROLE_LABELS[p.role]}</Tag>
                   )}
                 </li>
               ))}
@@ -254,8 +232,8 @@ async function Content({ params, searchParams }: { params: PageProps<"/admin/acc
                   ))}
                 </optgroup>
               </select>
-              <select name="role" defaultValue="admin" aria-label="Role" className={`${inputCls} min-h-11 w-36 bg-white`}>
-                <option value="admin">{ROLE_LABELS.admin}</option>
+              <select name="role" defaultValue="manager" aria-label="Role" className={`${inputCls} min-h-11 w-36 bg-white`}>
+                <option value="manager">{ROLE_LABELS.manager}</option>
                 <option value="moderator">{ROLE_LABELS.moderator}</option>
               </select>
               <SubmitButton className={`${outlineBtn} bg-white`}>Give access</SubmitButton>

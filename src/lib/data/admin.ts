@@ -152,7 +152,7 @@ export type AdminAccess = {
   id: string;
   name: string | null;
   email: string;
-  role: "admin" | "moderator";
+  role: "manager" | "moderator";
   status: string;
   via_team: boolean;
   since: string;
@@ -384,7 +384,8 @@ export type AdminAccountRow = {
   phone: string | null;
   /** Photo from /account; older databases without it leave it out. */
   avatar_url?: string | null;
-  type: "member" | "comedian" | "manager";
+  /** From its pages: Manager on any page, only Moderator, or Member (no pages). */
+  type: "member" | "moderator" | "manager";
   created_at: string;
   last_sign_in_at: string | null;
   confirmed: boolean;
@@ -401,7 +402,7 @@ export type AdminAccountRow = {
     name: string;
     kind: "comedian" | "group";
     slug: string;
-    role: "admin" | "moderator";
+    role: "manager" | "moderator";
     via_team: boolean;
   }[];
 };
@@ -415,7 +416,7 @@ export type AdminAccounts = {
   stats: {
     total: number;
     members?: number;
-    comedians: number;
+    moderators?: number;
     managers: number;
     unconfirmed: number;
     suspended: number;
@@ -440,7 +441,7 @@ export async function getAdminAccounts(f: {
   return (data ?? {
     stats: {
       total: 0,
-      comedians: 0,
+      moderators: 0,
       managers: 0,
       unconfirmed: 0,
       suspended: 0,

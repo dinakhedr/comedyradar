@@ -9,7 +9,7 @@ const p = (kind: "comedian" | "group", slug: string, extra: Partial<ManagedProfi
   photo_url: null,
   status: "published",
   verified: false,
-  role: "admin",
+  role: "manager",
   ...extra,
 });
 

@@ -1,3 +1,4 @@
+import { accountRoleLabel } from "@/lib/admin-accounts";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -67,7 +68,7 @@ function ApproveReject({ approve = "Approve", reject = "Send back" }: { approve?
 async function ClaimDetail({ item, tab }: { item: ReviewItem; tab: ReviewTab }) {
   const d = item.detail as {
     profile: { kind: string; name: string; slug: string; status: string; verified: boolean; instagram_url: string | null; admins: number };
-    claimant: { name: string | null; email: string; account_type: string; email_confirmed: boolean; created_at: string; profiles: number };
+    claimant: { name: string | null; email: string; role?: string; email_confirmed: boolean; created_at: string; profiles: number };
     claim: { relation: string; proof_method: string; proof_value: string | null; proof_file_path: string | null; confirmed_at: string | null; confirmed_by_name: string | null; decision_reason: string | null; admin_note: string | null };
     checks: { other_open_claims: number; handle_matches: boolean };
   };
@@ -88,7 +89,7 @@ async function ClaimDetail({ item, tab }: { item: ReviewItem; tab: ReviewTab }) 
           </Row>
           <Row label="Status">
             {d.profile.status}
-            {d.profile.verified ? " · verified" : ""} · {d.profile.admins === 0 ? "no admin yet" : `${d.profile.admins} admin${d.profile.admins === 1 ? "" : "s"}`}
+            {d.profile.verified ? " · verified" : ""} · {d.profile.admins === 0 ? "no Manager yet" : `${d.profile.admins} Manager${d.profile.admins === 1 ? "" : "s"}`}
           </Row>
           <Row label="Instagram on profile">{d.profile.instagram_url}</Row>
         </dl>
@@ -101,7 +102,7 @@ async function ClaimDetail({ item, tab }: { item: ReviewItem; tab: ReviewTab }) 
             {d.claimant.email} {d.claimant.email_confirmed ? "(confirmed)" : "(not confirmed)"}
           </Row>
           <Row label="Account">
-            {d.claimant.account_type === "manager" ? "Manager or agent" : "Comedian"} · since {day(d.claimant.created_at)} · {d.claimant.profiles} other profile
+            {accountRoleLabel(d.claimant.role ?? "member")} · since {day(d.claimant.created_at)} · {d.claimant.profiles} other profile
             {d.claimant.profiles === 1 ? "" : "s"}
           </Row>
           <Row label="Relation">{RELATION_LABELS[d.claim.relation] ?? d.claim.relation}</Row>
@@ -152,7 +153,7 @@ async function ClaimDetail({ item, tab }: { item: ReviewItem; tab: ReviewTab }) 
         <fieldset className="flex flex-col gap-1">
           <legend className="sr-only">Decision</legend>
           {[
-            ["admin", "Approve as Admin"],
+            ["manager", "Approve as Manager"],
             ["moderator", "Approve as Moderator"],
             ["more_proof", "Ask for more proof"],
             ["reject", "Reject"],

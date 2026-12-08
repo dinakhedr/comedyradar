@@ -3,13 +3,12 @@
 import { refresh } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { cleanPhone, emailMatches, isAccountAction, isAccountKind } from "@/lib/admin-accounts";
+import { cleanPhone, emailMatches, isAccountAction } from "@/lib/admin-accounts";
 import { removeClaimFiles } from "@/lib/account-delete";
 import { checkDisplayName } from "@/lib/account-forms";
 import { getAdminAccount, requireSuperAdmin } from "@/lib/data/admin";
 import { text, UUID } from "@/lib/profile-server";
 import { createClient as createSupabase } from "@supabase/supabase-js";
-import { promoteMember } from "@/lib/promote-member";
 import { createClient } from "@/lib/supabase/server";
 
 /** Admin Accounts (spec 11.5 item 5). Passwords are never seen: a reset sends the person a link from Supabase Auth. */
@@ -92,22 +91,6 @@ export async function sendPasswordReset(form: FormData): Promise<void> {
   );
 }
 
-/** Changes the account type (Member / Comedian / Manager or agent). It gives no rights by itself. */
-export async function setAccountType(form: FormData): Promise<void> {
-  await requireSuperAdmin();
-  const id = text(form.get("id"));
-  const type = text(form.get("type"));
-  if (!UUID.test(id) || !isAccountKind(type)) return;
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("admin_set_account_type", {
-    p_id: id,
-    p_type: type,
-  });
-  if (error) console.error("admin_set_account_type", error.message);
-  refresh();
-  back(form, !error && data === "ok" ? "type_saved" : "error");
-}
-
 /** Saves the name or the phone on someone's account (account page, one field per form). */
 export async function saveAccountField(form: FormData): Promise<void> {
   await requireSuperAdmin();
@@ -139,7 +122,7 @@ export async function changeAccountAccess(form: FormData): Promise<void> {
   await requireSuperAdmin();
   const access = text(form.get("access"));
   const role = text(form.get("role"));
-  if (!UUID.test(access) || !["admin", "moderator", "remove"].includes(role)) return;
+  if (!UUID.test(access) || !["manager", "moderator", "remove"].includes(role)) return;
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("admin_change_access", { p_access_id: access, p_role: role });
   if (error) console.error("admin_change_access", error.message);
@@ -154,7 +137,7 @@ export async function grantAccountAccess(form: FormData): Promise<void> {
   const [kind, profileId] = text(form.get("page")).split(":");
   const role = text(form.get("role"));
   if (!UUID.test(id)) return;
-  if ((kind !== "comedian" && kind !== "group") || !UUID.test(profileId ?? "") || (role !== "admin" && role !== "moderator")) {
+  if ((kind !== "comedian" && kind !== "group") || !UUID.test(profileId ?? "") || (role !== "manager" && role !== "moderator")) {
     return back(form, "pick_page");
   }
   const account = await getAdminAccount(id);
@@ -167,7 +150,6 @@ export async function grantAccountAccess(form: FormData): Promise<void> {
     p_role: role,
   });
   if (error) console.error("admin_grant_access", error.message);
-  if (!error && data === "ok") await promoteMember(id);
   refresh();
   back(form, !error && data === "ok" ? "access_added" : "error");
 }
