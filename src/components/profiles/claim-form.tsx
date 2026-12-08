@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { CLAIM_PATHS, type ClaimArea } from "@/lib/claim-paths";
 import { useActionState, useId, useState } from "react";
 import { claimProfile, type ClaimState } from "@/app/actions/profiles";
 import { errorCls, FormMessage, inputCls, labelCls } from "@/components/auth/fields";
@@ -105,7 +106,7 @@ function ProofField({ method, error }: { method: string; error?: string }) {
   );
 }
 
-function Done({ done, profileName, email }: { done: NonNullable<ClaimState["done"]>; profileName: string; email: string }) {
+function Done({ done, profileName, email, area }: { done: NonNullable<ClaimState["done"]>; profileName: string; email: string; area: ClaimArea }) {
   return (
     <section aria-labelledby="sent" className={`${card} flex flex-col gap-4`}>
       <h2 id="sent" className="text-heading font-extrabold" tabIndex={-1}>
@@ -141,14 +142,14 @@ function Done({ done, profileName, email }: { done: NonNullable<ClaimState["done
           >
             Send on WhatsApp
           </a>
-          <p className="text-sm text-radar-purple/75">You can find this link again on your Profiles page.</p>
+          <p className="text-sm text-radar-purple/75">You can find this link again on {area === "account" ? "My claims" : "your Profiles page"}.</p>
         </>
       )}
       {done.method === "document" && <p className="text-base">Thanks! Comedy Radar will check your document and let you know here.</p>}
       {done.method === "call" && <p className="text-base">Thanks! The Comedy Radar team will call you soon to confirm.</p>}
       <p className="text-base text-radar-purple/80">Comedy Radar reviews every claim before you get access.</p>
-      <Link href="/dashboard/profiles" className={`${yellowBtn} self-start`}>
-        Go to my profiles
+      <Link href={CLAIM_PATHS[area].list} className={`${yellowBtn} self-start`}>
+        {CLAIM_PATHS[area].listLabel}
       </Link>
     </section>
   );
@@ -160,18 +161,20 @@ export function ClaimForm({
   profileId,
   profileName,
   email,
+  area = "dashboard",
 }: {
   kind: ProfileKind;
   profileId: string;
   profileName: string;
   email: string;
+  area?: ClaimArea;
 }) {
   const [state, action, pending] = useActionState<ClaimState, FormData>(claimProfile, {});
   const [method, setMethod] = useState<string>("official_dm");
   const e = state.errors ?? {};
   const methods = PROOF_METHODS.filter((m) => AVAILABLE_PROOFS.includes(m.value));
 
-  if (state.done) return <Done done={state.done} profileName={profileName} email={email} />;
+  if (state.done) return <Done done={state.done} profileName={profileName} email={email} area={area} />;
 
   return (
     <form action={action} className="flex flex-col gap-6" noValidate>

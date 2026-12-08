@@ -245,7 +245,7 @@ export async function GroupsListing({ searchParams }: { searchParams: SP }) {
             <p className="text-sm text-lavender-text md:text-base">Add your members and next shows to get your own page.</p>
           </div>
           <Link
-            href="/dashboard/profiles/new?type=group"
+            href="/account/claims/new?type=group"
             className="flex min-h-12 shrink-0 items-center justify-center rounded-button bg-spotlight-yellow px-7 text-[15px] font-extrabold text-radar-purple hover:bg-white md:text-base"
           >
             Add your group

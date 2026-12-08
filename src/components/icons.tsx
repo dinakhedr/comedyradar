@@ -544,3 +544,32 @@ export function SignOutIcon({ className, size = 20 }: IconProps) {
     </svg>
   );
 }
+
+/** A flag on a pole, for claims. */
+export function FlagIcon({ className, size = 20 }: IconProps) {
+  return (
+    <svg {...base(size)} strokeWidth={2} className={className}>
+      <path d="M5 21 V4" />
+      <path d="M5 4 H17 L15 8 L17 12 H5" />
+    </svg>
+  );
+}
+
+/** A heart, for Following. */
+export function HeartIcon({ className, size = 20 }: IconProps) {
+  return (
+    <svg {...base(size)} strokeWidth={2} className={className}>
+      <path d="M12 20 C12 20 4.5 15.4 4.5 9.8 A4 4 0 0 1 12 7.6 A4 4 0 0 1 19.5 9.8 C19.5 15.4 12 20 12 20 Z" />
+    </svg>
+  );
+}
+
+/** A padlock, for password and security. */
+export function LockIcon({ className, size = 20 }: IconProps) {
+  return (
+    <svg {...base(size)} strokeWidth={2} className={className}>
+      <rect x="5" y="11" width="14" height="9" rx="2" />
+      <path d="M8 11 V8 A4 4 0 0 1 16 8 V11" />
+    </svg>
+  );
+}

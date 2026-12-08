@@ -89,7 +89,7 @@ export const FAQ: FaqItem[] = [
     topic: "creators",
     q: "My page already exists. How do I claim it?",
     a: [
-      'Sign in, go to [Claim your profile](/dashboard/profiles/new), search for your name and choose "Claim". Pick one proof, for example a message from your Instagram account. We check it and give you access.',
+      'Sign in, go to [Claim your profile](/account/claims/new), search for your name and choose "Claim". Pick one proof, for example a message from your Instagram account. We check it and give you access.',
     ],
   },
   {

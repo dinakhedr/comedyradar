@@ -1,7 +1,9 @@
 import "server-only";
+import { cache } from "react";
 import type { ProfileKind } from "@/lib/profile-forms";
 import { createClient } from "@/lib/supabase/server";
 import { byCountryName } from "@/lib/countries";
+import { groupKind, type GroupKind } from "@/lib/group-kind";
 import { requireAccount } from "./dashboard";
 
 /** Data for "Create or claim a profile" (spec 11.3). Runs as the signed-in account. */
@@ -42,6 +44,9 @@ export type MyClaim = {
   kind: ProfileKind;
   profile_name: string;
   profile_slug: string | null;
+  photo_url: string | null;
+  /** Group, club or organiser (null for comedians). */
+  group_kind: GroupKind | null;
   proof_method: string;
   proof_value: string | null;
   status: "pending" | "approved" | "rejected" | "expired";
@@ -52,14 +57,14 @@ export type MyClaim = {
 };
 
 /** The account's own claims, newest first. */
-export async function getMyClaims(): Promise<MyClaim[]> {
+export const getMyClaims = cache(async (): Promise<MyClaim[]> => {
   const account = await requireAccount();
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("access_requests")
     .select(
       "id, comedian_id, proof_method, proof_value, status, confirmed_at, confirm_token, decision_reason, created_at, " +
-        "comedians(name, slug), comedy_groups(name, slug)",
+        "comedians(name, slug, photo_url), comedy_groups(name, slug, photo_url, is_club, is_organiser)",
     )
     .eq("account_id", account.id)
     .eq("type", "claim")
@@ -69,8 +74,8 @@ export async function getMyClaims(): Promise<MyClaim[]> {
   type Raw = Omit<MyClaim, "kind" | "profile_name" | "profile_slug" | "confirmed"> & {
     comedian_id: string | null;
     confirmed_at: string | null;
-    comedians: { name: string; slug: string } | null;
-    comedy_groups: { name: string; slug: string } | null;
+    comedians: { name: string; slug: string; photo_url: string | null } | null;
+    comedy_groups: { name: string; slug: string; photo_url: string | null; is_club: boolean | null; is_organiser: boolean | null } | null;
   };
   return ((data ?? []) as unknown as Raw[]).map((r) => {
     const p = r.comedians ?? r.comedy_groups;
@@ -79,6 +84,8 @@ export async function getMyClaims(): Promise<MyClaim[]> {
       kind: r.comedian_id ? "comedian" : "group",
       profile_name: p?.name ?? "A profile",
       profile_slug: p?.slug ?? null,
+      photo_url: p?.photo_url ?? null,
+      group_kind: r.comedy_groups ? groupKind(r.comedy_groups) : null,
       proof_method: r.proof_method,
       proof_value: r.proof_value,
       status: r.status,
@@ -88,4 +95,4 @@ export async function getMyClaims(): Promise<MyClaim[]> {
       created_at: r.created_at,
     };
   });
-}
+});

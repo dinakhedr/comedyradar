@@ -40,7 +40,7 @@ async function Form({
 
 const QUICK = [
   { href: contactHref("wrong_detail"), label: "Report a show detail" },
-  { href: "/dashboard/profiles/new", label: "Claim your profile" },
+  { href: "/account/claims/new", label: "Claim your profile" },
   { href: "/for-comedians", label: "List your shows" },
   { href: "/faq", label: "Read the FAQ" },
 ];
