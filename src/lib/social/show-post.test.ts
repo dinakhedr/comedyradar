@@ -6,6 +6,7 @@ import {
   posterFrameOf,
   showDateParts,
   sizedFlagSvg,
+  fitNames,
   showPostCaption, showPostHeadings,
   showPostFileName,
   showNameLayout,
@@ -282,5 +283,37 @@ describe("show organiser shows and the Big name toggle (Dina, 2026-12-08)", () =
     const solo = toShowPost(raw())!;
     expect(showPostHeadings(solo, "show")).toEqual({ name: "Ana Zay Elfol Maly", title: "Taha Desouky" });
     expect(showPostCaption(solo, "new", "show").startsWith("Ana Zay Elfol Maly is on the radar 📡")).toBe(true);
+  });
+});
+
+describe("Arabic show names and long lineups (Dina, 2026-12-08)", () => {
+  const fekr = { id: "g2", name: "Fekr Production", name_ar: null, slug: "fekr-production", photo_url: null, instagram_url: "https://instagram.com/fekrproduction", is_organiser: true };
+  const ahmed = { ...comedian, id: "c4", name: "Ahmed Khairy", instagram_url: "https://instagram.com/ahmed.khairy" };
+  const show = toShowPost(
+    raw({
+      title: "مصر بتضحك - المحطة الأولى",
+      tour_id: "t1",
+      tours: { name: "مصر بتضحك", poster_url: null, poster_tall_url: null },
+      show_performers: [
+        { comedian_id: null, group_id: "g2", link_status: "accepted", billing_order: 1, comedians: null, comedy_groups: fekr },
+        { comedian_id: "c4", group_id: null, link_status: "accepted", billing_order: 2, comedians: ahmed },
+      ],
+    }),
+  )!;
+  it("cuts a long name list with +N more", () => {
+    expect(fitNames(["A", "B"])).toBe("A, B");
+    expect(fitNames(["Ahmed Khairy", "Pola Samwel", "Abdelrahman Mohamed", "Sherihan Abdelaziz Saeed", "Walid Omar"])).toBe(
+      "Ahmed Khairy, Pola Samwel, Abdelrahman Mohamed +2 more",
+    );
+    expect(fitNames(["A very long comedian name indeed", "Another very long comedian name"], 20)).toBe("A very long comedian name indeed +1 more");
+  });
+  it("puts an Arabic show name on its own caption line", () => {
+    expect(showPostCaption(show, "new").startsWith("📡 New on the radar:\nمصر بتضحك - المحطة الأولى\n")).toBe(true);
+    expect(showPostCaption(show, "save").startsWith("🎤 Save the date, live in Riyadh:\nمصر بتضحك - المحطة الأولى\n")).toBe(true);
+  });
+  it("drops the Part of line when the show name already says the tour", () => {
+    expect(showPostCaption(show, "save")).not.toContain("Part of");
+    const other = toShowPost(raw({ tour_id: "t1", tours: { name: "Big Tour", poster_url: null, poster_tall_url: null } }))!;
+    expect(showPostCaption(other, "save")).toContain("Part of Big Tour.");
   });
 });

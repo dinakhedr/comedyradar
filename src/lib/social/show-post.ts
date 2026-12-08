@@ -5,6 +5,10 @@
  */
 import { pickPosters } from "@/lib/posters";
 import { CHAR_WIDTH, instagramHandle, nameTag, splitName } from "./text";
+import { hasArabic } from "./arabic";
+
+/** For comparing names: lower case, single spaces. */
+const norm = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
 
 /** Every city uses this until cities get their own time zone (the whole site is on Cairo time). */
 export const DEFAULT_TIME_ZONE = "Africa/Cairo";
@@ -165,8 +169,25 @@ export function showPostHeadings(
 ): { name: string; title: string } {
   if (lead === "act" || !show.title) return { name: show.performer.name, title: show.title };
   const acts = isOrganiserShow(show) ? show.lineup : [show.performer, ...show.lineup];
-  const names = acts.map((p) => p.name.replace(/\s+/g, " ").trim()).join(", ");
+  const names = fitNames(acts.map((p) => p.name.replace(/\s+/g, " ").trim()));
   return { name: show.title, title: names || show.performer.name };
+}
+
+/** About two lines of the small 30px line on the image. */
+const NAMES_MAX_CHARS = 70;
+
+/**
+ * As many names as fit in about two lines, then "+N more" (Dina, 2026-12-08):
+ * "Ahmed Khairy, Pola Samwel, Abdelrahman Mohamed +2 more".
+ */
+export function fitNames(names: string[], max = NAMES_MAX_CHARS): string {
+  const all = names.join(", ");
+  if ([...all].length <= max) return all;
+  for (let n = names.length - 1; n >= 1; n--) {
+    const text = `${names.slice(0, n).join(", ")} +${names.length - n} more`;
+    if ([...text].length <= max) return text;
+  }
+  return `${names[0]} +${names.length - 1} more`;
 }
 
 /** The main act is a show organiser: the show name leads, the organiser is credited, not billed. */
@@ -246,7 +267,8 @@ export function showPostCaption(show: ShowPost, template: ShowPostTemplate = "ne
   const first = show.performer.kind === "group" ? fullName : splitName(fullName).first;
   const d = showDateParts(show.startsAt, show.timeZone);
   const handle = instagramHandle(show.performer.instagram_url);
-  const tourLine = show.tourName ? `Part of ${show.tourName}.` : null;
+  // No "Part of" line when the show name already says the tour (Dina, 2026-12-08).
+  const tourLine = show.tourName && !norm(show.title).includes(norm(show.tourName)) ? `Part of ${show.tourName}.` : null;
   // "Show all comedians equally" (Dina, 2026-12-01): no Follow line, the main act leads the Lineup line.
   const organiser = isOrganiserShow(show);
   // A show organiser is credited on its own line, never in the lineup (Dina, 2026-12-08).
@@ -271,10 +293,12 @@ export function showPostCaption(show: ShowPost, template: ShowPostTemplate = "ne
       ? ["🆓 Free Entry, booking needed: link in bio"]
       : ["🆓 Free Entry", "🎟 Show details: link in bio"];
 
+  // An Arabic show name goes on its own line, so Arabic and English never share a line (Dina, 2026-12-08).
+  const arabicLead = showLed && hasArabic(show.title);
   const lines =
     template === "new"
       ? [
-          `${showLed ? show.title : fullName} is on the radar 📡`,
+          ...(arabicLead ? ["📡 New on the radar:", show.title] : [`${showLed ? show.title : fullName} is on the radar 📡`]),
           "",
           ...(showLed ? [] : [show.title]),
           `🗓 ${d.weekdayLong} ${d.day} ${d.monthLong} · ${d.time}`,
@@ -289,7 +313,9 @@ export function showPostCaption(show: ShowPost, template: ShowPostTemplate = "ne
           tags,
         ]
       : [
-          `Save the date: ${showLed ? show.title : first} live in ${show.city || show.country} 🎤`,
+          ...(arabicLead
+            ? [`🎤 Save the date, live in ${show.city || show.country}:`, show.title]
+            : [`Save the date: ${showLed ? show.title : first} live in ${show.city || show.country} 🎤`]),
           "",
           showLed ? when : `${show.title} · ${when}`,
           ...opt(tourLine),
