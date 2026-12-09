@@ -40,6 +40,7 @@ describe("Milestone images", () => {
     ["comedians", "1,000+", undefined],
     ["groups", "100+", undefined],
     ["shows", "10K+", undefined],
+    ["shows", "100", undefined],
     ["venues", "1", "1"],
   ])("renders %s %s at 1080 × 1350", async (type, number, cities) => {
     const png = await render(type, number, cities);
