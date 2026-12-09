@@ -51,7 +51,8 @@ export async function POST(request: Request) {
       stat.kind.startsWith("spotlight_")
         ? Promise.resolve({ error: null })
         : db.rpc("record_visit", {
-            p_kind: stat.kind,
+            // WhatsApp and Call taps are ticket clicks for visitor insights.
+            p_kind: stat.kind === "whatsapp_click" || stat.kind === "call_click" ? "ticket_click" : stat.kind,
             p_id: stat.id,
             p_ip: ipOf(request.headers),
             p_browser: ua,

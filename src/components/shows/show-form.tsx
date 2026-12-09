@@ -13,6 +13,7 @@ import { PosterFields } from "./poster-fields";
 import type { ShowRow } from "@/lib/data/types";
 import type { ManagedProfile } from "@/lib/dashboard";
 import type { CityOption, EditableShow, TourOption, VenueOption } from "@/lib/data/my-shows";
+import { bookingMessage, phoneForInput } from "@/lib/booking-phone";
 import { AGE_RATINGS, cairoToIso, CURRENCIES, isoToCairo, MAX_GOOD_TO_KNOW, SHOW_LANGUAGES, SIGNAL_REQUESTS } from "@/lib/show-forms";
 import { SubmitButton } from "@/components/submit-button";
 
@@ -80,6 +81,11 @@ export function ShowForm({
   const [cityId, setCityId] = useState(src?.city_id ?? "");
   const [venueId, setVenueId] = useState(src?.venue_id ?? "");
   const [ticket, setTicket] = useState(src?.ticket_url ?? "");
+  // Booking by phone (Dina, 2026-12-09): a ticket link OR a number for WhatsApp and/or calls.
+  const [booking, setBooking] = useState<"link" | "phone">(back ? (back.booking === "phone" ? "phone" : "link") : src?.booking_phone ? "phone" : "link");
+  const [phone, setPhone] = useState(back?.booking_phone ?? (src?.booking_phone ? phoneForInput(src.booking_phone) : ""));
+  const [whatsapp, setWhatsapp] = useState(back ? back.booking_whatsapp === "on" : (src?.booking_whatsapp ?? true));
+  const [calls, setCalls] = useState(back ? back.booking_calls === "on" : (src?.booking_calls ?? true));
   // Free Entry (Dina, 2026-12-02): no tickets to buy, so the price boxes hide and the link is an optional booking link.
   const [free, setFree] = useState(back ? back.free_entry === "on" : (src?.free_entry ?? false));
   // The card preview shows the wide poster, or the tall one if that is all there is.
@@ -113,7 +119,8 @@ export function ShowForm({
     status: show?.status === "sold_out" ? "sold_out" : "published",
     zone: city && !city.is_market ? "outbound" : "local",
     display_signal: "new",
-    ticket_url: ticket.trim() || null,
+    ticket_url: booking === "link" ? ticket.trim() || null : null,
+    booking_phone: booking === "phone" && phone.trim() ? "0" : null,
     poster_url: poster,
     tour_id: null,
     city_name: city?.name ?? "City",
@@ -301,15 +308,65 @@ export function ShowForm({
               <span className="text-sm text-radar-plum">No tickets to buy. Public pages say “Free Entry” instead of Get tickets.</span>
             </span>
           </label>
-          <Field
-            key={free ? "booking" : "ticket"}
-            label={free ? "Booking link" : "Ticket link"}
-            error={e.ticket_url}
-            optional
-            hint={free ? "Only if people must register or book a spot first. Leave it empty for walk in." : "Where people buy tickets. Without a link the show says “Tickets soon”."}
-          >
-            {(id, d) => <input id={id} name="ticket_url" type="url" inputMode="url" maxLength={500} value={ticket} onChange={(ev) => setTicket(ev.target.value)} placeholder="https://" aria-describedby={d} aria-invalid={e.ticket_url ? true : undefined} className={inputCls} />}
-          </Field>
+          <fieldset className="flex flex-col gap-2">
+            <legend className={`${labelCls} mb-2`}>How do people book?</legend>
+            <div className="grid grid-cols-2 gap-2">
+              {(
+                [
+                  ["link", free ? "Booking link" : "Ticket link"],
+                  ["phone", "Phone number"],
+                ] as const
+              ).map(([v, label]) => (
+                <label
+                  key={v}
+                  className={`flex min-h-11 cursor-pointer items-center justify-center rounded-[12px] border-2 px-3 py-2 text-center text-sm ${
+                    booking === v ? "border-radar-purple bg-lavender font-extrabold text-radar-purple" : "border-radar-purple/20 font-bold text-radar-plum"
+                  }`}
+                >
+                  <input type="radio" name="booking" value={v} checked={booking === v} onChange={() => setBooking(v)} className="sr-only" />
+                  {label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          {booking === "link" ? (
+            <Field
+              key={free ? "booking" : "ticket"}
+              label={free ? "Booking link" : "Ticket link"}
+              error={e.ticket_url}
+              optional
+              hint={free ? "Only if people must register or book a spot first. Leave it empty for walk in." : "Where people buy tickets. Without a link the show says “Tickets soon”."}
+            >
+              {(id, d) => <input id={id} name="ticket_url" type="url" inputMode="url" maxLength={500} value={ticket} onChange={(ev) => setTicket(ev.target.value)} placeholder="https://" aria-describedby={d} aria-invalid={e.ticket_url ? true : undefined} className={inputCls} />}
+            </Field>
+          ) : (
+            <>
+              <Field label="Booking number" error={e.booking_phone} hint="Shown on the public show page. Egyptian numbers like 010 1234 5678; other countries with their code, like +971 50 123 4567.">
+                {(id, d) => (
+                  <input id={id} name="booking_phone" type="tel" inputMode="tel" autoComplete="off" maxLength={24} value={phone} onChange={(ev) => setPhone(ev.target.value)} placeholder="010 1234 5678" aria-describedby={d} aria-invalid={e.booking_phone ? true : undefined} className={inputCls} />
+                )}
+              </Field>
+              <fieldset>
+                <legend className={`${labelCls} mb-2`}>They take bookings by</legend>
+                <div className="flex flex-wrap gap-x-6 gap-y-2">
+                  <label className="flex min-h-11 items-center gap-2 font-bold">
+                    <input type="checkbox" name="booking_whatsapp" checked={whatsapp} onChange={(ev) => setWhatsapp(ev.target.checked)} className="h-5 w-5 accent-radar-purple" />
+                    WhatsApp
+                  </label>
+                  <label className="flex min-h-11 items-center gap-2 font-bold">
+                    <input type="checkbox" name="booking_calls" checked={calls} onChange={(ev) => setCalls(ev.target.checked)} className="h-5 w-5 accent-radar-purple" />
+                    Calls
+                  </label>
+                </div>
+              </fieldset>
+              {whatsapp && (
+                <div className="flex flex-col gap-1">
+                  <p className={labelCls}>WhatsApp opens with this message</p>
+                  <p className="rounded-[12px] bg-lavender px-3 py-2.5 text-sm text-radar-purple">{bookingMessage(title.trim() || "Your show title", startsIso)}</p>
+                </div>
+              )}
+            </>
+          )}
           {/* Hidden (not removed) while Free Entry is ticked, so unticking brings the prices back. The server ignores them. */}
           <div className={free ? "hidden" : "grid gap-4 sm:grid-cols-3"}>
             <Field label="Price from" optional error={e.price}>

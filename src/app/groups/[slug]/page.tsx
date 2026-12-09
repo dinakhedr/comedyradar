@@ -326,7 +326,7 @@ async function GroupContent({
                           ticketUrl: show.ticket_url,
                         })}
                       >
-                        Get tickets ›
+                        {show.booking_phone ? "Book ›" : "Get tickets ›"}
                       </TrackedLink>
                     )}
                   </div>

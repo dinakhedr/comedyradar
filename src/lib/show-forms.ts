@@ -2,6 +2,7 @@
  * Add or edit a show from the creator dashboard (docs/website-spec.md 11.4 items 4 and 9).
  * Pure checks, shared by the form and the server action.
  */
+import { cleanBookingPhone } from "./booking-phone";
 import { LANGUAGE_OPTIONS } from "./shows-filters";
 
 export const CURRENCIES = ["EGP", "USD", "EUR", "GBP", "AED", "SAR", "KWD", "QAR", "BHD", "JOD", "LBP"] as const;
@@ -92,6 +93,12 @@ export type ShowInput = {
   venue_name: string;
   venue_address: string;
   ticket_url: string;
+  /** How people book: "phone" (WhatsApp / calls) or anything else for a ticket link. */
+  booking?: string;
+  booking_phone?: string;
+  /** "on" when ticked. */
+  booking_whatsapp?: string;
+  booking_calls?: string;
   /** "on" when the Free Entry box is ticked. */
   free_entry?: string;
   price_min: string;
@@ -115,6 +122,7 @@ export type ShowErrors = Partial<
     | "city_id"
     | "venue"
     | "ticket_url"
+    | "booking_phone"
     | "price"
     | "currency"
     | "language"
@@ -137,6 +145,10 @@ export type ShowValues = {
   ticket_url: string | null;
   /** Free Entry: no tickets to buy; ticket_url is then an optional booking link. */
   free_entry?: boolean;
+  /** Booking by phone instead of a ticket link (then ticket_url is null). */
+  booking_phone?: string | null;
+  booking_whatsapp?: boolean;
+  booking_calls?: boolean;
   price_min: number | null;
   price_max: number | null;
   currency: Currency;
@@ -198,8 +210,16 @@ export function checkShow(f: ShowInput, opts: { now: Date; allowPast?: boolean }
     else errors.venue = "Please choose a venue from the list.";
   }
 
-  const ticket = cleanTicketUrl(f.ticket_url);
+  // One way to book (Dina, 2026-12-09): a ticket link, or a phone number for WhatsApp and/or calls.
+  const byPhone = f.booking === "phone";
+  const ticket = byPhone ? null : cleanTicketUrl(f.ticket_url);
   if (ticket === "invalid") errors.ticket_url = "Please paste the full ticket link, like https://tickets.example.com/show.";
+  const phone = byPhone ? cleanBookingPhone(f.booking_phone ?? "") : null;
+  const whatsapp = byPhone ? f.booking_whatsapp === "on" : true;
+  const calls = byPhone ? f.booking_calls === "on" : true;
+  if (byPhone && phone === null) errors.booking_phone = "Please enter the booking number.";
+  else if (phone === "invalid") errors.booking_phone = "Please enter a mobile number, like 010 1234 5678 or +971 50 123 4567.";
+  else if (byPhone && !whatsapp && !calls) errors.booking_phone = "Please tick WhatsApp, Calls or both.";
 
   // A free show has no price: the price boxes are hidden and anything left in them is dropped.
   const free = f.free_entry === "on";
@@ -236,6 +256,9 @@ export function checkShow(f: ShowInput, opts: { now: Date; allowPast?: boolean }
       venue_id: venueId,
       new_venue: newVenue,
       ticket_url: ticket as string | null,
+      booking_phone: phone as string | null,
+      booking_whatsapp: whatsapp,
+      booking_calls: calls,
       free_entry: free,
       price_min: min as number | null,
       price_max: max as number | null,

@@ -3,6 +3,7 @@
  * count, the date parts, text sizes, file name and caption. Pure functions,
  * tested in show-post.test.ts and shared by the admin page and the image route.
  */
+import { bookingWays, formatBookingPhone } from "@/lib/booking-phone";
 import { pickPosters } from "@/lib/posters";
 import { CHAR_WIDTH, instagramHandle, nameTag, splitName } from "./text";
 import { hasArabic } from "./arabic";
@@ -15,7 +16,7 @@ export const DEFAULT_TIME_ZONE = "Africa/Cairo";
 
 /** The columns the picker and the image route read (one query shape for both). */
 export const SHOW_POST_SELECT =
-  "id, slug, title, starts_at, status, poster_url, poster_tall_url, tour_id, equal_lineup, free_entry, ticket_url, " +
+  "id, slug, title, starts_at, status, poster_url, poster_tall_url, tour_id, equal_lineup, free_entry, ticket_url, booking_phone, booking_whatsapp, booking_calls, " +
   "tours(name, poster_url, poster_tall_url), " +
   "venues!shows_venue_id_fkey(name, area, cities(name, countries(code, name))), " +
   "cities(name, countries(code, name)), " +
@@ -50,6 +51,10 @@ export type RawShowPost = {
   /** Free Entry (no tickets to buy); ticket_url is then an optional booking link. */
   free_entry?: boolean | null;
   ticket_url?: string | null;
+  /** Booking by phone (digits with country code) and which ways. */
+  booking_phone?: string | null;
+  booking_whatsapp?: boolean | null;
+  booking_calls?: boolean | null;
   tours: { name: string; poster_url: string | null; poster_tall_url: string | null } | null;
   venues: { name: string; area?: string | null; cities: Place } | null;
   cities: Place;
@@ -85,6 +90,8 @@ export type ShowPost = {
   freeEntry: boolean;
   /** Free Entry with a booking link: the caption says booking is needed. */
   bookingNeeded: boolean;
+  /** Booking by phone: the caption line, e.g. "Book on WhatsApp or call: 010 1234 5678". */
+  phoneLine?: string | null;
   venue: string;
   /** The venue's area inside its city (e.g. Sheikh Zayed), or "". */
   area: string;
@@ -135,7 +142,8 @@ export function toShowPost(s: RawShowPost): ShowPost | null {
     lineup,
     equalLineup: s.equal_lineup === true && lineup.length > 0,
     freeEntry: s.free_entry === true,
-    bookingNeeded: s.free_entry === true && !!s.ticket_url,
+    bookingNeeded: s.free_entry === true && (!!s.ticket_url || !!s.booking_phone),
+    phoneLine: s.booking_phone ? phoneCaption(s.booking_phone, s.booking_whatsapp !== false, s.booking_calls !== false) : null,
     venue: (s.venues?.name ?? "").trim(),
     area: (s.venues?.area ?? "").trim(),
     city: (city?.name ?? "").trim(),
@@ -287,7 +295,10 @@ export function showPostCaption(show: ShowPost, template: ShowPostTemplate = "ne
   const when = `${d.weekdayLong} ${d.day} ${d.monthLong}, ${d.time}${show.venue ? ` at ${show.venue}` : ""}.`;
 
   // Free Entry (Dina, 2026-12-02): its own line, and no "ticket link" wording.
-  const ticketLines = !show.freeEntry
+  // Booking by phone (Dina, 2026-12-09): the number goes in the caption.
+  const ticketLines = show.phoneLine
+    ? [...(show.freeEntry ? ["🆓 Free Entry, booking needed"] : []), `📞 ${show.phoneLine}`, "🎟 Show details: link in bio"]
+    : !show.freeEntry
     ? ["🎟 Show details and ticket link: link in bio"]
     : show.bookingNeeded
       ? ["🆓 Free Entry, booking needed: link in bio"]
@@ -436,4 +447,11 @@ export function imageSize(bytes: Uint8Array): { width: number; height: number } 
     }
   }
   return null;
+}
+
+/** "Book on WhatsApp or call: 010 1234 5678", "Book on WhatsApp: ...", "Call to book: ...". */
+export function phoneCaption(digits: string, whatsapp: boolean, calls: boolean): string {
+  const ways = bookingWays(whatsapp, calls);
+  const lead = ways === "Call" ? "Call to book" : `Book on ${ways}`;
+  return `${lead}: ${formatBookingPhone(digits)}`;
 }
