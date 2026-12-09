@@ -6,8 +6,10 @@ import { CountrySelect } from "../country-select";
 import { ClockIcon } from "../icons";
 import { homeFilters } from "./params";
 
-const WHEN_LABELS: { value: Exclude<HomeWhen, "all">; label: string }[] = [
+// "All shows" (Dina, 2026-12-09) is picked by default: the next shows, any date.
+const WHEN_LABELS: { value: HomeWhen; label: string }[] = [
   { value: "past", label: "Past shows" },
+  { value: "all", label: "All shows" },
   { value: "tonight", label: "Tonight" },
   { value: "weekend", label: "This weekend" },
   { value: "month", label: "This month" },
@@ -30,8 +32,8 @@ const off = "border-plum-line font-bold text-white hover:border-spotlight-yellow
  * dropdown (Dina, 2026-12-09: "Within range" removed). Coming up always lists only
  * the shows in the chosen country (Egypt by default). The country is the same one as
  * in the header menu, so the two always match. The choice lives in the address,
- * e.g. /?when=weekend&country=ae. No chip is picked by default: Coming up shows the
- * next shows, any date. Tapping the picked chip again clears it.
+ * e.g. /?when=weekend&country=ae. "All shows" is picked by default (yellow): Coming up
+ * shows the next shows, any date. Tapping another picked chip again goes back to All shows.
  */
 export async function FilterChips({
   searchParams,
@@ -66,7 +68,7 @@ export function FilterChipsSkeleton() {
   return (
     <div className="flex gap-2 overflow-hidden" aria-hidden>
       {WHEN_LABELS.map((x) => (
-        <span key={x.value} className={`${chip} ${off}`}>
+        <span key={x.value} className={`${chip} ${x.value === "all" ? on : off}`}>
           {x.label}
         </span>
       ))}
