@@ -102,3 +102,43 @@ export function placementPerformer(
     more: comedians.length - 1,
   };
 }
+
+type OrderRow = {
+  id: string;
+  state: "live" | "scheduled" | "ended";
+  is_hidden: boolean;
+  starts_at: string;
+};
+
+/**
+ * "All placements" table order. Rows on the homepage carousel (the Live now
+ * cards, in their dragged order) get 1, 2, 3... and come first. Then
+ * scheduled (soonest first), hidden live ones, and ended (newest first),
+ * all with no number.
+ */
+export function orderPlacements<T extends OrderRow>(
+  rows: T[],
+  liveIds: string[],
+): (T & { order: number | null })[] {
+  const pos = new Map(liveIds.map((id, i) => [id, i + 1]));
+  const group = (r: T) =>
+    pos.has(r.id) ? 0 : r.state === "scheduled" ? 1 : r.state === "live" ? 2 : 3;
+  return rows
+    .map((r) => ({ ...r, order: pos.get(r.id) ?? null }))
+    .sort((a, b) => {
+      const g = group(a) - group(b);
+      if (g) return g;
+      if (a.order != null && b.order != null) return a.order - b.order;
+      const t = Date.parse(a.starts_at) - Date.parse(b.starts_at);
+      return group(a) === 1 ? t : -t;
+    });
+}
+
+/**
+ * Priority for a new placement, so it lands at the end of Live now. Dragging
+ * gives the live cards 10, 20, 30... (highest first), so go one step below.
+ */
+export function endPriority(livePriorities: number[]): number {
+  if (livePriorities.length === 0) return 10;
+  return Math.max(0, Math.min(...livePriorities) - 10);
+}

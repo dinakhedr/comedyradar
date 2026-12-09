@@ -59,12 +59,13 @@ export async function savePlacement(form: FormData): Promise<void> {
   );
 }
 
-export async function endPlacement(form: FormData): Promise<void> {
+/** Trash icon: deletes a placement for good, after the "Delete? Yes / Cancel" step. */
+export async function deletePlacement(form: FormData): Promise<void> {
   await requireSuperAdmin();
   const id = text(form.get("id"));
   if (!UUID.test(id)) return;
-  const r = await run("admin_end_placement", { p_id: id });
-  back(r === "ended" || r === "removed" ? r : "error");
+  const r = await run("admin_delete_placement", { p_id: id });
+  back(r === "deleted" ? "deleted" : "error");
 }
 
 /** Hides a placement from the homepage (it stays in the list), or shows it again. */
