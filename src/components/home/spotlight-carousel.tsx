@@ -103,30 +103,10 @@ export function SpotlightCarousel({
           setFocused(false);
       }}
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-baseline gap-2.5 md:gap-3.5">
-          <h2
-            id="spotlight-title"
-            className="font-display text-[28px] md:text-[40px]"
-          >
-            Spotlight
-          </h2>
-        </div>
-        <div className="flex items-center gap-2.5">
-          <span
-            className="text-[13px] font-bold text-lavender-text md:text-small"
-            aria-hidden
-          >
-            {index + 1} / {count}
-          </span>
-          {count > 1 && (
-            <div className="hidden items-center gap-2.5 md:flex">
-              <ArrowButton direction="prev" onClick={() => go(index - 1)} />
-              <ArrowButton direction="next" onClick={() => go(index + 1)} />
-            </div>
-          )}
-        </div>
-      </div>
+      {/* No visible "Spotlight" heading (Dina, 2026-12-09): the card comes right after the hero. */}
+      <h2 id="spotlight-title" className="sr-only">
+        Spotlight
+      </h2>
 
       <div
         aria-live={autoPlaying ? "off" : "polite"}
@@ -151,10 +131,12 @@ export function SpotlightCarousel({
       </div>
 
       {count > 1 && (
-        <div className="flex items-center justify-between md:justify-center">
+        // Phones: arrows either side of the dots. Computers: dots in the middle, "1 / 7" and the arrows on the right.
+        <div className="flex items-center justify-between md:grid md:grid-cols-[1fr_auto_1fr]">
           <div className="md:hidden">
             <ArrowButton direction="prev" onClick={() => go(index - 1)} />
           </div>
+          <span className="hidden md:block" aria-hidden />
           <div className="flex items-center gap-1.5 md:gap-2">
             {slides.map((slide, i) => (
               <button
@@ -174,6 +156,13 @@ export function SpotlightCarousel({
             ))}
           </div>
           <div className="md:hidden">
+            <ArrowButton direction="next" onClick={() => go(index + 1)} />
+          </div>
+          <div className="hidden items-center justify-end gap-2.5 md:flex">
+            <span className="text-small font-bold text-lavender-text" aria-hidden>
+              {index + 1} / {count}
+            </span>
+            <ArrowButton direction="prev" onClick={() => go(index - 1)} />
             <ArrowButton direction="next" onClick={() => go(index + 1)} />
           </div>
         </div>

@@ -599,3 +599,15 @@ export function PhoneIcon({ className, size = 20 }: IconProps) {
     </svg>
   );
 }
+
+/** Four squares, for the Grid view of Coming up. */
+export function GridIcon({ className, size = 18 }: IconProps) {
+  return (
+    <svg {...base(size)} strokeWidth={2.2} className={className}>
+      <rect x="4" y="4" width="7" height="7" rx="1.5" />
+      <rect x="13" y="4" width="7" height="7" rx="1.5" />
+      <rect x="4" y="13" width="7" height="7" rx="1.5" />
+      <rect x="13" y="13" width="7" height="7" rx="1.5" />
+    </svg>
+  );
+}

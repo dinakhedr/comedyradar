@@ -30,7 +30,7 @@ export default function HomePage({ searchParams }: PageProps<"/">) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(siteJsonLd()) }} />
       <SiteHeader />
       <main>
-        <Hero searchParams={searchParams} />
+        <Hero />
         <SpotlightSection />
         <Suspense fallback={<ComingUpSkeleton />}>
           <ComingUp searchParams={searchParams} />
