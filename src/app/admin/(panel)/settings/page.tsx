@@ -313,8 +313,7 @@ async function Content({
                   ))}
                 </select>
                 <p className="text-xs text-radar-purple/70">
-                  Used by the &quot;Within range&quot; filter until a visitor
-                  picks a city.
+                  Not used on the site at the moment.
                 </p>
               </div>
             </div>

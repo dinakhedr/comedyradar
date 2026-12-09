@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ShowRow } from "@/lib/data/types";
 import { showCardDate } from "@/lib/dates";
-import { cardBadge, lineupRest, performerHref, showHref, type BadgeInfo } from "@/lib/show-display";
+import { cardBadge, isPastShow, lineupRest, pastBadge, performerHref, showHref, type BadgeInfo } from "@/lib/show-display";
 import { CardPill } from "./badge";
 import { InfoIcon } from "./icons";
 import { PosterImage } from "./placeholder-image";
@@ -13,10 +13,14 @@ import { langOf } from "@/lib/seo";
  * Date (Dina, 2026-11-28, option A "date strip"): a yellow strip under the poster
  * with day + month and the time on one line; pink "TONIGHT" for today's shows.
  * Title and venue stay on one line so cards keep the same height.
+ * A show that has started is a past show (Dina, 2026-12-09, option A): grey poster,
+ * purple-grey date strip, black ENDED tag, no ticket button ("More details" stays).
  */
 export function ShowCard({ show, now, badge: override }: { show: ShowRow; now: Date; badge?: BadgeInfo | null }) {
-  const badge = override !== undefined ? override : cardBadge(show);
+  const past = isPastShow(show, now);
+  const badge = past ? pastBadge(show) : override !== undefined ? override : cardBadge(show);
   const date = showCardDate(new Date(show.starts_at), now);
+  const dateProps = { day: date.day, month: date.month, time: date.time, tonight: !past && date.tonight, year: date.year, past };
   const performer = performerHref(show);
   const place = [show.venue_name, show.city_name].filter(Boolean).join(", ");
   // Whole lineup on one line, main act first (Dina, 2026-12-01, option A), only when
@@ -27,15 +31,24 @@ export function ShowCard({ show, now, badge: override }: { show: ShowRow; now: D
   const names = lead ? [lead, ...rest].join(", ") : rest.join(", ") || undefined;
 
   return (
-    <article className="relative flex items-center gap-3 rounded-2xl bg-radar-plum p-3 md:flex-col md:items-stretch md:gap-0 md:overflow-hidden md:rounded-card md:p-0">
+    <article
+      className={`relative flex items-center gap-3 rounded-2xl p-3 md:flex-col md:items-stretch md:gap-0 md:overflow-hidden md:rounded-card md:p-0 ${
+        past ? "bg-plum-deep" : "bg-radar-plum"
+      }`}
+    >
       <div className="relative shrink-0">
         <PosterImage
           src={show.poster_url}
           alt=""
           iconSize={40}
           phoneCrop
-          className="h-[72px] w-[72px] rounded-xl md:aspect-[1376/768] md:h-auto md:w-full md:rounded-none"
+          className={`h-[72px] w-[72px] rounded-xl md:aspect-[1376/768] md:h-auto md:w-full md:rounded-none ${past ? "brightness-[0.7] grayscale-[0.85]" : ""}`}
         />
+        {past && (
+          <span className="absolute top-2.5 right-2.5 hidden rounded-full bg-stage-black px-2.5 py-1 text-xs leading-none font-extrabold tracking-[0.8px] text-white md:block">
+            ENDED
+          </span>
+        )}
         {badge && (
           <>
             <span className="absolute bottom-1 left-1 max-w-[64px] md:hidden">
@@ -51,9 +64,9 @@ export function ShowCard({ show, now, badge: override }: { show: ShowRow; now: D
           </>
         )}
       </div>
-      <DateStrip day={date.day} month={date.month} time={date.time} tonight={date.tonight} />
+      <DateStrip {...dateProps} />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 md:gap-1.5 md:px-[18px] md:pt-4 md:pb-[18px]">
-        <DateStrip day={date.day} month={date.month} time={date.time} tonight={date.tonight} small />
+        <DateStrip {...dateProps} small />
         <h3 className="truncate text-base font-extrabold md:text-[19px] md:leading-snug" title={show.title}>
           <Link href={showHref(show)} className="hover:underline">
             <bdi lang={langOf(show.title)}>{show.title}</bdi>
@@ -78,7 +91,7 @@ export function ShowCard({ show, now, badge: override }: { show: ShowRow; now: D
           {place}
         </p>
         <div className="hidden items-center gap-4 pt-3 md:mt-auto md:flex md:flex-wrap">
-          <TicketButton show={show} outline />
+          {!past && <TicketButton show={show} outline />}
           <Link
             href={showHref(show)}
             aria-label={`More details about ${show.title}`}
@@ -90,31 +103,45 @@ export function ShowCard({ show, now, badge: override }: { show: ShowRow; now: D
         </div>
       </div>
       <div className="shrink-0 md:hidden">
-        <TicketButton show={show} shortLabels outline />
+        {past ? <EndedTag /> : <TicketButton show={show} shortLabels outline />}
       </div>
     </article>
+  );
+}
+
+/** Black "ENDED" tag of a past show (phone cards, day panel). */
+export function EndedTag() {
+  return (
+    <span className="inline-flex items-center rounded-full bg-stage-black px-2.5 py-1.5 text-xs leading-none font-extrabold tracking-[0.8px] text-white">
+      ENDED
+    </span>
   );
 }
 
 /**
  * The date and time on one line: "5 DEC | 6:00 PM" (or "TONIGHT | 9:30 PM" in pink).
  * Desktop: a full-width strip under the poster. Phone (`small`): a chip above the title.
+ * Past shows: purple-grey, with the year when it is not this year.
  */
 function DateStrip({
   day,
   month,
   time,
   tonight,
+  year,
+  past,
   small = false,
 }: {
   day: number;
   month: string;
   time: string;
   tonight: boolean;
+  year: number | null;
+  past: boolean;
   small?: boolean;
 }) {
-  const colors = tonight ? "bg-laugh-pink text-white" : "bg-spotlight-yellow text-radar-purple";
-  const label = tonight ? "TONIGHT" : `${day} ${month}`;
+  const colors = past ? "bg-plum-line text-lavender" : tonight ? "bg-laugh-pink text-white" : "bg-spotlight-yellow text-radar-purple";
+  const label = tonight ? "TONIGHT" : `${day} ${month}${year ? ` ${year}` : ""}`;
   if (small) {
     return (
       <p
@@ -129,7 +156,7 @@ function DateStrip({
   return (
     <p className={`hidden items-center gap-2.5 px-[18px] py-2.5 font-extrabold md:flex ${colors}`}>
       <span className="pt-[3px] font-display text-[22px] leading-none">{label}</span>
-      <span aria-hidden="true" className={`h-[18px] w-0.5 ${tonight ? "bg-white/55" : "bg-radar-purple/30"}`} />
+      <span aria-hidden="true" className={`h-[18px] w-0.5 ${tonight || past ? "bg-white/40" : "bg-radar-purple/30"}`} />
       <span className="text-base leading-none">{time}</span>
     </p>
   );

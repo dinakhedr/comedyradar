@@ -9,6 +9,7 @@ describe("parseHomeWhen", () => {
   it("keeps a picked chip", () => {
     expect(parseHomeWhen("month")).toBe("month");
     expect(parseHomeWhen(["weekend"])).toBe("weekend");
+    expect(parseHomeWhen("past")).toBe("past");
   });
 });
 

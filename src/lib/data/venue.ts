@@ -4,8 +4,6 @@ import { createPublicClient } from "@/lib/supabase/public";
 import { LISTING_CACHE, SHOW_COLUMNS } from "./home";
 import type { ShowRow } from "./types";
 
-export type PastShow = { slug: string; title: string; starts_at: string };
-
 export type VenueDetail = {
   id: string;
   name: string;
@@ -20,14 +18,13 @@ export type VenueDetail = {
   facebook_url: string | null;
   city: { name: string; slug: string; country_name: string; country_code: string };
   shows: ShowRow[];
-  past: PastShow[];
 };
 
-type Raw = Omit<VenueDetail, "city" | "shows" | "past"> & {
+type Raw = Omit<VenueDetail, "city" | "shows"> & {
   cities: { name: string; slug: string; countries: { name: string; code: string } };
 };
 
-/** One published venue with its upcoming shows and its most recent past shows. */
+/** One published venue with its upcoming shows (past shows: getPastShows). */
 export async function getVenue(slug: string): Promise<VenueDetail | null> {
   "use cache";
   cacheLife(LISTING_CACHE);
@@ -46,23 +43,13 @@ export async function getVenue(slug: string): Promise<VenueDetail | null> {
   if (!data) return null;
   const { cities, ...v } = data as unknown as Raw;
 
-  const [upcoming, past] = await Promise.all([
-    db.from("v_upcoming_shows").select(SHOW_COLUMNS).eq("venue_slug", slug).order("starts_at").limit(60),
-    db
-      .from("shows")
-      .select("slug, title, starts_at")
-      .eq("venue_id", v.id)
-      .in("status", ["published", "sold_out"])
-      .lt("starts_at", new Date().toISOString())
-      .order("starts_at", { ascending: false })
-      .limit(12),
-  ]);
+  // Past shows are read separately (getPastShows, Dina 2026-12-09).
+  const upcoming = await db.from("v_upcoming_shows").select(SHOW_COLUMNS).eq("venue_slug", slug).order("starts_at").limit(60);
   if (upcoming.error) console.error("getVenue shows", upcoming.error.message);
   return {
     ...v,
     city: { name: cities.name, slug: cities.slug, country_name: cities.countries.name, country_code: cities.countries.code },
     shows: (upcoming.data ?? []) as unknown as ShowRow[],
-    past: (past.data ?? []) as PastShow[],
   };
 }
 

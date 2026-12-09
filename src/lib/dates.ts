@@ -119,7 +119,10 @@ export function formatMonthRange(from: Date, to: Date): string {
  * poster with the month and day number (no weekday), the time in its own
  * panel, and a pink TONIGHT label when the show is today (Cairo).
  */
-export function showCardDate(starts: Date, now: Date): { month: string; day: number; time: string; tonight: boolean } {
+export function showCardDate(
+  starts: Date,
+  now: Date,
+): { month: string; day: number; time: string; tonight: boolean; year: number | null } {
   const s = cairoParts(starts);
   const n = cairoParts(now);
   return {
@@ -127,5 +130,7 @@ export function showCardDate(starts: Date, now: Date): { month: string; day: num
     day: s.day,
     time: formatTime(starts),
     tonight: s.year === n.year && s.month === n.month && s.day === n.day,
+    // A show in another year (an old past show) also shows its year: "5 DEC 2025".
+    year: s.year === n.year ? null : s.year,
   };
 }

@@ -65,6 +65,7 @@ describe("showCardDate", () => {
       day: 26,
       time: "8:30 PM",
       tonight: true,
+      year: null,
     });
   });
   it("is not tonight on another day", () => {
@@ -73,7 +74,11 @@ describe("showCardDate", () => {
       day: 5,
       time: "8:30 PM",
       tonight: false,
+      year: null,
     });
+  });
+  it("adds the year for a show in another year", () => {
+    expect(showCardDate(new Date("2025-12-05T18:30:00Z"), now)).toMatchObject({ day: 5, month: "DEC", year: 2025 });
   });
   it("uses the Cairo day, not the UTC day", () => {
     // 23:30 UTC on 30 Nov is 1:30 AM on 1 Dec in Cairo

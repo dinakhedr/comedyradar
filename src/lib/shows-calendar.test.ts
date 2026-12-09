@@ -13,6 +13,7 @@ import {
   pickDay,
   addDays,
   dayMover,
+  firstMonth,
   monthOfDay,
   shortTime,
 } from "./shows-calendar";
@@ -37,6 +38,14 @@ describe("parseCalendarFilters", () => {
     expect(parseCalendarFilters({ month: "2025-05" }, now).month).toEqual({ y: 2026, m: 12 });
     expect(parseCalendarFilters({ month: "2030-01" }, now).month).toEqual({ y: 2027, m: 12 });
     expect(parseCalendarFilters({ month: "2026-13" }, now).month).toEqual({ y: 2026, m: 12 });
+  });
+  it("goes back to the month of the first show on the site", () => {
+    const first = firstMonth(now, "2026-09-12T18:00:00Z");
+    expect(first).toEqual({ y: 2026, m: 9 });
+    expect(parseCalendarFilters({ month: "2026-10" }, now, first).month).toEqual({ y: 2026, m: 10 });
+    expect(parseCalendarFilters({ month: "2026-05" }, now, first).month).toEqual({ y: 2026, m: 9 });
+    expect(firstMonth(now, null)).toEqual({ y: 2026, m: 12 });
+    expect(firstMonth(now, "2027-02-01T18:00:00Z")).toEqual({ y: 2026, m: 12 });
   });
   it("drops a day outside the month", () => {
     expect(parseCalendarFilters({ day: "2027-01-03" }, now).day).toBeNull();
@@ -138,9 +147,12 @@ describe("day panel helpers", () => {
     expect(addDays("2027-03-01", -1)).toBe("2027-02-28");
     expect(monthOfDay("2027-01-05")).toEqual({ y: 2027, m: 1 });
   });
-  it("moves between days, never before today or past the last month", () => {
+  it("moves between days, into past days, never before the first month or past the last month", () => {
     expect(dayMover("2026-12-10", now)).toEqual({ prev: "2026-12-09", next: "2026-12-11" });
-    expect(dayMover("2026-12-08", now)).toEqual({ prev: null, next: "2026-12-09" });
+    expect(dayMover("2026-12-08", now)).toEqual({ prev: "2026-12-07", next: "2026-12-09" });
+    expect(dayMover("2026-12-01", now)).toEqual({ prev: null, next: "2026-12-02" });
+    expect(dayMover("2026-12-01", now, { y: 2026, m: 9 })).toEqual({ prev: "2026-11-30", next: "2026-12-02" });
+    expect(dayMover("2026-09-01", now, { y: 2026, m: 9 })).toEqual({ prev: null, next: "2026-09-02" });
     expect(dayMover("2027-12-31", now)).toEqual({ prev: "2027-12-30", next: null });
   });
 });

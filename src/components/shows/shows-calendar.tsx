@@ -4,12 +4,13 @@ import { CardPill } from "../badge";
 import { PosterImage } from "../placeholder-image";
 import { TicketButton } from "../ticket-button";
 import { getCities } from "@/lib/data/home";
-import { getCalendarShows, getPerformerOptions, type PerformerOption } from "@/lib/data/shows";
+import { getCalendarShows, getFirstShowAt, getPerformerOptions, type PerformerOption } from "@/lib/data/shows";
 import type { City, ShowRow } from "@/lib/data/types";
 import { countriesOf, flagOf } from "@/lib/countries";
 import { formatTime } from "@/lib/dates";
 import { langOf } from "@/lib/seo";
-import { performerHref, showHref } from "@/lib/show-display";
+import { isPastShow, pastBadge, performerHref, showHref } from "@/lib/show-display";
+import { EndedTag } from "../show-card";
 import { LANGUAGE_OPTIONS, TYPE_OPTIONS } from "@/lib/shows-filters";
 import {
   addMonths,
@@ -28,9 +29,11 @@ import {
   monthWeeks,
   parseCalendarFilters,
   dayMover,
+  firstMonth,
   monthOfDay,
   shortTime,
   type CalendarFilters,
+  type YearMonth,
 } from "@/lib/shows-calendar";
 import { FilterSheet, NavSelect, type NavOption } from "./nav-controls";
 import { listBadge } from "./shows-listing";
@@ -44,7 +47,7 @@ const container = "mx-auto max-w-[1280px] px-[18px] md:px-8";
 const rowLabel = "w-16 shrink-0 text-[13px] font-extrabold tracking-[1px] text-lavender-text";
 const WEEKDAYS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 
-type Ctx = { f: CalendarFilters; now: Date; cities: City[]; performers: PerformerOption[] };
+type Ctx = { f: CalendarFilters; now: Date; first: YearMonth; cities: City[]; performers: PerformerOption[] };
 
 const href = (c: Ctx, change: Partial<CalendarFilters> = {}) => calendarHref(c.f, change, c.now);
 
@@ -133,26 +136,30 @@ function Title({ show }: { show: ShowRow }) {
 export async function ShowsCalendar({ searchParams }: { searchParams: SP }) {
   const raw = await searchParams;
   const now = new Date();
-  const f = parseCalendarFilters(raw, now);
+  // The ‹ arrow goes back to the month of the first show on the site (Dina, 2026-12-09).
+  const first = firstMonth(now, await getFirstShowAt());
+  const f = parseCalendarFilters(raw, now, first);
   const [shows, cities, performers] = await Promise.all([
     getCalendarShows(calendarToShowsFilters(f)),
     getCities(),
     getPerformerOptions(),
   ]);
-  const c: Ctx = { f, now, cities, performers };
+  const c: Ctx = { f, now, first, cities, performers };
   const byDay = groupByDay(shows);
   const today = cairoDayIso(now);
   const weeks = monthWeeks(f.month);
   const thisMonth = currentMonth(now);
   const isThisMonth = monthKey(f.month) === monthKey(thisMonth);
   const lastMonth = addMonths(thisMonth, CALENDAR_MONTHS_AHEAD);
-  const canBack = !isThisMonth;
+  const canBack = monthKey(f.month) !== monthKey(first);
+  const pastMonth = monthKey(f.month) < monthKey(thisMonth);
   const canNext = monthKey(f.month) !== monthKey(lastMonth);
   const placeName =
     cities.find((x) => x.slug === f.city)?.name ??
     (f.country ? cities.find((x) => x.country_code === f.country)?.country_name ?? f.country : "all countries");
-  // Every day from today on comes with its panel, so a click opens it at once (Dina, 2026-12-08).
-  const panelDays = weeks.flat().filter((d) => d.inMonth && d.iso >= today).map((d) => d.iso);
+  // Every day of the month comes with its panel, so a click opens it at once (Dina, 2026-12-08);
+  // past days too, their shows dimmed (Dina, 2026-12-09).
+  const panelDays = weeks.flat().filter((d) => d.inMonth).map((d) => d.iso);
   const panels: Record<string, DayPanelContent> = {};
   const dayHrefs: Record<string, string> = {};
   for (const iso of panelDays) dayHrefs[iso] = href(c, { day: iso });
@@ -274,22 +281,16 @@ export async function ShowsCalendar({ searchParams }: { searchParams: SP }) {
             const isToday = d.iso === today;
             const shown = list.length > CALENDAR_CELL_MAX ? list.slice(0, CALENDAR_CELL_MAX - 1) : list;
             const h = dayHeading(d.iso);
+            // Past days keep their shows, dimmed, and open their panel like any day (Dina, 2026-12-09).
             const box = `flex h-[92px] min-w-0 flex-col gap-1 overflow-hidden rounded-[12px] border-2 p-2 ${
-              isToday ? "border-laugh-pink bg-radar-plum" : "border-transparent bg-radar-plum"
+              isToday ? "border-laugh-pink bg-radar-plum" : past ? "border-transparent bg-plum-deep" : "border-transparent bg-radar-plum"
             } data-picked:border-spotlight-yellow data-picked:bg-plum-deep`;
             const top = (
               <div className="flex items-center justify-between">
-                <span className="text-[14px] leading-none font-extrabold">{d.day}</span>
+                <span className={`text-[14px] leading-none font-extrabold ${past ? "text-lavender-text/60" : ""}`}>{d.day}</span>
                 {isToday && <span className="rounded-full bg-laugh-pink px-2 py-0.5 text-[10px] font-extrabold tracking-[0.5px]">TONIGHT</span>}
               </div>
             );
-            if (past) {
-              return (
-                <div key={d.iso} aria-hidden="true" className={`${box} opacity-40`}>
-                  {top}
-                </div>
-              );
-            }
             return (
               <DayLink
                 key={d.iso}
@@ -302,9 +303,9 @@ export async function ShowsCalendar({ searchParams }: { searchParams: SP }) {
                 {shown.map((s) => (
                   <span
                     key={s.id}
-                    className="flex min-w-0 gap-1.5 rounded-[7px] bg-radar-purple px-1.5 py-[3px] text-[12px] leading-tight whitespace-nowrap"
+                    className={`flex min-w-0 gap-1.5 rounded-[7px] bg-radar-purple px-1.5 py-[3px] text-[12px] leading-tight whitespace-nowrap ${past ? "opacity-50" : ""}`}
                   >
-                    <span className="shrink-0 font-extrabold text-spotlight-yellow">{shortTime(new Date(s.starts_at))}</span>
+                    <span className={`shrink-0 font-extrabold ${past ? "text-lavender-text" : "text-spotlight-yellow"}`}>{shortTime(new Date(s.starts_at))}</span>
                     {/* dir="auto": an Arabic title is cut at its end (left), not its start */}
                     <span dir="auto" className="truncate text-left font-bold">
                       <Title show={s} />
@@ -312,7 +313,9 @@ export async function ShowsCalendar({ searchParams }: { searchParams: SP }) {
                   </span>
                 ))}
                 {list.length > shown.length && (
-                  <span className="pl-1 text-[12px] font-extrabold text-spotlight-yellow">+{list.length - shown.length} more</span>
+                  <span className={`pl-1 text-[12px] font-extrabold ${past ? "text-lavender-text/60" : "text-spotlight-yellow"}`}>
+                    +{list.length - shown.length} more
+                  </span>
                 )}
               </DayLink>
             );
@@ -333,16 +336,19 @@ export async function ShowsCalendar({ searchParams }: { searchParams: SP }) {
             const dots = (
               <span aria-hidden="true" className="flex h-1.5 gap-[3px]">
                 {list.slice(0, 3).map((s) => (
-                  <i key={s.id} className={`h-1.5 w-1.5 rounded-full ${isToday ? "bg-laugh-pink" : "bg-spotlight-yellow"} group-data-picked:bg-radar-purple`} />
+                  <i
+                    key={s.id}
+                    className={`h-1.5 w-1.5 rounded-full ${isToday ? "bg-laugh-pink" : past ? "bg-lavender-text/60" : "bg-spotlight-yellow"} group-data-picked:bg-radar-purple`}
+                  />
                 ))}
               </span>
             );
             const box = `group flex h-12 flex-col items-center gap-1 rounded-xl pt-1.5 text-[15px] font-extrabold ${
-              isToday ? "ring-2 ring-laugh-pink ring-inset" : ""
+              isToday ? "ring-2 ring-laugh-pink ring-inset" : past ? "text-lavender-text/60" : ""
             } data-picked:bg-spotlight-yellow data-picked:text-radar-purple data-picked:ring-0`;
-            if (!d.inMonth || past) {
+            if (!d.inMonth) {
               return (
-                <span key={d.iso} aria-hidden="true" className={`${box} ${d.inMonth ? "opacity-35" : "text-plum-line"}`}>
+                <span key={d.iso} aria-hidden="true" className={`${box} text-plum-line`}>
                   {d.day}
                 </span>
               );
@@ -365,7 +371,7 @@ export async function ShowsCalendar({ searchParams }: { searchParams: SP }) {
 
         {shows.length === 0 && (
           <div className="flex flex-col items-start gap-3 rounded-card bg-radar-plum p-5 md:flex-row md:items-center md:justify-between md:px-6 md:py-4">
-            <p className="font-display text-[20px] md:text-[24px]">Nothing on the radar this month</p>
+            <p className="font-display text-[20px] md:text-[24px]">{pastMonth ? "No shows this month" : "Nothing on the radar this month"}</p>
             {isFiltered(f) ? (
               <Link href={clearHref(c)} scroll={false} className="inline-flex min-h-11 items-center rounded-button bg-spotlight-yellow px-5 py-2.5 font-extrabold text-radar-purple hover:bg-white">
                 Clear all
@@ -392,7 +398,8 @@ export async function ShowsCalendar({ searchParams }: { searchParams: SP }) {
 /** The panel for one day: heading, ‹ day | current day | day › mover, and the day's shows. */
 function dayPanel(c: Ctx, day: string, shows: ShowRow[], placeName: string, dayHrefs: Record<string, string>): DayPanelContent {
   const h = dayHeading(day);
-  const { prev, next } = dayMover(day, c.now);
+  const { prev, next } = dayMover(day, c.now, c.first);
+  const pastDay = day < cairoDayIso(c.now);
   const short = (iso: string) => {
     const x = dayHeading(iso);
     return `${x.weekday.slice(0, 3)} ${Number(iso.slice(8))}`;
@@ -421,6 +428,9 @@ function dayPanel(c: Ctx, day: string, shows: ShowRow[], placeName: string, dayH
         <p className="pt-1.5 text-[15px] text-lavender-text">
           {shows.length === 0 ? "No shows on this day" : `${shows.length} ${shows.length === 1 ? "show" : "shows"} in ${placeName}`}
         </p>
+        {pastDay && shows.length > 0 && (
+          <p className="pt-1 text-[14px] font-bold text-lavender-text">This day has passed. These shows already happened.</p>
+        )}
       </>
     ),
     mover: (
@@ -452,20 +462,30 @@ function dayPanel(c: Ctx, day: string, shows: ShowRow[], placeName: string, dayH
       shows.length === 0 ? (
         <p className="pt-2 text-[15px] text-lavender-text">Nothing on the radar this day. Try the next day.</p>
       ) : (
-        shows.map((s) => <PanelShow key={s.id} show={s} />)
+        shows.map((s) => <PanelShow key={s.id} show={s} now={c.now} />)
       ),
   };
 }
 
-/** One show in the day panel: small poster, time, title, performer, venue, tickets and details. */
-function PanelShow({ show }: { show: ShowRow }) {
-  const badge = listBadge(show);
+/**
+ * One show in the day panel: small poster, time, title, performer, venue, tickets and details.
+ * A past show (Dina, 2026-12-09): grey poster and time, ENDED tag in place of the ticket button.
+ */
+function PanelShow({ show, now }: { show: ShowRow; now: Date }) {
+  const past = isPastShow(show, now);
+  const badge = past ? pastBadge(show) : listBadge(show);
   const performer = performerHref(show);
   const place = [show.venue_name, show.city_name].filter(Boolean).join(", ");
   return (
-    <article className="flex gap-3.5 rounded-[18px] bg-radar-plum p-3">
+    <article className={`flex gap-3.5 rounded-[18px] p-3 ${past ? "bg-plum-deep" : "bg-radar-plum"}`}>
       <div className="relative shrink-0">
-        <PosterImage src={show.poster_url} alt="" iconSize={32} phoneCrop className="h-[84px] w-[84px] rounded-xl md:h-[96px] md:w-[96px]" />
+        <PosterImage
+          src={show.poster_url}
+          alt=""
+          iconSize={32}
+          phoneCrop
+          className={`h-[84px] w-[84px] rounded-xl md:h-[96px] md:w-[96px] ${past ? "brightness-[0.7] grayscale-[0.85]" : ""}`}
+        />
         {badge && (
           <span className="absolute bottom-1 left-1 max-w-[76px] md:max-w-[88px]">
             <CardPill tone={badge.tone} icon={badge.icon} tiny>
@@ -475,7 +495,11 @@ function PanelShow({ show }: { show: ShowRow }) {
         )}
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="self-start rounded-[7px] bg-spotlight-yellow px-2 py-[3px] text-[13px] leading-none font-extrabold text-radar-purple">
+        <span
+          className={`self-start rounded-[7px] px-2 py-[3px] text-[13px] leading-none font-extrabold ${
+            past ? "bg-plum-line text-lavender" : "bg-spotlight-yellow text-radar-purple"
+          }`}
+        >
           {formatTime(new Date(show.starts_at))}
         </span>
         <h3 className="truncate pt-1 text-[17px] font-extrabold" title={show.title}>
@@ -500,7 +524,7 @@ function PanelShow({ show }: { show: ShowRow }) {
           </p>
         )}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-2">
-          <TicketButton show={show} outline shortLabels />
+          {past ? <EndedTag /> : <TicketButton show={show} outline shortLabels />}
           <Link
             href={showHref(show)}
             aria-label={`More details about ${show.title}`}

@@ -40,7 +40,6 @@ export const FAQ: FaqItem[] = [
       "New Signal: the show was just added.",
       "Strong Signal: tickets are selling fast.",
       "Fading Signal: the last tickets are left.",
-      "Within range: shows in the country you picked in the country menu.",
     ],
   },
   {

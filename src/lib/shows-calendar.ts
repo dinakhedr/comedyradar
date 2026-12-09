@@ -54,9 +54,20 @@ export function cairoDayIso(date: Date): string {
   return dayIso(p.year, p.month, p.day);
 }
 
-/** Months the calendar can show: this month up to CALENDAR_MONTHS_AHEAD ahead. */
-export function clampMonth(ym: YearMonth, now: Date): YearMonth {
-  const min = currentMonth(now);
+/**
+ * The first month the calendar shows: the month of the first show on the site
+ * (Dina, 2026-12-09: the ‹ arrow goes back to past months), never after this month.
+ */
+export function firstMonth(now: Date, firstShowAt: string | null): YearMonth {
+  const thisMonth = currentMonth(now);
+  if (!firstShowAt) return thisMonth;
+  const first = currentMonth(new Date(firstShowAt));
+  return monthIndex(first) < monthIndex(thisMonth) ? first : thisMonth;
+}
+
+/** Months the calendar can show: from `first` (default this month) up to CALENDAR_MONTHS_AHEAD ahead. */
+export function clampMonth(ym: YearMonth, now: Date, first: YearMonth = currentMonth(now)): YearMonth {
+  const min = first;
   const max = addMonths(min, CALENDAR_MONTHS_AHEAD);
   if (monthIndex(ym) < monthIndex(min)) return min;
   if (monthIndex(ym) > monthIndex(max)) return max;
@@ -64,10 +75,10 @@ export function clampMonth(ym: YearMonth, now: Date): YearMonth {
 }
 
 /** Reads the calendar from the address; anything unknown falls back to the default. */
-export function parseCalendarFilters(raw: Raw, now: Date): CalendarFilters {
+export function parseCalendarFilters(raw: Raw, now: Date, firstShown: YearMonth = currentMonth(now)): CalendarFilters {
   const mm = /^(\d{4})-(\d{2})$/.exec(first(raw.month));
   const asked = mm && Number(mm[2]) >= 1 && Number(mm[2]) <= 12 ? { y: Number(mm[1]), m: Number(mm[2]) } : currentMonth(now);
-  const month = clampMonth(asked, now);
+  const month = clampMonth(asked, now, firstShown);
   const dayRaw = first(raw.day);
   const dayNum = Number(dayRaw.slice(8));
   const day =
@@ -230,14 +241,14 @@ export function addDays(iso: string, n: number): string {
 }
 
 /**
- * The day panel's ‹ › days: the day before (not before today) and the day after
- * (not past the last month the calendar shows). Null when there is no such day.
+ * The day panel's ‹ › days: the day before (not before the first month the calendar
+ * shows) and the day after (not past the last month). Null when there is no such day.
  */
-export function dayMover(iso: string, now: Date): { prev: string | null; next: string | null } {
-  const today = cairoDayIso(now);
+export function dayMover(iso: string, now: Date, first: YearMonth = currentMonth(now)): { prev: string | null; next: string | null } {
+  const firstDay = dayIso(first.y, first.m, 1);
   const last = addMonths(currentMonth(now), CALENDAR_MONTHS_AHEAD);
   const lastDay = dayIso(last.y, last.m, daysIn(last));
   const prev = addDays(iso, -1);
   const next = addDays(iso, 1);
-  return { prev: prev >= today ? prev : null, next: next <= lastDay ? next : null };
+  return { prev: prev >= firstDay ? prev : null, next: next <= lastDay ? next : null };
 }

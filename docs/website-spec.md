@@ -158,7 +158,7 @@ Section order, top to bottom. Header, hero and the Spotlight must fit on the fir
 - Headline (Luckiest Guy): **ON THE RADAR THIS MONTH** (yellow on "THIS MONTH"). No "Now live in Egypt" tag.
 - One short supporting line in Nunito.
 - **Full-width search bar** (same width as the content container): placeholder "Search a comedian, group, show or venue" + purple "Scan the radar" button (icon-only on mobile). Searches shows, comedians, groups and venues.
-- Filter chips (pill): **Tonight · This weekend · This month · Within range** + country dropdown. **No date chip is selected by default:** "Coming up" shows the next 8 upcoming shows flagged for the homepage, whatever their date (decided 2026-11-27). Tapping a chip narrows the list (URL query string, e.g. `/?when=month`); tapping it again clears it. **"This month" means the current calendar month in Cairo** (PR 81); the same rule is used for "Performing this month".
+- Filter chips (pill): **Past shows · Tonight · This weekend · This month** + country dropdown (Dina, 2026-12-09: "Within range" removed; "Coming up" always lists only shows in the country of the country menu, Egypt by default; the Past shows pill lists the last flagged shows there, newest first, as ENDED cards). **No date chip is selected by default:** "Coming up" shows the next 8 upcoming shows flagged for the homepage, whatever their date (decided 2026-11-27). Tapping a chip narrows the list (URL query string, e.g. `/?when=month`); tapping it again clears it. **"This month" means the current calendar month in Cairo** (PR 81); the same rule is used for "Performing this month".
 
 ### 5.3 Spotlight — carousel (future revenue slot)
 - Title **SPOTLIGHT** with the subtitle **"This month"**. No "Featured" label on the cards.
@@ -281,6 +281,10 @@ Desktop: two columns (poster left ~55%, details right). Mobile: poster on top, t
 - All filters and sort live in the URL (e.g. `/shows?when=month&zone=local&city=cairo&sort=date&page=2`) so results can be shared.
 - Empty result: "Nothing on the radar for these filters" + "Clear all".
 - `/shows/city/[city]` uses the same page with the city filter preset.
+- **Past shows (Dina, 2026-12-09):** an **Upcoming | Past shows** switch above the results (`?past=1`). Past shows are listed newest first, grouped by month, with the place and performer filters (no date filter or sort). A show counts as past once it has started.
+- **Past show card (option A):** grey poster, purple-grey date strip (with the year when it is not this year), black **ENDED** tag, no ticket button ("More details" stays). Used everywhere a past show appears.
+- **Calendar (`/shows/calendar`):** past days keep their shows, dimmed, and open their day panel normally (shows marked ENDED). The ‹ arrow goes back to the month of the first show on the site.
+- **Comedian, group and venue pages:** a **Past shows** section under the upcoming shows: the last 4 as ENDED cards and "Show more past shows" (`?past=all`, up to 60).
 
 ### 7.2 All tours (`/tours`) — designed on the canvas
 1. **Breadcrumb:** Home › Tours. **Title** "ALL TOURS" + "[N] comedians and groups on tour". Full-width search (tour, comedian, group, city).

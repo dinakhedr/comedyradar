@@ -16,6 +16,8 @@ import { ClaimPageBox } from "@/components/claim-page-box";
 import { SocialLinks } from "@/components/social-links";
 import { TourWideCard } from "@/components/tour-wide-card";
 import { getGroup, type GroupDetail } from "@/lib/data/group";
+import { getPastShows, type PastFor } from "@/lib/data/past-shows";
+import { PastShowsSection } from "@/components/past-shows-section";
 import { formatShowDate } from "@/lib/dates";
 import { paragraphs } from "@/lib/show-page";
 import { ticketLink } from "@/lib/show-display";
@@ -51,13 +53,13 @@ export async function generateMetadata({ params }: PageProps<"/groups/[slug]">):
 }
 
 /** Group page (docs/website-spec.md, section 6.3). */
-export default function GroupPage({ params }: PageProps<"/groups/[slug]">) {
+export default function GroupPage({ params, searchParams }: PageProps<"/groups/[slug]">) {
   return (
     <>
       <SiteHeader />
       <main>
         <Suspense fallback={<div className={`${container} pb-14`} aria-hidden="true"><div className="h-[560px] rounded-[28px] bg-radar-plum" /></div>}>
-          <GroupContent params={params} />
+          <GroupContent params={params} searchParams={searchParams} />
         </Suspense>
         <NewsletterBand />
       </main>
@@ -80,16 +82,25 @@ function groupJsonLd(g: GroupDetail) {
   };
 }
 
-async function GroupContent({ params }: { params: PageProps<"/groups/[slug]">["params"] }) {
+async function GroupContent({
+  params,
+  searchParams,
+}: {
+  params: PageProps<"/groups/[slug]">["params"];
+  searchParams: PageProps<"/groups/[slug]">["searchParams"];
+}) {
   const { slug } = await params;
   const g = await getGroup(slug);
   if (!g) notFound();
+  const pastOf: PastFor = { kind: "group", id: g.id };
+  const past = await getPastShows(pastOf, false);
 
   const now = new Date();
   const bio = paragraphs(g.bio);
   const links = [
     { href: "#g-members", label: `Members (${g.members.length})`, show: g.members.length > 0 },
     { href: "#g-shows", label: `Group shows (${g.shows.length})`, show: g.shows.length > 0 },
+    { href: "#past-shows", label: `Past shows (${past.total})`, show: past.total > 0 },
     { href: "#g-tours", label: `Tours (${g.tours.length})`, show: g.tours.length > 0 },
     { href: "#g-solo", label: "Members' solo shows", show: g.soloShows.length > 0 },
   ].filter((l) => l.show);
@@ -249,6 +260,16 @@ async function GroupContent({ params }: { params: PageProps<"/groups/[slug]">["p
           </p>
         )}
       </section>
+
+      <PastShowsSection
+        of={pastOf}
+        preview={past}
+        searchParams={searchParams}
+        path={`/groups/${g.slug}`}
+        className={container}
+        headingClass={h2}
+        now={now}
+      />
 
       {g.tours.length > 0 && (
         <section id="g-tours" aria-labelledby="tours-title" className={`${container} flex scroll-mt-4 flex-col gap-4 pb-10 md:gap-5 md:pb-14`}>

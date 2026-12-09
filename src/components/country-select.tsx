@@ -7,8 +7,7 @@ import { ChevronDown } from "./icons";
 /**
  * Header country menu: a flag and the country name, Egypt by default.
  * Picking another country adds ?country=ae to the address. The homepage filter
- * row uses the same menu (variant "chip"), so both always show the same country;
- * picking a country there also turns "Within range" on (?range=1).
+ * row uses the same menu (variant "chip"), so both always show the same country.
  */
 export function CountrySelect({ countries, id, variant = "header" }: { countries: { code: string; name: string }[]; id: string; variant?: "header" | "chip" }) {
   const router = useRouter();
@@ -22,7 +21,7 @@ export function CountrySelect({ countries, id, variant = "header" }: { countries
     if (code === "EG") next.delete("country");
     else next.set("country", code.toLowerCase());
     next.delete("city"); // old homepage city filter
-    if (variant === "chip") next.set("range", "1");
+    next.delete("range"); // old "Within range" pill (removed 2026-12-09)
     const qs = next.toString();
     router.push(`${pathname}${qs ? `?${qs}` : ""}`, { scroll: false });
   };

@@ -17,6 +17,8 @@ import { TourWideCard } from "@/components/tour-wide-card";
 import { TrackedLink } from "@/components/analytics/tracked-link";
 import { podcastPlatform } from "@/lib/analytics-events";
 import { getComedian, type ComedianDetail, type Podcast } from "@/lib/data/comedian";
+import { getPastShows, type PastFor } from "@/lib/data/past-shows";
+import { PastShowsSection } from "@/components/past-shows-section";
 import { whenRange } from "@/lib/dates";
 import { comedianShowBadge, hasShowBetween, tourLabel } from "@/lib/profile-page";
 import { paragraphs } from "@/lib/show-page";
@@ -47,7 +49,7 @@ export async function generateMetadata({ params }: PageProps<"/comedians/[slug]"
 }
 
 /** Comedian page (docs/website-spec.md, section 6.4). */
-export default function ComedianPage({ params }: PageProps<"/comedians/[slug]">) {
+export default function ComedianPage({ params, searchParams }: PageProps<"/comedians/[slug]">) {
   return (
     <>
       <SiteHeader />
@@ -59,7 +61,7 @@ export default function ComedianPage({ params }: PageProps<"/comedians/[slug]">)
             </div>
           }
         >
-          <ComedianContent params={params} />
+          <ComedianContent params={params} searchParams={searchParams} />
         </Suspense>
         <NewsletterBand />
       </main>
@@ -156,10 +158,18 @@ function PodcastCard({ podcast }: { podcast: Podcast }) {
   );
 }
 
-async function ComedianContent({ params }: { params: PageProps<"/comedians/[slug]">["params"] }) {
+async function ComedianContent({
+  params,
+  searchParams,
+}: {
+  params: PageProps<"/comedians/[slug]">["params"];
+  searchParams: PageProps<"/comedians/[slug]">["searchParams"];
+}) {
   const { slug } = await params;
   const c = await getComedian(slug);
   if (!c) notFound();
+  const pastOf: PastFor = { kind: "comedian", id: c.id, groupIds: c.groups.map((g) => g.id) };
+  const past = await getPastShows(pastOf, false);
 
   const now = new Date();
   const month = whenRange("month", now);
@@ -167,6 +177,7 @@ async function ComedianContent({ params }: { params: PageProps<"/comedians/[slug
   const bio = paragraphs(c.bio);
   const links = [
     { href: "#c-shows", label: `Shows (${c.shows.length})`, n: c.shows.length },
+    { href: "#past-shows", label: `Past shows (${past.total})`, n: past.total },
     { href: "#c-tours", label: `Tours (${c.tours.length})`, n: c.tours.length },
     { href: "#c-podcasts", label: `Podcasts (${c.podcasts.length})`, n: c.podcasts.length },
     { href: "#c-groups", label: `Groups (${c.groups.length})`, n: c.groups.length },
@@ -280,6 +291,16 @@ async function ComedianContent({ params }: { params: PageProps<"/comedians/[slug
           </p>
         )}
       </section>
+
+      <PastShowsSection
+        of={pastOf}
+        preview={past}
+        searchParams={searchParams}
+        path={`/comedians/${c.slug}`}
+        className={container}
+        headingClass={h2}
+        now={now}
+      />
 
       {c.tours.length > 0 && (
         <section id="c-tours" aria-labelledby="tours-title" className={`${container} flex scroll-mt-4 flex-col gap-4 pb-10 md:gap-5 md:pb-14`}>
