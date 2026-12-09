@@ -40,6 +40,10 @@ export type ShowDetail = {
   equal_lineup: boolean;
   /** Free Entry: no tickets to buy (ticket_url, if any, is a booking link). */
   free_entry: boolean;
+  /** Booking by phone (no ticket link): digits with country code, and which buttons show. */
+  booking_phone: string | null;
+  booking_whatsapp: boolean;
+  booking_calls: boolean;
 };
 
 export type Performer = (Person & { kind: "group"; is_club: boolean; is_organiser: boolean; members: Person[] }) | (Person & { kind: "comedian"; special_guest?: boolean });
@@ -82,6 +86,7 @@ export async function getShow(slug: string): Promise<ShowDetail | null> {
     .select(
       "id, slug, title, description, starts_at, ends_at, doors_at, good_to_know, status, zone, signal, created_at, updated_at, price_min, " +
         "price_max, currency, ticket_url, poster_url, poster_tall_url, language, age_rating, equal_lineup, free_entry, " +
+        "booking_phone, booking_whatsapp, booking_calls, " +
         "cities!inner(name, slug, countries!inner(name, code)), " +
         "venues!shows_venue_id_fkey(name, slug, address, map_url, capacity, status), tours(name, slug, status, poster_url, poster_tall_url), " +
         `show_performers(billing_order, is_special_guest, comedians(${PERSON}), ` +
@@ -126,6 +131,9 @@ export async function getShow(slug: string): Promise<ShowDetail | null> {
     performers,
     equal_lineup: rest.equal_lineup === true,
     free_entry: rest.free_entry === true,
+    booking_phone: rest.booking_phone ?? null,
+    booking_whatsapp: rest.booking_whatsapp !== false,
+    booking_calls: rest.booking_calls !== false,
   };
 }
 

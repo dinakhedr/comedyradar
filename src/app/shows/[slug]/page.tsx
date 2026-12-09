@@ -15,6 +15,8 @@ import { SiteHeader } from "@/components/site-header";
 import { TrackedLink } from "@/components/analytics/tracked-link";
 import { ticketsClickEvent } from "@/lib/analytics-events";
 import { withReferral } from "@/lib/ticket-links";
+import { bookingMessage, callHref, formatBookingPhone, whatsappHref } from "@/lib/booking-phone";
+import { PhoneIcon, WhatsAppIcon } from "@/components/icons";
 import { formatShowDate } from "@/lib/dates";
 import { getRelatedShows, getShow, type Person, type ShowDetail } from "@/lib/data/show";
 import type { ShowRow } from "@/lib/data/types";
@@ -100,7 +102,52 @@ function ShowPoster({ src, title, cancelled }: { src: string | null; title: stri
   );
 }
 
+/**
+ * Booking by phone (Dina, 2026-12-09): yellow WhatsApp (opens a chat with the booking
+ * message typed in) and outline Call. Taps count as ticket clicks (data-ticket-via).
+ */
+function PhoneButtons({ show, phone, id, compact = false }: { show: ShowDetail; phone: string; id?: string; compact?: boolean }) {
+  const event = (site: string) =>
+    ticketsClickEvent({ id: show.id, title: show.title, performer: show.performers[0]?.name, city: show.city.name, zone: show.zone, site });
+  const size = compact ? "min-h-11 px-3.5 py-2.5 text-[15px]" : "min-h-12 p-4 text-[17px] md:text-lg";
+  return (
+    <div id={id} className={`flex shrink-0 flex-wrap justify-end gap-2 ${compact ? "" : "w-full"}`}>
+      {show.booking_whatsapp && (
+        <TrackedLink
+          href={whatsappHref(phone, bookingMessage(show.title, show.starts_at))}
+          target="_blank"
+          rel="noopener"
+          data-ticket-show={show.id}
+          data-ticket-via="whatsapp"
+          event={event("whatsapp")}
+          aria-label={`Book ${show.title} on WhatsApp`}
+          className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-[14px] bg-spotlight-yellow font-extrabold text-radar-purple hover:bg-white ${size} ${compact ? "" : "flex-1"}`}
+        >
+          <WhatsAppIcon size={18} />
+          WhatsApp
+        </TrackedLink>
+      )}
+      {show.booking_calls && (
+        <TrackedLink
+          href={callHref(phone)}
+          data-ticket-show={show.id}
+          data-ticket-via="call"
+          event={event("phone")}
+          aria-label={`Call ${formatBookingPhone(phone)} to book ${show.title}`}
+          className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-[14px] border-2 border-spotlight-yellow font-extrabold text-spotlight-yellow hover:bg-spotlight-yellow hover:text-radar-purple ${size} ${compact ? "" : "flex-1"}`}
+        >
+          <PhoneIcon size={18} />
+          Call
+        </TrackedLink>
+      )}
+    </div>
+  );
+}
+
 function TicketCta({ show, id, compact = false }: { show: ShowDetail; id?: string; compact?: boolean }) {
+  if (show.status === "published" && show.booking_phone) {
+    return <PhoneButtons show={show} phone={show.booking_phone} id={id} compact={compact} />;
+  }
   // Free Entry with no booking link (phone sticky bar): the pink words instead of "Tickets soon".
   if (show.free_entry && show.status === "published" && !show.ticket_url) {
     return (
@@ -209,7 +256,8 @@ function DetailsPanel({ show }: { show: ShowDetail }) {
   const price = formatPrice(show.price_min, show.price_max, show.currency);
   const free = show.free_entry;
   // A free show with no booking link: nothing to press, so the box only says Free Entry.
-  const walkIn = free && show.status === "published" && !show.ticket_url;
+  const walkIn = free && show.status === "published" && !show.ticket_url && !show.booking_phone;
+  const phone = show.status === "published" && show.booking_phone ? formatBookingPhone(show.booking_phone) : null;
   const audience = audienceLine(show.language, show.age_rating);
   const site = ticketSite(show.ticket_url);
   const place = [show.venue?.address, show.city.name, show.city.country_name].filter(Boolean).join(", ");
@@ -260,7 +308,7 @@ function DetailsPanel({ show }: { show: ShowDetail }) {
             <div className="min-w-0">
               <p className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.08em] text-lavender-text">
                 <TicketIcon />
-                {free ? "Entry" : "Tickets"}
+                {free ? "Entry" : phone ? "Book by phone" : "Tickets"}
               </p>
               {free ? (
                 <p id={walkIn ? "main-tickets" : undefined} className="mt-0.5 whitespace-nowrap text-base font-extrabold text-laugh-pink md:text-lg">
@@ -275,7 +323,22 @@ function DetailsPanel({ show }: { show: ShowDetail }) {
           {free && show.status === "published" ? (
             <p className="flex gap-1.5 text-xs text-lavender-text md:text-[13px]">
               <InfoIcon />
-              <span>{walkIn ? "No ticket needed. Just show up." : "Free, but the organiser asks you to book first."}</span>
+              <span>
+                {walkIn ? "No ticket needed. Just show up." : "Free, but the organiser asks you to book first"}
+                {phone ? (
+                  <>
+                    {" on "}
+                    <span className="font-bold whitespace-nowrap text-white">{phone}</span>.
+                  </>
+                ) : walkIn ? null : "."}
+              </span>
+            </p>
+          ) : phone ? (
+            <p className="flex gap-1.5 text-xs text-lavender-text md:text-[13px]">
+              <InfoIcon />
+              <span>
+                Bookings are taken by the organiser on <span className="font-bold whitespace-nowrap text-white">{phone}</span>. Comedy Radar only lists the show.
+              </span>
             </p>
           ) : show.status === "published" && site && (
             <p className="flex gap-1.5 text-xs text-lavender-text md:text-[13px]">

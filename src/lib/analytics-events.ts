@@ -31,6 +31,8 @@ export function ticketsClickEvent(show: {
   zone: Zone;
   /** The ticket link, so GA can report clicks per ticket site. */
   ticketUrl?: string | null;
+  /** Booking by phone: "whatsapp" or "phone" instead of a ticket site. */
+  site?: string;
 }): AnalyticsEvent {
   return {
     name: "get_tickets_click",
@@ -40,7 +42,7 @@ export function ticketsClickEvent(show: {
       performer: show.performer ?? "",
       city: show.city,
       zone: show.zone,
-      ticket_site: ticketSite(show.ticketUrl ?? null) ?? "",
+      ticket_site: show.site ?? ticketSite(show.ticketUrl ?? null) ?? "",
     },
   };
 }

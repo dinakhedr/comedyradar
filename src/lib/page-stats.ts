@@ -5,6 +5,9 @@ export const STAT_KINDS = [
   "show_view",
   "tour_view",
   "ticket_click",
+  // Booking by phone: counted as ticket clicks, with "WhatsApp bookings" / "Phone calls" as the site.
+  "whatsapp_click",
+  "call_click",
   "spotlight_view",
   "spotlight_click",
 ] as const;

@@ -74,7 +74,9 @@ export function TicketClickTracker() {
         "a[data-ticket-show]",
       );
       const id = link?.getAttribute("data-ticket-show");
-      if (id) sendStat("ticket_click", id);
+      // Booking by phone: WhatsApp and Call taps are counted per way (data-ticket-via).
+      const via = link?.getAttribute("data-ticket-via");
+      if (id) sendStat(via === "whatsapp" ? "whatsapp_click" : via === "call" ? "call_click" : "ticket_click", id);
     };
     document.addEventListener("click", onClick, true);
     return () => document.removeEventListener("click", onClick, true);

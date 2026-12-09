@@ -12,7 +12,8 @@ export const LISTING_CACHE = { stale: 60, revalidate: 600, expire: 3600 };
 export const SHOW_COLUMNS =
   "id, slug, title, starts_at, status, zone, display_signal, ticket_url, poster_url, tour_id, " +
   "city_name, city_slug, country_code, venue_name, headliner_type, headliner_name, headliner_slug, " +
-  "headliner_photo_url, headliner_is_club, headliner_is_organiser, comedian_ids, group_ids, performer_count, lineup_names, free_entry, equal_lineup";
+  "headliner_photo_url, headliner_is_club, headliner_is_organiser, comedian_ids, group_ids, performer_count, lineup_names, free_entry, equal_lineup, " +
+  "booking_phone, booking_whatsapp, booking_calls";
 
 export type HomeSettings = {
   spotlightSlides: number;

@@ -1046,14 +1046,14 @@ reset role;
 
 -- Ticket clicks per ticket site (ticket referrals).
 insert into public.shows (id, slug, title, starts_at, city_id, zone, market_country_id, status, signal, ticket_url)
-values ('40000000-0000-0000-0000-0000000000f1', 'ticket-site-test', 'Ticket Site Test', now() + interval '2 days',
+values ('40000000-0000-0000-0000-00000000b0b1', 'ticket-site-test', 'Ticket Site Test', now() + interval '2 days',
         '20000000-0000-0000-0000-000000000001', 'local', '10000000-0000-0000-0000-000000000001', 'published', 'strong',
         'https://WWW.TicketsMarche.com/event/9?x=1');
 update public.shows set status = 'published', ticket_url = 'https://www.ticketsmarche.com/event/9?x=1'
-where id = '40000000-0000-0000-0000-0000000000f1';
+where id = '40000000-0000-0000-0000-00000000b0b1';
 set local role anon;
-select public.record_page_stat('ticket_click', '40000000-0000-0000-0000-0000000000f1');
-select public.record_page_stat('ticket_click', '40000000-0000-0000-0000-0000000000f1');
+select public.record_page_stat('ticket_click', '40000000-0000-0000-0000-00000000b0b1');
+select public.record_page_stat('ticket_click', '40000000-0000-0000-0000-00000000b0b1');
 do $$ begin
   perform 1 from public.ticket_clicks;
   raise exception 'FAILED: anon read ticket clicks';
@@ -1062,7 +1062,7 @@ exception when insufficient_privilege then
 end $$;
 reset role;
 select pg_temp.check((select count(*) = 1 and sum(count) = 2 and min(site) = 'ticketsmarche.com' from public.ticket_clicks
-                      where show_id = '40000000-0000-0000-0000-0000000000f1'),
+                      where show_id = '40000000-0000-0000-0000-00000000b0b1'),
   'a ticket click is counted for the ticket site of the show''s own link');
 select pg_temp.check(private.ticket_site('http://user@tix.example.com:8080/a') = 'tix.example.com'
                      and private.ticket_site('not a link') is null,
@@ -1464,5 +1464,33 @@ set local request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000e2';
 select pg_temp.check(public.manager_update_venue('50000000-0000-0000-0000-0000000000e1', null, null, 'https://maps.app.goo.gl/x', null, null, null) = 'forbidden',
   'someone else cannot edit the venue');
 reset role;
+
+-- Booking by phone (2026-12-09): one way to book, and WhatsApp / Call taps counted as ticket clicks.
+insert into public.shows (id, slug, title, starts_at, city_id, zone, market_country_id, status, ticket_url)
+values ('40000000-0000-0000-0000-00000000ca11', 'phone-night', 'Phone Night', now() + interval '6 days',
+        '20000000-0000-0000-0000-000000000001', 'local', '10000000-0000-0000-0000-000000000001', 'published', 'https://t.example.com/x');
+update public.shows set booking_phone = '201012345678' where id = '40000000-0000-0000-0000-00000000ca11';
+select pg_temp.check((select ticket_url is null and booking_phone = '201012345678' from public.shows where id = '40000000-0000-0000-0000-00000000ca11'),
+  'setting a booking number clears the ticket link');
+select public.record_page_stat('whatsapp_click', '40000000-0000-0000-0000-00000000ca11');
+select public.record_page_stat('whatsapp_click', '40000000-0000-0000-0000-00000000ca11');
+select public.record_page_stat('call_click', '40000000-0000-0000-0000-00000000ca11');
+select pg_temp.check((select sum(count) = 2 from public.ticket_clicks where show_id = '40000000-0000-0000-0000-00000000ca11' and site = 'WhatsApp bookings')
+                     and (select sum(count) = 1 from public.ticket_clicks where show_id = '40000000-0000-0000-0000-00000000ca11' and site = 'Phone calls')
+                     and (select sum(count) = 3 from public.page_stats where entity_id = '40000000-0000-0000-0000-00000000ca11' and kind = 'ticket_click'),
+  'WhatsApp and Call taps count as ticket clicks per way');
+update public.shows set ticket_url = 'https://t.example.com/y' where id = '40000000-0000-0000-0000-00000000ca11';
+select pg_temp.check((select booking_phone is null and ticket_url is not null from public.shows where id = '40000000-0000-0000-0000-00000000ca11'),
+  'setting a ticket link clears the booking number');
+select public.record_page_stat('whatsapp_click', '40000000-0000-0000-0000-00000000ca11');
+select pg_temp.check((select sum(count) = 2 from public.ticket_clicks where show_id = '40000000-0000-0000-0000-00000000ca11' and site = 'WhatsApp bookings'),
+  'WhatsApp taps are not counted for a show without a booking number');
+do $$
+begin
+  update public.shows set booking_phone = '12ab' where id = '40000000-0000-0000-0000-00000000ca11';
+  raise exception 'FAILED: a bad booking number was saved';
+exception when check_violation then
+  raise notice 'ok - a bad booking number is refused';
+end $$;
 
 rollback;
