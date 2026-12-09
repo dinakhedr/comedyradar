@@ -5,22 +5,25 @@ import { Suspense } from "react";
 import { card } from "@/components/dashboard/ui";
 import { SocialImages } from "@/components/admin/social-images";
 import { SocialShow } from "@/components/admin/social-show";
+import { SocialMilestone } from "@/components/admin/social-milestone";
 import { SocialVenueLogo } from "@/components/admin/social-venue-logo";
-import { getSocialComedians, getSocialShows } from "@/lib/data/admin";
+import { getMilestoneCounts, getSocialComedians, getSocialShows } from "@/lib/data/admin";
+import { isMilestoneType } from "@/lib/social/milestone";
 import { getCities } from "@/lib/data/home";
 
 export const metadata: Metadata = { title: "Social images" };
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
 
-type Tab = "feature" | "show" | "venue";
+type Tab = "feature" | "show" | "venue" | "milestone";
 // Old links used ?tab=solo (renamed to Show, 2026-11-30).
 const isShowTab = (v: string) => v === "show" || v === "solo";
-const tabOf = (v: string): Tab => (isShowTab(v) ? "show" : v === "venue" ? "venue" : "feature");
+const tabOf = (v: string): Tab => (isShowTab(v) ? "show" : v === "venue" ? "venue" : v === "milestone" ? "milestone" : "feature");
 const TABS: { value: Tab; label: string; href: string; intro: string }[] = [
   { value: "feature", label: "Comedian feature", href: "/admin/social", intro: "Pick a comedian to make the Comedian Feature post for Instagram (1080 × 1350)." },
   { value: "show", label: "Show", href: "/admin/social?tab=show", intro: "Pick a show (a comedian, or a club with its lineup) to make the Show post for Instagram (1080 × 1350)." },
   { value: "venue", label: "Venue logo", href: "/admin/social?tab=venue", intro: "Make a square ticket logo (1080 × 1080) for a venue that has no logo of its own." },
+  { value: "milestone", label: "Milestones", href: "/admin/social?tab=milestone", intro: "Celebrate a milestone on Instagram (1080 × 1350): pick a type, check the number, download the card and copy the caption." },
 ];
 
 async function Content({ searchParams }: { searchParams: PageProps<"/admin/social">["searchParams"] }) {
@@ -28,6 +31,10 @@ async function Content({ searchParams }: { searchParams: PageProps<"/admin/socia
   const sp = await searchParams;
   const tab = tabOf(one(sp.tab));
   if (tab === "venue") return <SocialVenueLogo cities={await getCities()} />;
+  if (tab === "milestone") {
+    const type = one(sp.type);
+    return <SocialMilestone counts={await getMilestoneCounts()} initialType={isMilestoneType(type) ? type : "comedians"} />;
+  }
   if (tab === "show") {
     const shows = await getSocialShows();
     const id = one(sp.show);
