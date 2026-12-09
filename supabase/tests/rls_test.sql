@@ -1175,6 +1175,30 @@ select pg_temp.check(exists (select 1 from information_schema.columns where tabl
 select pg_temp.check(exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'v_spotlight' and column_name = 'free_entry'),
   'Spotlight carries Free Entry');
 
+-- ---------------------------------------------------------------- past shows (v_public_shows)
+insert into public.shows (id, slug, title, starts_at, city_id, zone, market_country_id, status)
+values ('40000000-0000-0000-0000-0000000000a7', 'past-night', 'Past Night', now() - interval '3 days',
+        '20000000-0000-0000-0000-000000000001', 'local', '10000000-0000-0000-0000-000000000001', 'published'),
+       ('40000000-0000-0000-0000-0000000000a8', 'past-draft', 'Past Draft', now() - interval '3 days',
+        '20000000-0000-0000-0000-000000000001', 'local', '10000000-0000-0000-0000-000000000001', 'draft');
+set local role anon;
+select pg_temp.check((select count(*) = 1 from public.v_public_shows where slug = 'past-night'),
+  'visitors see a past published show in the public show list');
+select pg_temp.check(not exists (select 1 from public.v_public_shows where slug = 'past-draft'),
+  'visitors never see a past draft');
+select pg_temp.check(not exists (select 1 from public.v_upcoming_shows where slug = 'past-night'),
+  'the upcoming list still leaves past shows out');
+select pg_temp.check((select count(*) from public.v_public_shows where starts_at >= now())
+                     = (select count(*) from public.v_upcoming_shows),
+  'the public list holds every upcoming show too');
+reset role;
+select pg_temp.check((select array_agg(column_name::text order by ordinal_position) from information_schema.columns
+                      where table_schema = 'public' and table_name = 'v_public_shows')
+                     = (select array_agg(column_name::text order by ordinal_position) from information_schema.columns
+                      where table_schema = 'public' and table_name = 'v_upcoming_shows'),
+  'past and upcoming lists have the same columns');
+delete from public.shows where id in ('40000000-0000-0000-0000-0000000000a7', '40000000-0000-0000-0000-0000000000a8');
+
 -- ---------------------------------------------------------------- old venue addresses
 set local role anon;
 select pg_temp.check((select count(*) >= 1 from public.venue_old_slugs), 'visitors can look up an old venue address');

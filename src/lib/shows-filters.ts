@@ -32,6 +32,8 @@ export type ShowsFilters = {
   hideSoldOut: boolean;
   sort: ShowsSort;
   page: number;
+  /** Past shows instead of upcoming ones (?past=1, Dina 2026-12-09): newest first, no date or sort filter. */
+  past: boolean;
 };
 
 export const DEFAULT_FILTERS: ShowsFilters = {
@@ -49,6 +51,7 @@ export const DEFAULT_FILTERS: ShowsFilters = {
   hideSoldOut: false,
   sort: "date",
   page: 1,
+  past: false,
 };
 
 export const WHEN_OPTIONS: { value: ShowsWhen; label: string }[] = [
@@ -118,6 +121,7 @@ export function parseShowsFilters(raw: Raw, preset: { city?: string } = {}): Sho
     hideSoldOut: first(raw.soldout) === "hide",
     sort: oneOf(first(raw.sort), SORT_OPTIONS, "date"),
     page: Number.isFinite(page) && page > 1 ? Math.min(page, 500) : 1,
+    past: first(raw.past) === "1",
   };
 }
 
@@ -148,6 +152,7 @@ export function showsHref(
   if (f.lang) p.set("lang", f.lang);
   if (f.hideSoldOut) p.set("soldout", "hide");
   if (f.sort !== "date") p.set("sort", f.sort);
+  if (f.past) p.set("past", "1");
   if (f.page > 1) p.set("page", String(f.page));
   const qs = p.toString();
   return qs ? `${base}?${qs}` : base;
@@ -164,8 +169,15 @@ function nextDay(iso: string): Date {
   return cairoMidnight(n.getUTCFullYear(), n.getUTCMonth() + 1, n.getUTCDate());
 }
 
-/** The time window of the "when" filter, in UTC. Never starts before now. */
-export function showsWindow(f: Pick<ShowsFilters, "when" | "from" | "to">, now: Date): { from: Date; to: Date | null } {
+/**
+ * The time window of the "when" filter, in UTC. Never starts before now, unless
+ * `allowPast` (the calendar's past days and months, Dina 2026-12-09).
+ */
+export function showsWindow(
+  f: Pick<ShowsFilters, "when" | "from" | "to">,
+  now: Date,
+  { allowPast = false }: { allowPast?: boolean } = {},
+): { from: Date; to: Date | null } {
   if (f.when === "all") return { from: now, to: null };
   if (f.when === "next") {
     const p = cairoParts(now);
@@ -175,7 +187,7 @@ export function showsWindow(f: Pick<ShowsFilters, "when" | "from" | "to">, now: 
   }
   if (f.when === "dates") {
     const from = f.from ? dayStart(f.from) : now;
-    return { from: from < now ? now : from, to: f.to ? nextDay(f.to) : null };
+    return { from: from < now && !allowPast ? now : from, to: f.to ? nextDay(f.to) : null };
   }
   return whenRange(f.when, now);
 }

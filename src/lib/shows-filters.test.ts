@@ -94,6 +94,13 @@ describe("showsHref", () => {
     expect(showsHref(f, { page: 4 })).toBe("/shows?city=cairo&page=4");
   });
 
+  it("keeps the Past shows switch", () => {
+    expect(parseShowsFilters({ past: "1" }).past).toBe(true);
+    expect(parseShowsFilters({ past: "yes" }).past).toBe(false);
+    expect(showsHref({ ...DEFAULT_FILTERS, past: true }, { city: "cairo" })).toBe("/shows?city=cairo&past=1");
+    expect(showsHref({ ...DEFAULT_FILTERS, past: true }, { past: false })).toBe("/shows");
+  });
+
   it("keeps the city in the path on city pages", () => {
     const f = { ...DEFAULT_FILTERS, city: "cairo" };
     expect(showsHref(f, { sort: "new" }, "/shows/city/cairo")).toBe("/shows/city/cairo?sort=new");
@@ -120,6 +127,12 @@ describe("showsWindow", () => {
     expect(w.from).toEqual(now);
     expect(w.to!.toISOString()).toBe("2026-12-05T22:00:00.000Z");
     expect(showsWindow({ when: "dates", from: "2026-12-05", to: null }, now).to).toBeNull();
+  });
+
+  it("the calendar can ask for past days", () => {
+    const w = showsWindow({ when: "dates", from: "2026-11-01", to: "2026-11-30" }, now, { allowPast: true });
+    expect(w.from.toISOString()).toBe("2026-10-31T22:00:00.000Z");
+    expect(w.to!.toISOString()).toBe("2026-11-30T22:00:00.000Z");
   });
 
   it("all has no end date and is kept in the address", () => {

@@ -73,13 +73,28 @@ export async function getCities(): Promise<City[]> {
   });
 }
 
-/** Coming up: the next N published shows for the hero filters, soonest first. */
+/**
+ * Coming up: the next N published shows for the hero filters, soonest first.
+ * "past" (the Past shows pill, Dina 2026-12-09): the last N shows, newest first.
+ */
 export async function getComingUp(when: HomeWhen, city: string | null, limit: number, country: string | null = null): Promise<ShowRow[]> {
   "use cache";
   cacheLife(LISTING_CACHE);
   cacheTag("shows");
   const db = createPublicClient();
   if (!db) return [];
+  if (when === "past") {
+    let past = db
+      .from("v_public_shows")
+      .select(SHOW_COLUMNS)
+      .lt("starts_at", new Date().toISOString())
+      .eq("on_homepage", true);
+    if (city) past = past.eq("city_slug", city);
+    else if (country) past = past.eq("country_code", country);
+    const { data, error } = await past.order("starts_at", { ascending: false }).limit(limit);
+    if (error) console.error("getComingUp past", error.message);
+    return (data ?? []) as unknown as ShowRow[];
+  }
   // No chip picked: the next shows whatever their date (no "this month" limit).
   const { from, to } = homeWindow(when, new Date());
   let q = db

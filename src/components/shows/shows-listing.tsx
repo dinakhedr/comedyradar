@@ -209,18 +209,61 @@ function MoreControls({ c, idPrefix }: { c: Ctx; idPrefix: string }) {
         ]}
         className="md:w-auto"
       />
-      <NavCheckbox
-        id={`${idPrefix}-soldout`}
-        label="Hide sold out"
-        checked={c.f.hideSoldOut}
-        href={href(c, { hideSoldOut: !c.f.hideSoldOut })}
-      />
+      {!c.f.past && (
+        <NavCheckbox
+          id={`${idPrefix}-soldout`}
+          label="Hide sold out"
+          checked={c.f.hideSoldOut}
+          href={href(c, { hideSoldOut: !c.f.hideSoldOut })}
+        />
+      )}
     </>
   );
 }
 
 function clearAllHref(c: Ctx) {
-  return c.lockedCity ? c.base : "/shows";
+  const base = c.lockedCity ? c.base : "/shows";
+  return c.f.past ? `${base}?past=1` : base;
+}
+
+/**
+ * Upcoming | Past shows switch above the results (Dina, 2026-12-09). Past shows
+ * keep the place and performer filters; the date filter and sort do not apply.
+ */
+function PastSwitch({ c }: { c: Ctx }) {
+  const item = "flex min-h-11 flex-1 items-center justify-center rounded-full px-5 text-[15px] font-extrabold md:flex-none";
+  const on = "bg-spotlight-yellow text-radar-purple";
+  const off = "text-white hover:text-spotlight-yellow";
+  return (
+    <nav aria-label="Upcoming or past shows" className="flex gap-1 rounded-full bg-radar-plum p-1">
+      <Link href={href(c, { past: false })} scroll={false} aria-current={!c.f.past ? "page" : undefined} className={`${item} ${!c.f.past ? on : off}`}>
+        Upcoming
+      </Link>
+      <Link
+        href={href(c, { past: true, when: "all", from: null, to: null, sort: "date", hideSoldOut: false })}
+        scroll={false}
+        aria-current={c.f.past ? "page" : undefined}
+        className={`${item} ${c.f.past ? on : off}`}
+      >
+        Past shows
+      </Link>
+    </nav>
+  );
+}
+
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/** Past shows grouped by Cairo month, newest first: [{ label: "December 2026", shows }]. */
+function byMonth(shows: ShowRow[]): { key: string; month: string; year: string; shows: ShowRow[] }[] {
+  const out: { key: string; month: string; year: string; shows: ShowRow[] }[] = [];
+  for (const s of shows) {
+    const [y, m] = new Date(s.starts_at).toLocaleDateString("en-CA", { timeZone: "Africa/Cairo" }).split("-");
+    const key = `${y}-${m}`;
+    const last = out[out.length - 1];
+    if (last && last.key === key) last.shows.push(s);
+    else out.push({ key, month: MONTH_NAMES[Number(m) - 1], year: y, shows: [s] });
+  }
+  return out;
 }
 
 function SearchForm({ c }: { c: Ctx }) {
@@ -318,11 +361,13 @@ export async function ShowsListing({ searchParams, city }: { searchParams: SP; c
       {/* Desktop filter panel */}
       <section aria-label="Filters" className={`${container} hidden pb-6 md:block`}>
         <div className="flex flex-col gap-4 rounded-[20px] bg-radar-plum px-[22px] py-5">
-          <div role="group" aria-label="When" className="flex flex-wrap items-center gap-2.5">
-            <span className={rowLabel}>WHEN</span>
-            <WhenChips c={c} />
-            <PickDates c={c} idPrefix="d" />
-          </div>
+          {!f.past && (
+            <div role="group" aria-label="When" className="flex flex-wrap items-center gap-2.5">
+              <span className={rowLabel}>WHEN</span>
+              <WhenChips c={c} />
+              <PickDates c={c} idPrefix="d" />
+            </div>
+          )}
           <div role="group" aria-label="Where" className="flex flex-wrap items-center gap-2.5">
             <span className={rowLabel}>WHERE</span>
             <ZoneChips c={c} />
@@ -345,17 +390,21 @@ export async function ShowsListing({ searchParams, city }: { searchParams: SP; c
 
       {/* Mobile filters */}
       <section aria-label="Filters" className="flex flex-col gap-2.5 pb-4 md:hidden">
-        <div role="group" aria-label="When" className="no-scrollbar flex gap-2 overflow-x-auto px-[18px]">
-          <WhenChips c={c} />
-        </div>
+        {!f.past && (
+          <div role="group" aria-label="When" className="no-scrollbar flex gap-2 overflow-x-auto px-[18px]">
+            <WhenChips c={c} />
+          </div>
+        )}
         <div className="flex gap-2 px-[18px]">
           <FilterSheet count={moreCount + (f.when === "dates" ? 1 : 0)}>
-            <div role="group" aria-label="Pick dates" className="flex flex-col gap-2.5">
-              <span className={rowLabel}>DATES</span>
-              <div>
-                <PickDates c={c} idPrefix="m" />
+            {!f.past && (
+              <div role="group" aria-label="Pick dates" className="flex flex-col gap-2.5">
+                <span className={rowLabel}>DATES</span>
+                <div>
+                  <PickDates c={c} idPrefix="m" />
+                </div>
               </div>
-            </div>
+            )}
             <div role="group" aria-label="Where" className="flex flex-col gap-2.5">
               <span className={rowLabel}>WHERE</span>
               <div className="flex flex-wrap gap-2">
@@ -374,7 +423,7 @@ export async function ShowsListing({ searchParams, city }: { searchParams: SP; c
               </Link>
             )}
           </FilterSheet>
-          <SortSelect c={c} id="m-sort" mobile />
+          {!f.past && <SortSelect c={c} id="m-sort" mobile />}
         </div>
         {chips.length > 0 && (
           <ul aria-label="Active filters" className="flex flex-wrap gap-1.5 px-[18px]">
@@ -397,17 +446,24 @@ export async function ShowsListing({ searchParams, city }: { searchParams: SP; c
 
       <section aria-label="Shows" className={`${container} flex flex-col gap-3 pb-10 md:gap-5`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-[13px] text-lavender-text md:text-[15px]" aria-live="polite">
-            {showingLine(page, total)}
-            <span className="hidden md:inline"> · {whenLabel(f)}</span>
-          </p>
-          <div className="hidden md:block">
-            <SortSelect c={c} id="d-sort" />
+          <div className="flex w-full flex-col gap-2.5 md:w-auto md:flex-row md:items-center md:gap-4">
+            <PastSwitch c={c} />
+            <p className="text-[13px] text-lavender-text md:text-[15px]" aria-live="polite">
+              {f.past ? showingLine(page, total).replace(/shows?$/, (w) => `past ${w}`) : showingLine(page, total)}
+              <span className="hidden md:inline"> · {f.past ? "newest first" : whenLabel(f)}</span>
+            </p>
           </div>
+          {!f.past && (
+            <div className="hidden md:block">
+              <SortSelect c={c} id="d-sort" />
+            </div>
+          )}
         </div>
         {shows.length === 0 ? (
           <div className="flex flex-col items-start gap-4 rounded-card bg-radar-plum p-6 md:p-10">
-            <p className="font-display text-[22px] md:text-display-md">Nothing on the radar for these filters</p>
+            <p className="font-display text-[22px] md:text-display-md">
+              {f.past ? "No past shows for these filters" : "Nothing on the radar for these filters"}
+            </p>
             <Link
               href={clearAllHref(c)}
               className="inline-flex min-h-11 items-center rounded-button bg-spotlight-yellow px-5 py-3 font-extrabold text-radar-purple hover:bg-white"
@@ -415,6 +471,19 @@ export async function ShowsListing({ searchParams, city }: { searchParams: SP; c
               Clear all
             </Link>
           </div>
+        ) : f.past ? (
+          byMonth(shows).map((g) => (
+            <div key={g.key} className="flex flex-col gap-3 md:gap-4">
+              <h2 className="pt-2 font-display text-[22px] leading-none tracking-[1px] md:text-[26px]">
+                {g.month.toUpperCase()} <span className="text-spotlight-yellow">{g.year}</span>
+              </h2>
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-4 md:gap-5">
+                {g.shows.map((s) => (
+                  <ShowCard key={s.id} show={s} now={now} />
+                ))}
+              </div>
+            </div>
+          ))
         ) : (
           <div className="grid grid-cols-1 gap-3 md:grid-cols-4 md:gap-5">
             {shows.map((s) => (
