@@ -835,6 +835,31 @@ export async function getSocialComedians(): Promise<SocialComedian[]> {
 }
 
 /**
+ * The website's numbers for the Milestones tab of Social images (what people
+ * can see on the site): published comedians, groups and clubs (not show
+ * organisers), public shows including past ones, published venues and the
+ * cities they are in.
+ */
+export async function getMilestoneCounts(): Promise<import("@/lib/social/milestone").MilestoneCounts> {
+  await requireSuperAdmin();
+  const supabase = await createClient();
+  const count = (q: PromiseLike<{ count: number | null; error: { message: string } | null }>, label: string) =>
+    Promise.resolve(q).then(({ count, error }) => {
+      if (error) console.error("milestone", label, error.message);
+      return count ?? 0;
+    });
+  const [comedians, groups, shows, venues] = await Promise.all([
+    count(supabase.from("comedians").select("id", { count: "exact", head: true }).eq("status", "published"), "comedians"),
+    count(supabase.from("comedy_groups").select("id", { count: "exact", head: true }).eq("status", "published").eq("is_organiser", false), "groups"),
+    count(supabase.from("shows").select("id", { count: "exact", head: true }).in("status", [...PUBLIC_STATUSES]), "shows"),
+    supabase.from("venues").select("city_id").eq("status", "published").limit(5000),
+  ]);
+  if (venues.error) console.error("milestone venues", venues.error.message);
+  const rows = (venues.data ?? []) as { city_id: string | null }[];
+  return { comedians, groups, shows, venues: rows.length, cities: new Set(rows.map((r) => r.city_id).filter(Boolean)).size };
+}
+
+/**
  * Shows with at least one performer (a comedian, or a group / club with its lineup) for the Show
  * tab of Social images, soonest first. Only shows people can see on the site
  * (published or sold out); the page hides past ones unless asked.
