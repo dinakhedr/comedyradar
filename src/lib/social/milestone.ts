@@ -37,19 +37,27 @@ export function cleanMilestoneNumber(v: string | null | undefined): string {
 }
 
 /** Width each design has for the number, in px (inside the curtains, bubble, ticket, radar). */
-const NUMBER_ROOM: Record<MilestoneType, number> = { comedians: 720, groups: 560, shows: 660, venues: 760 };
+const NUMBER_ROOM: Record<MilestoneType, number> = { comedians: 740, groups: 580, shows: 600, venues: 740 };
 /** Approved size for a short number (Dina, 2026-12-09). */
 const NUMBER_BASE: Record<MilestoneType, number> = { comedians: 430, groups: 420, shows: 430, venues: 430 };
+/** Letter spacing on the number, in px. */
+export const NUMBER_SPACING = 6;
+/** Luckiest Guy advance widths (per 1px of font size), measured from assets/fonts/LuckiestGuy-Regular.ttf. */
+const GLYPH: Record<string, number> = {
+  "0": 0.633, "1": 0.388, "2": 0.509, "3": 0.528, "4": 0.539, "5": 0.531, "6": 0.573, "7": 0.506, "8": 0.571, "9": 0.555,
+  ",": 0.223, ".": 0.222, K: 0.614, "+": 0.456,
+};
 
 /**
- * Number size in px: the approved size for up to three characters, smaller
- * for longer numbers so they still fit their shape. Luckiest Guy digits are
- * about half as wide as they are tall (K and + wider, the comma narrower).
+ * Number size in px: the approved size when it fits, smaller when the number
+ * is wider than its shape (e.g. "100" on the ticket, "1,000+" anywhere).
  */
 export function milestoneNumberSize(type: MilestoneType, n: string): number {
-  const ems = [...n].reduce((w, ch) => w + (ch === "," || ch === "." ? 0.3 : ch === "K" ? 0.66 : ch === "+" ? 0.56 : 0.5), 0);
+  const chars = [...n];
+  const ems = chars.reduce((w, ch) => w + (GLYPH[ch] ?? 0.6), 0);
   if (ems === 0) return NUMBER_BASE[type];
-  return Math.max(120, Math.min(NUMBER_BASE[type], Math.floor(NUMBER_ROOM[type] / ems)));
+  const fit = Math.floor((NUMBER_ROOM[type] - NUMBER_SPACING * chars.length) / ems);
+  return Math.max(100, Math.min(NUMBER_BASE[type], fit));
 }
 
 /** Words under the number on each card. */

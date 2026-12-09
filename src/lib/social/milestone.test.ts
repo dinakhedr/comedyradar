@@ -25,12 +25,14 @@ describe("milestoneNumberSize", () => {
   it("keeps the approved size for short numbers", () => {
     expect(milestoneNumberSize("comedians", "110")).toBe(430);
     expect(milestoneNumberSize("groups", "16")).toBe(420);
-    expect(milestoneNumberSize("shows", "102")).toBe(430);
+    expect(milestoneNumberSize("shows", "52")).toBe(430);
     expect(milestoneNumberSize("venues", "52")).toBe(430);
   });
   it("gets smaller for longer numbers", () => {
     expect(milestoneNumberSize("comedians", "1,000+")).toBeLessThan(430);
     expect(milestoneNumberSize("groups", "110")).toBeLessThan(420);
+    // Dina, 2026-12-09: "100" went outside the ticket at 430px.
+    expect(milestoneNumberSize("shows", "100")).toBeLessThan(370);
     expect(milestoneNumberSize("shows", "10K+")).toBeLessThan(milestoneNumberSize("shows", "100"));
   });
 });
