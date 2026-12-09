@@ -37,7 +37,7 @@ export function CountrySelect({ countries, id, variant = "header" }: { countries
         onChange={(e) => onChange(e.target.value)}
         className={
           variant === "chip"
-            ? "min-h-11 cursor-pointer appearance-none rounded-full border-2 border-plum-line bg-radar-plum py-2.5 pr-9 pl-5 text-sm font-bold text-white md:text-[15px]"
+            ? "min-h-9 cursor-pointer appearance-none rounded-full border-[1.5px] border-plum-line bg-radar-plum py-1.5 pr-8 pl-3.5 text-[13px] font-bold text-white md:min-h-11 md:border-2 md:py-2.5 md:pr-9 md:pl-5 md:text-[15px]"
             : "min-h-11 w-36 max-w-44 cursor-pointer appearance-none truncate field-sizing-content rounded-button border-2 border-plum-line bg-transparent py-2 pr-8 pl-3 text-[15px] font-bold text-white"
         }
       >
@@ -47,7 +47,7 @@ export function CountrySelect({ countries, id, variant = "header" }: { countries
           </option>
         ))}
       </select>
-      <ChevronDown className={`pointer-events-none absolute top-1/2 -translate-y-1/2 ${variant === "chip" ? "right-3.5" : "right-2.5"}`} />
+      <ChevronDown className={`pointer-events-none absolute top-1/2 -translate-y-1/2 ${variant === "chip" ? "right-3 md:right-3.5" : "right-2.5"}`} />
     </div>
   );
 }

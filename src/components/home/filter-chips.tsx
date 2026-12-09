@@ -23,7 +23,9 @@ function href(when: HomeWhen, country: string | null) {
   return qs ? `/?${qs}#coming-up` : "/#coming-up";
 }
 
-const chip = "inline-flex min-h-11 shrink-0 items-center rounded-full border-2 px-4 text-sm md:px-5 md:text-[15px]";
+// Smaller pills on phones (Dina, 2026-12-09), the usual size from md up.
+const chip =
+  "inline-flex min-h-9 shrink-0 items-center rounded-full border-[1.5px] px-3 text-[13px] md:min-h-11 md:border-2 md:px-5 md:text-[15px]";
 const on = "border-spotlight-yellow bg-spotlight-yellow font-extrabold text-radar-purple";
 const off = "border-plum-line font-bold text-white hover:border-spotlight-yellow";
 
@@ -45,7 +47,7 @@ export async function FilterChips({
   const { when, country } = await homeFilters(searchParams);
 
   return (
-    <div role="group" aria-label="Filter shows" className="no-scrollbar -mx-[18px] flex items-center gap-2 overflow-x-auto px-[18px] pb-1 md:mx-0 md:flex-wrap md:gap-2.5 md:overflow-visible md:px-0">
+    <div role="group" aria-label="Filter shows" className="no-scrollbar -mx-[18px] flex items-center gap-1.5 overflow-x-auto px-[18px] pb-1 md:mx-0 md:flex-wrap md:gap-2.5 md:overflow-visible md:px-0">
       {WHEN_LABELS.map((w) => (
         <Link
           key={w.value}
@@ -54,7 +56,7 @@ export async function FilterChips({
           aria-current={when === w.value ? "true" : undefined}
           className={`${chip} ${when === w.value ? on : off} ${w.value === "past" ? "gap-1.5" : ""}`}
         >
-          {w.value === "past" && <ClockIcon size={16} />}
+          {w.value === "past" && <ClockIcon size={15} />}
           {w.label}
         </Link>
       ))}
@@ -66,7 +68,7 @@ export async function FilterChips({
 
 export function FilterChipsSkeleton() {
   return (
-    <div className="flex gap-2 overflow-hidden" aria-hidden>
+    <div className="flex gap-1.5 overflow-hidden md:gap-2.5" aria-hidden>
       {WHEN_LABELS.map((x) => (
         <span key={x.value} className={`${chip} ${x.value === "all" ? on : off}`}>
           {x.label}
