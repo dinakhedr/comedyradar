@@ -9,6 +9,8 @@ Put the whole `brand` folder in the repository at `public/brand/`.
 | Logos/comedy-radar-horizontal-light.svg | On white or lavender (transparent background) |
 | Logos/comedy-radar-vertical-dark.svg | Square spaces on purple: Instagram posts, posters |
 | Logos/comedy-radar-vertical-light.svg | Square spaces on white |
+| Logos/comedy-radar-horizontal-pink.svg | On Laugh Pink #FF4D8D (transparent background): purple, white and yellow, no pink |
+| Logos/comedy-radar-vertical-pink.svg | Square spaces on Laugh Pink (transparent background) |
 
 Clear space: the width of the microphone body on every side. Minimum width: 140px (horizontal), 96px (vertical). The full logo never sits inside the yellow square.
 
