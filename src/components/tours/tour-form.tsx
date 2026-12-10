@@ -5,6 +5,7 @@ import { useActionState, useEffect, useId, useMemo, useRef, useState } from "rea
 import { adminSaveTour, saveTour, type TourState } from "@/app/actions/tours";
 import { AdminSaveRow } from "@/components/admin/admin-save-row";
 import { PerformerPicker } from "@/components/shows/performer-picker";
+import { CityPicker } from "@/components/shows/city-picker";
 import { errorCls, FormMessage, inputCls, labelCls } from "@/components/auth/fields";
 import { card, outlineBtn, yellowBtn } from "@/components/dashboard/ui";
 import { CloseIcon, EditIcon } from "@/components/icons";
@@ -467,18 +468,7 @@ function DateRow({
           <label htmlFor={f("city")} className={small}>
             City
           </label>
-          <select id={f("city")} name="d_city" value={row.city_id} onChange={(ev) => onChange({ city_id: ev.target.value, venue_id: "", venue_name: "" })} aria-invalid={err.city_id ? true : undefined} className={inputCls}>
-            <option value="">Choose a city</option>
-            {byCountry.map(([country, list]) => (
-              <optgroup key={country} label={country}>
-                {list.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
+          <CityPicker id={f("city")} name="d_city" byCountry={byCountry} value={row.city_id} onChange={(v) => onChange({ city_id: v, venue_id: "", venue_name: "" })} invalid={!!err.city_id} />
         </div>
         <div className="flex flex-col gap-1">
           <label htmlFor={f("venue")} className={small}>
