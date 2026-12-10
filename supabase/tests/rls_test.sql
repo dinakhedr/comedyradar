@@ -1238,6 +1238,7 @@ select pg_temp.check((select count(distinct visitor) = 2 and bool_and(visitor ~ 
   'the same IP and browser on the same day get the same visitor code');
 select pg_temp.check(not exists (select 1 from public.visits where visitor like '%203%' or city like '%203%'),
   'no IP address is stored');
+
 select pg_temp.check((select count(*) = 1 from public.visits where source = 'direct' and device = 'computer' and country = 'EG'),
   'unknown source and device fall back to direct and computer');
 select pg_temp.check((select count(*) = 1 from private.visit_salts), 'only one daily salt is kept');
@@ -1279,6 +1280,21 @@ select pg_temp.check(public.admin_insights_entity('group', 'no-such-group', curr
   'an unknown page gives nothing');
 set local request.jwt.claim.aal = '';
 reset role;
+
+-- robot bursts: 5+ different computers from one city, same source, within 10 seconds
+create temp table burst_out (n int, r text);
+grant all on burst_out to anon;
+set local role anon;
+insert into burst_out select g, public.record_visit('group_view', (select id from public.comedy_groups where slug = 'style-test'),
+  '192.0.2.' || g, 'Mozilla/5.0 robot', 'US', 'Ashburn', 'google', 'computer') from generate_series(1, 6) g;
+insert into burst_out select 100 + g, public.record_visit('group_view', (select id from public.comedy_groups where slug = 'style-test'),
+  '192.0.3.' || g, 'Mozilla/5.0 phone', 'EG', 'Giza', 'instagram', 'phone') from generate_series(1, 6) g;
+reset role;
+select pg_temp.check((select count(*) = 0 from public.visits where city = 'Ashburn'), 'a robot burst of computers is removed');
+select pg_temp.check((select array_agg(r order by n) = '{ok,ok,ok,ok,burst,burst}' from burst_out where n < 100),
+  'the 5th view of a burst and later ones are reported as burst');
+select pg_temp.check((select count(*) = 6 from public.visits where city = 'Giza'), 'many phones at once still count');
+delete from public.visits where city = 'Giza';
 
 -- ---------------------------------------------------------------- Instagram followers
 insert into public.instagram_daily (day, followers, posts) values

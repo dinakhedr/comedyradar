@@ -46,25 +46,28 @@ export async function POST(request: Request) {
     const ua = request.headers.get("user-agent");
     const { ref, utm } = visitHints(body);
     const { country, city } = placeOf(request.headers);
-    const [counter, visit] = await Promise.all([
-      db.rpc("record_page_stat", { p_kind: stat.kind, p_id: stat.id }),
-      stat.kind.startsWith("spotlight_")
-        ? Promise.resolve({ error: null })
-        : db.rpc("record_visit", {
-            // WhatsApp and Call taps are ticket clicks for visitor insights.
-            p_kind: stat.kind === "whatsapp_click" || stat.kind === "call_click" ? "ticket_click" : stat.kind,
-            p_id: stat.id,
-            p_ip: ipOf(request.headers),
-            p_browser: ua,
-            p_country: country,
-            p_city: city,
-            p_source: sourceOf(ref, utm, ua, request.headers.get("host")),
-            p_device: deviceOf(ua),
-          }),
-    ]);
-    if (counter.error) console.error("record_page_stat", counter.error.message);
-    // Until visits.sql is run the function is missing; the daily totals still count.
-    if (visit.error) console.error("record_visit", visit.error.message);
+    // Visitor row first: record_visit returns "burst" for a robot burst (many new
+    // computers from one city within seconds), and then the daily total is skipped too.
+    let counted = true;
+    if (!stat.kind.startsWith("spotlight_")) {
+      const visit = await db.rpc("record_visit", {
+        // WhatsApp and Call taps are ticket clicks for visitor insights.
+        p_kind: stat.kind === "whatsapp_click" || stat.kind === "call_click" ? "ticket_click" : stat.kind,
+        p_id: stat.id,
+        p_ip: ipOf(request.headers),
+        p_browser: ua,
+        p_country: country,
+        p_city: city,
+        p_source: sourceOf(ref, utm, ua, request.headers.get("host")),
+        p_device: deviceOf(ua),
+      });
+      if (visit.error) console.error("record_visit", visit.error.message);
+      else if (visit.data === "burst") counted = false;
+    }
+    if (counted) {
+      const counter = await db.rpc("record_page_stat", { p_kind: stat.kind, p_id: stat.id });
+      if (counter.error) console.error("record_page_stat", counter.error.message);
+    }
   }
   return new Response(null, { status: 204 });
 }
