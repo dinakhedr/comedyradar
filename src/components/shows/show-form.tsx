@@ -7,6 +7,7 @@ import { errorCls, FormMessage, inputCls, labelCls } from "@/components/auth/fie
 import { card, outlineBtn, yellowBtn } from "@/components/dashboard/ui";
 import { MemberPicker } from "@/components/profiles/create-form";
 import { PerformerPicker } from "@/components/shows/performer-picker";
+import { CityPicker } from "@/components/shows/city-picker";
 import { ShowCard } from "@/components/show-card";
 import { StarIcon } from "@/components/icons";
 import { PosterFields } from "./poster-fields";
@@ -252,29 +253,18 @@ export function ShowForm({
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="City" error={e.city_id}>
               {(id, d) => (
-                <select
+                <CityPicker
                   id={id}
                   name="city_id"
+                  byCountry={byCountry}
                   value={cityId}
-                  onChange={(ev) => {
-                    setCityId(ev.target.value);
+                  onChange={(v) => {
+                    setCityId(v);
                     setVenueId("");
                   }}
-                  aria-describedby={d}
-                  aria-invalid={e.city_id ? true : undefined}
-                  className={inputCls}
-                >
-                  <option value="">Choose a city</option>
-                  {byCountry.map(([country, list]) => (
-                    <optgroup key={country} label={country}>
-                      {list.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </optgroup>
-                  ))}
-                </select>
+                  describedBy={d}
+                  invalid={!!e.city_id}
+                />
               )}
             </Field>
             <Field label="Venue" error={e.venue} optional>
