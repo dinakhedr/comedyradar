@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { after, connection } from "next/server";
 import { Suspense } from "react";
+import { CountsSwitch } from "@/components/admin/insights/counts-switch";
 import { GaSection, GaSectionLoading } from "@/components/admin/insights/ga-section";
 import { gaIncludesAdmin } from "@/lib/ga";
 import { FindBox, FindForm, FoundItems } from "@/components/admin/insights/find-item";
@@ -64,12 +65,15 @@ async function Content({ searchParams }: { searchParams: PageProps<"/admin/insig
 /** Super admin Insights: main numbers and daily chart (part 2), sources, places and devices (part 3), top lists (part 4), find one item (part 5). */
 export default function AdminInsightsPage({ searchParams }: PageProps<"/admin/insights">) {
   return (
-    <div className="flex flex-col gap-6">
+    <div className="group flex flex-col gap-6">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
         <h1 className="font-display text-[32px] leading-none md:text-[44px]">INSIGHTS</h1>
         <Suspense fallback={<FindForm />}>
           <FindBox />
         </Suspense>
+        <div className="ml-auto">
+          <CountsSwitch />
+        </div>
       </div>
       <Suspense fallback={<div className={`${card} h-96 animate-pulse`} aria-busy="true" />}>
         <Content searchParams={searchParams} />
