@@ -16,6 +16,14 @@ export function niceMax(n: number) {
   return 10 * p;
 }
 
+/** Which days get a date under the chart: every `every`-th day and the last one, skipping a date that would sit on top of the last. */
+export const showDayLabel = (i: number, n: number, every: number) => i === n - 1 || (i % every === 0 && n - 1 - i >= every * 0.6);
+
+/** A tiny tick under every day on the x axis. */
+export const DAY_TICK = { length: 4, stroke: "#4A1470", opacity: 0.45, width: 1 };
+/** Font size of the dates under the chart (viewBox units). */
+export const DATE_FONT = 9;
+
 /**
  * Page views (purple) and ticket clicks (pink) per day. Hovering a day shows a
  * card with its numbers (ChartHover).
@@ -61,9 +69,12 @@ export function DailyChart({ days }: { days: DayRow[] }) {
             </text>
           </g>
         ))}
+        {days.map((d, i) => (
+          <line key={`t${d.day}`} x1={x(i)} x2={x(i)} y1={H - B} y2={H - B + DAY_TICK.length} stroke={DAY_TICK.stroke} strokeOpacity={DAY_TICK.opacity} strokeWidth={DAY_TICK.width} />
+        ))}
         {days.map((d, i) =>
-          i % labelEvery === 0 || i === n - 1 ? (
-            <text key={d.day} x={x(i)} y={H - 8} textAnchor={i === 0 ? "start" : i === n - 1 ? "end" : "middle"} fontSize={11} fontWeight={700} fill="#4A1470">
+          showDayLabel(i, n, labelEvery) ? (
+            <text key={d.day} x={x(i)} y={H - 8} textAnchor={i === 0 ? "start" : i === n - 1 ? "end" : "middle"} fontSize={DATE_FONT} fontWeight={700} fill="#4A1470">
               {dayLabel(d.day)}
             </text>
           ) : null,

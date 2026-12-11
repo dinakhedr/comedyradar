@@ -1,4 +1,4 @@
-import { niceMax } from "@/components/admin/insights/daily-chart";
+import { DATE_FONT, DAY_TICK, niceMax, showDayLabel } from "@/components/admin/insights/daily-chart";
 import { ChartHover } from "@/components/admin/insights/chart-hover";
 import { dayLabel, longDayLabel } from "@/lib/insights";
 import type { FollowerDay } from "@/lib/instagram";
@@ -73,9 +73,12 @@ export function FollowersChart({ all, days }: { all: string[]; days: FollowerDay
           </text>
         </g>
       ))}
+      {all.map((day, i) => (
+        <line key={`t${day}`} x1={x(i)} x2={x(i)} y1={H - B} y2={H - B + DAY_TICK.length} stroke={DAY_TICK.stroke} strokeOpacity={DAY_TICK.opacity} strokeWidth={DAY_TICK.width} />
+      ))}
       {all.map((day, i) =>
-        i % labelEvery === 0 || i === n - 1 ? (
-          <text key={day} x={x(i)} y={H - 8} textAnchor={i === 0 ? "start" : i === n - 1 ? "end" : "middle"} fontSize={11} fontWeight={700} fill="#4A1470">
+        showDayLabel(i, n, labelEvery) ? (
+          <text key={day} x={x(i)} y={H - 8} textAnchor={i === 0 ? "start" : i === n - 1 ? "end" : "middle"} fontSize={DATE_FONT} fontWeight={700} fill="#4A1470">
             {dayLabel(day)}
           </text>
         ) : null,
