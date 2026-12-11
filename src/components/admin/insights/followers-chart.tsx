@@ -1,4 +1,4 @@
-import { niceMax } from "@/components/admin/insights/daily-chart";
+import { DayTickLabels, niceMax } from "@/components/admin/insights/daily-chart";
 import { ChartHover } from "@/components/admin/insights/chart-hover";
 import { dayLabel, longDayLabel } from "@/lib/insights";
 import type { FollowerDay } from "@/lib/instagram";
@@ -8,7 +8,7 @@ const H = 150;
 const L = 52;
 const R = 12;
 const T = 14;
-const B = 28;
+const B = 30;
 
 /** Round y axis bounds around the counts, so small daily changes stay visible. */
 export function followerScale(values: number[]) {
@@ -37,7 +37,6 @@ export function FollowersChart({ all, days }: { all: string[]; days: FollowerDay
     return d ? [{ i, d }] : [];
   });
   const ticks = [0, 1, 2, 3, 4].map((k) => min + ((max - min) * k) / 4);
-  const labelEvery = Math.max(1, Math.ceil(n / 5));
   const items = all.map((day) => {
     const d = byDay.get(day);
     const k = points.findIndex((p) => p.d.day === day);
@@ -73,13 +72,7 @@ export function FollowersChart({ all, days }: { all: string[]; days: FollowerDay
           </text>
         </g>
       ))}
-      {all.map((day, i) =>
-        i % labelEvery === 0 || i === n - 1 ? (
-          <text key={day} x={x(i)} y={H - 8} textAnchor={i === 0 ? "start" : i === n - 1 ? "end" : "middle"} fontSize={11} fontWeight={700} fill="#4A1470">
-            {dayLabel(day)}
-          </text>
-        ) : null,
-      )}
+      <DayTickLabels days={all} x={x} base={H - B} />
       <polyline
         pointerEvents="none"
         points={points.map(({ i, d }) => `${x(i).toFixed(1)},${y(d.followers).toFixed(1)}`).join(" ")}
