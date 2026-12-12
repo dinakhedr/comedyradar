@@ -315,14 +315,14 @@
   .rh-ring.r1 { top: 64%; left: -25%; right: auto; width: 150%; height: auto; aspect-ratio: 1; }
   .rh-ring.r2 { top: 73%; left: -4%; right: auto; width: 108%; height: auto; aspect-ratio: 1; }
   .rh-ring.r3 { top: 82%; left: 17%; right: auto; width: 66%; height: auto; aspect-ratio: 1; }
-  .rh-hero-body { justify-content: center; padding: 0 16px 182px; }
+  .rh-hero-body { justify-content: center; padding: 0 16px 206px; }
   .rh-scan-pill { gap: 9px; padding: 6px 14px 6px 7px; }
   .rh-radar { width: 22px; height: 22px; }
   .rh-radar::before { inset: 5px; }
   .rh-scan-label { font-size: 10px; letter-spacing: 0.14em; }
   .rh-scan-div { height: 16px; }
   .rh-scan-city { font-size: 16px; }
-  .rh-h1 { margin: 20px 0 8px; max-width: 358px; font-size: 34px; letter-spacing: 0.02em; line-height: 1.04; }
+  .rh-h1 { margin: 44px 0 8px; max-width: 358px; font-size: 34px; letter-spacing: 0.02em; line-height: 1.04; }
   .rh-lede { max-width: 350px; font-size: 16px; line-height: 1.45; }
   .rh-cue-link { bottom: 24px; gap: 4px; font-size: 16px; }
 
