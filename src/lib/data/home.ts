@@ -22,6 +22,8 @@ export type HomeSettings = {
   trackCount: number;
   toursCount: number;
   venuesCount: number;
+  /** Homepage v3: seconds for one sweep of Coming up this week (10 to 90). */
+  comingUpScanSeconds: number;
   defaultCity: string;
 };
 
@@ -32,6 +34,7 @@ const DEFAULT_SETTINGS: HomeSettings = {
   trackCount: 6,
   toursCount: 4,
   venuesCount: 6,
+  comingUpScanSeconds: 24,
   defaultCity: "cairo",
 };
 
@@ -54,6 +57,7 @@ export async function getHomeSettings(): Promise<HomeSettings> {
     trackCount: num("track_count", 6),
     toursCount: num("tours_count", 4),
     venuesCount: num("venues_count", 6),
+    comingUpScanSeconds: Math.min(Math.max(num("coming_up_scan_s", 24), 10), 90),
     defaultCity: typeof map.get("default_city") === "string" ? (map.get("default_city") as string) : "cairo",
   };
 }
@@ -139,7 +143,7 @@ export async function getActiveTours(limit = 4): Promise<TourRow[]> {
     .from("v_tours")
     .select(
       "id, slug, name, poster_url, owner_type, owner_name, owner_slug, owner_photo_url, owner_is_club, owner_is_organiser, first_show_at, " +
-        "last_show_at, next_show_at, show_count, country_count, cities",
+        "last_show_at, next_show_at, show_count, country_count, cities, next_city_name",
     )
     .order("next_show_at")
     .limit(limit);

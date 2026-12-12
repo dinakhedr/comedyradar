@@ -1,14 +1,6 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
-import { ComediansToTrack } from "@/components/home/comedians-to-track";
-import { ComingUp, ComingUpSkeleton } from "@/components/home/coming-up";
-import { Hero } from "@/components/home/hero";
-import { OnTour } from "@/components/home/on-tour";
-import { SpotlightSection } from "@/components/home/spotlight-section";
-import { VenuesRow } from "@/components/home/venues-row";
-import { NewsletterBand } from "@/components/newsletter-band";
+import { RadarHome } from "@/components/radar-home/radar-home";
 import { SiteFooter } from "@/components/site-footer";
-import { SiteHeader } from "@/components/site-header";
 import { jsonLdHtml, pageOpenGraph, siteJsonLd } from "@/lib/seo";
 
 const title = "Stand-up comedy in Cairo this month | Comedy Radar";
@@ -22,24 +14,16 @@ export const metadata: Metadata = {
   openGraph: pageOpenGraph("home", "Comedy Radar", description, "/"),
 };
 
-/** Homepage v2 (docs/website-spec.md, section 5). */
-export default function HomePage({ searchParams }: PageProps<"/">) {
+/**
+ * Homepage v3, "radar and scanning" (Dina, 2026-12-12). The header sits inside the hero.
+ * The previous homepage (v2) stays at /?version=oldhome (src/app/home-old).
+ */
+export default function HomePage() {
   return (
     <>
       {/* Who we are, for search engines: Comedy Radar + its search box (spec 12). */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(siteJsonLd()) }} />
-      <SiteHeader />
-      <main>
-        <Hero />
-        <SpotlightSection />
-        <Suspense fallback={<ComingUpSkeleton />}>
-          <ComingUp searchParams={searchParams} />
-        </Suspense>
-        <OnTour />
-        <ComediansToTrack />
-        <VenuesRow />
-        <NewsletterBand />
-      </main>
+      <RadarHome />
       <SiteFooter />
     </>
   );

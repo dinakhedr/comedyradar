@@ -294,6 +294,15 @@ async function Content({
                 max={12}
                 help="Venues in the Venues section"
               />
+              <NumberField
+                id="hp-scan"
+                name="coming_up_scan_s"
+                label="Coming up: scan speed"
+                value={num(s, "coming_up_scan_s", 24)}
+                min={10}
+                max={90}
+                help="Seconds for one sweep of the seven days"
+              />
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="flex flex-col gap-1">
