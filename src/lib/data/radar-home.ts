@@ -50,6 +50,8 @@ export async function getTrackComedians(limit: number): Promise<TrackComedian[]>
       .from("comedians")
       .select("id, name, slug, photo_url, created_at, countries(name)")
       .eq("status", "published")
+      // Only the comedians the super admin put on the homepage (house icon in Admin > Comedians).
+      .eq("on_homepage", true)
       .order("created_at", { ascending: false })
       .limit(80),
     db.from("v_upcoming_shows").select("comedian_ids").limit(500),
