@@ -5,6 +5,7 @@ import { useId, useMemo, useState, useTransition } from "react";
 import { filterPerformers } from "@/lib/performer-search";
 import { ChevronDown, SearchIcon } from "../icons";
 import type { NavOption } from "./nav-controls";
+import { useFilterNav } from "./filter-nav";
 
 const MAX_SHOWN = 50;
 
@@ -15,6 +16,7 @@ const MAX_SHOWN = 50;
  */
 export function PerformerSearch({ id, value, options, className = "" }: { id: string; value: string; options: NavOption[]; className?: string }) {
   const router = useRouter();
+  const nav = useFilterNav();
   const listId = useId();
   const [pending, start] = useTransition();
   const [q, setQ] = useState("");
@@ -31,7 +33,9 @@ export function PerformerSearch({ id, value, options, className = "" }: { id: st
   const pick = (o: NavOption) => {
     setQ("");
     setOpen(false);
-    if (o.value !== value) start(() => router.push(o.href, { scroll: false }));
+    if (o.value === value) return;
+    if (nav) nav.go(o.href);
+    else start(() => router.push(o.href, { scroll: false }));
   };
 
   const shown = open ? q : (selected?.label ?? "");

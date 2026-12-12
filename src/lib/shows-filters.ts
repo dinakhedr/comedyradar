@@ -1,7 +1,7 @@
 /**
  * Filters, sort and pages of the All shows page (docs/website-spec.md, 7.1).
  * Everything lives in the address, e.g.
- * /shows?when=weekend&zone=local&in=eg&city=cairo&sort=new&page=2, so results can be shared.
+ * /shows?when=weekend&zone=local&in=sa&city=riyadh&sort=new&page=2, so results can be shared.
  * The country uses ?in= so it stays apart from the header country menu (?country=).
  */
 import { cairoMidnight, cairoParts, whenRange } from "./dates";
@@ -21,7 +21,10 @@ export type ShowsFilters = {
   from: string | null;
   to: string | null;
   zone: ShowsZone;
-  /** Country code (EG, SA…), from ?in=sa. */
+  /**
+   * Country code (EG, SA…), from ?in=sa. Egypt unless the address says otherwise
+   * (Dina, 2026-12-12); null is "All countries" (?in=all).
+   */
   country: string | null;
   city: string | null;
   /** Performer filter: a comedian or a group, by slug. */
@@ -36,13 +39,16 @@ export type ShowsFilters = {
   past: boolean;
 };
 
+/** The country the shows pages open on (Dina, 2026-12-12). */
+export const DEFAULT_COUNTRY = "EG";
+
 export const DEFAULT_FILTERS: ShowsFilters = {
   q: "",
   when: "all",
   from: null,
   to: null,
   zone: "all",
-  country: null,
+  country: DEFAULT_COUNTRY,
   city: null,
   comedian: null,
   group: null,
@@ -105,6 +111,10 @@ export function parseShowsFilters(raw: Raw, preset: { city?: string } = {}): Sho
   const when: ShowsWhen =
     whenRaw === "dates" ? (from || to ? "dates" : "all") : oneOf(whenRaw, WHEN_OPTIONS, "all");
   const comedian = slug(first(raw.comedian));
+  const city = preset.city ?? slug(first(raw.city));
+  // No ?in=: Egypt, unless a city is given (its own country then), e.g. /shows?city=riyadh.
+  const inRaw = first(raw.in).toLowerCase();
+  const country = preset.city ? null : inRaw === "all" ? null : (countryCode(inRaw) ?? (city ? null : DEFAULT_COUNTRY));
   const page = Number.parseInt(first(raw.page), 10);
   return {
     q: first(raw.q).slice(0, 80),
@@ -112,8 +122,8 @@ export function parseShowsFilters(raw: Raw, preset: { city?: string } = {}): Sho
     from: when === "dates" ? from : null,
     to: when === "dates" ? to : null,
     zone: oneOf(first(raw.zone), ZONE_OPTIONS, "all"),
-    country: preset.city ? null : countryCode(first(raw.in)),
-    city: preset.city ?? slug(first(raw.city)),
+    country,
+    city,
     comedian,
     group: comedian ? null : slug(first(raw.group)),
     type: oneOf(first(raw.type), TYPE_OPTIONS, "all"),
@@ -145,7 +155,12 @@ export function showsHref(
   if (f.zone !== "all") p.set("zone", f.zone);
   // On /shows/city/[city] the city is part of the path.
   const cityInPath = base.startsWith("/shows/city/");
-  if (f.country && !cityInPath) p.set("in", f.country.toLowerCase());
+  if (!cityInPath) {
+    // Egypt is the default and stays out of the address; All countries is ?in=all.
+    // A city alone implies its country.
+    if (f.country && f.country !== DEFAULT_COUNTRY) p.set("in", f.country.toLowerCase());
+    else if (!f.country && !f.city) p.set("in", "all");
+  }
   if (f.city && !cityInPath) p.set("city", f.city);
   if (f.comedian) p.set("comedian", f.comedian);
   else if (f.group) p.set("group", f.group);
@@ -195,9 +210,14 @@ export function showsWindow(
 
 /** Number of filters set beyond "when" and sort (the "Filters (N)" button on mobile). */
 export function countMoreFilters(f: ShowsFilters): number {
-  return [f.zone !== "all", !!f.country, !!f.city, !!(f.comedian || f.group), f.type !== "all", !!f.lang, f.hideSoldOut].filter(
+  return [f.zone !== "all", hasCountryFilter(f), !!f.city, !!(f.comedian || f.group), f.type !== "all", !!f.lang, f.hideSoldOut].filter(
     Boolean,
   ).length;
+}
+
+/** A country choice other than the Egypt default (a city alone implies its own country). */
+export function hasCountryFilter(f: Pick<ShowsFilters, "country" | "city">): boolean {
+  return f.country ? f.country !== DEFAULT_COUNTRY : !f.city;
 }
 
 export type FilterChip = { label: string; remove: Partial<ShowsFilters> };
@@ -210,7 +230,11 @@ export function activeChips(
   const chips: FilterChip[] = [];
   if (f.q) chips.push({ label: `“${f.q}”`, remove: { q: "" } });
   if (f.when === "dates") chips.push({ label: datesLabel(f.from, f.to), remove: { when: "all", from: null, to: null } });
-  if (f.country) chips.push({ label: names.country ?? f.country, remove: { country: null, city: null } });
+  if (hasCountryFilter(f))
+    chips.push({
+      label: f.country ? (names.country ?? f.country) : "All countries",
+      remove: { country: DEFAULT_COUNTRY, city: null },
+    });
   if (f.city) chips.push({ label: names.city ?? f.city, remove: { city: null } });
   if (f.zone !== "all") chips.push({ label: ZONE_OPTIONS.find((o) => o.value === f.zone)!.label, remove: { zone: "all" } });
   if (f.comedian || f.group)

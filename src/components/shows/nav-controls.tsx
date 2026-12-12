@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
 import { ChevronDown, CloseIcon } from "../icons";
+import { useFilterNav } from "./filter-nav";
 
 export type NavOption = { value: string; label: string; href: string; group?: string };
 
@@ -28,7 +29,9 @@ export function NavSelect({
   selectClassName?: string;
 }) {
   const router = useRouter();
-  const [pending, start] = useTransition();
+  const nav = useFilterNav();
+  const [ownPending, start] = useTransition();
+  const pending = ownPending || !!nav?.pending;
   const [shown, setShown] = useOptimistic(value);
   const groups = [...new Set(options.map((o) => o.group).filter(Boolean))] as string[];
   const opt = (o: NavOption) => (
@@ -50,7 +53,10 @@ export function NavSelect({
           onChange={(e) => {
             const next = e.target.value;
             const href = options.find((o) => o.value === next)?.href;
-            if (href)
+            if (!href) return;
+            // Inside the filter panel, the results dim while the new ones load.
+            if (nav) nav.go(href, () => setShown(next));
+            else
               start(() => {
                 setShown(next);
                 router.push(href, { scroll: false });
@@ -74,7 +80,9 @@ export function NavSelect({
 /** "Hide sold out": a checkbox that switches between two addresses. */
 export function NavCheckbox({ id, label, checked, href }: { id: string; label: string; checked: boolean; href: string }) {
   const router = useRouter();
-  const [pending, start] = useTransition();
+  const nav = useFilterNav();
+  const [ownPending, start] = useTransition();
+  const pending = ownPending || !!nav?.pending;
   const [shown, setShown] = useOptimistic(checked);
   return (
     <label htmlFor={id} className="flex min-h-11 cursor-pointer items-center gap-2 text-[15px] font-bold">
@@ -84,10 +92,12 @@ export function NavCheckbox({ id, label, checked, href }: { id: string; label: s
         checked={shown}
         aria-busy={pending || undefined}
         onChange={() =>
-          start(() => {
-            setShown(!checked);
-            router.push(href, { scroll: false });
-          })
+          nav
+            ? nav.go(href, () => setShown(!checked))
+            : start(() => {
+                setShown(!checked);
+                router.push(href, { scroll: false });
+              })
         }
         className="h-5 w-5 accent-spotlight-yellow"
       />

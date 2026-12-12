@@ -23,13 +23,13 @@ import {
 const now = new Date("2026-12-08T19:00:00Z");
 
 describe("parseCalendarFilters", () => {
-  it("opens on this month and all countries, like the List view", () => {
+  it("opens on this month and Egypt, like the List view (Dina, 2026-12-12)", () => {
     const f = parseCalendarFilters({}, now);
     expect(f.month).toEqual({ y: 2026, m: 12 });
-    expect(f.country).toBeNull();
+    expect(f.country).toBe("EG");
     expect(f.day).toBeNull();
   });
-  it("reads a country, a month and a day; old ?in=all links still mean all countries", () => {
+  it("reads a country, a month and a day; ?in=all means all countries", () => {
     const f = parseCalendarFilters({ in: "eg", month: "2027-01", day: "2027-01-15" }, now);
     expect(f.country).toBe("EG");
     expect(f.month).toEqual({ y: 2027, m: 1 });
@@ -71,7 +71,8 @@ describe("calendarHref", () => {
   });
   it("adds month, day, country and filters", () => {
     expect(calendarHref(f, { month: { y: 2027, m: 1 } }, now)).toBe("/shows/calendar?month=2027-01");
-    expect(calendarHref(f, { country: "EG" }, now)).toBe("/shows/calendar?in=eg");
+    expect(calendarHref(f, { country: "SA" }, now)).toBe("/shows/calendar?in=sa");
+    expect(calendarHref(f, { country: null }, now)).toBe("/shows/calendar?in=all");
     expect(calendarHref(f, { day: "2026-12-10", city: "cairo", comedian: "momos" }, now)).toBe(
       "/shows/calendar?city=cairo&comedian=momos&day=2026-12-10",
     );
@@ -96,7 +97,7 @@ describe("switching between List and Calendar", () => {
     expect(calendarHrefFromList(parseShowsFilters({}), now)).toBe("/shows/calendar");
     expect(calendarHrefFromList(parseShowsFilters({ past: "1", city: "cairo" }), now)).toBe("/shows/calendar?city=cairo");
     const cal = parseCalendarFilters({ city: "cairo", in: "eg", when: "next", lang: "arabic", month: "2027-02", day: "2027-02-03" }, now);
-    expect(listHrefFromCalendar(cal)).toBe("/shows?when=next&in=eg&city=cairo&lang=arabic");
+    expect(listHrefFromCalendar(cal)).toBe("/shows?when=next&city=cairo&lang=arabic");
     expect(listHrefFromCalendar(parseCalendarFilters({}, now))).toBe("/shows");
   });
 });
