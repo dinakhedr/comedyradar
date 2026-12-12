@@ -51,14 +51,34 @@ export async function setShowSignal(form: FormData): Promise<void> {
   back(form, r && Number(r) > 0 ? "saved" : "error");
 }
 
-/** House icon: put a show on the homepage "Coming up" section, or take it off. */
-export async function setShowHomepage(form: FormData): Promise<void> {
+/**
+ * House icons in Admin > Shows and tours. They save straight away with no page
+ * reload (Dina, 2026-12-12), so they return true when saved instead of redirecting.
+ */
+async function quiet(fn: string, args: Record<string, unknown>): Promise<boolean> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc(fn, args);
+  if (error) {
+    console.error(fn, error.message);
+    return false;
+  }
+  updateTag("shows");
+  updateTag("tours");
+  return Number(data) > 0;
+}
+
+/** A show (single or tour date) in the homepage "Coming up" section, or not. */
+export async function setShowHomepage(id: string, on: boolean): Promise<boolean> {
   await requireSuperAdmin();
-  const id = text(form.get("id"));
-  const on = text(form.get("on"));
-  if (!UUID.test(id) || (on !== "1" && on !== "0")) return back(form, "error");
-  const r = await run("admin_set_show_homepage", { p_id: id, p_on: on === "1" });
-  back(form, r && Number(r) > 0 ? (on === "1" ? "home_on" : "home_off") : "error");
+  if (!UUID.test(id) || typeof on !== "boolean") return false;
+  return quiet("admin_set_show_homepage", { p_id: id, p_on: on });
+}
+
+/** A tour in the homepage "On tour" section, or not. Tours with no upcoming dates drop off by themselves. */
+export async function setTourHomepage(id: string, on: boolean): Promise<boolean> {
+  await requireSuperAdmin();
+  if (!UUID.test(id) || typeof on !== "boolean") return false;
+  return quiet("admin_set_tour_homepage", { p_id: id, p_on: on });
 }
 
 export async function declineSignalRequest(form: FormData): Promise<void> {

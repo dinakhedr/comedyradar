@@ -140,21 +140,26 @@ export async function getSpotlight(slots: number): Promise<SpotlightSlide<ShowRo
   });
 }
 
-/** On tour: tours with at least one upcoming show, by next show date. */
+/**
+ * On tour: tours with at least one upcoming show, by next show date. The view
+ * already leaves out a tour once all its dates are past. Only tours switched on
+ * with the house icon in Admin > Shows and tours > Tours count (Dina, 2026-12-12).
+ */
 export async function getActiveTours(limit = 4): Promise<TourRow[]> {
   "use cache";
   cacheLife(LISTING_CACHE);
   cacheTag("tours");
   const db = createPublicClient();
   if (!db) return [];
-  const { data, error } = await db
-    .from("v_tours")
-    .select(
-      "id, slug, name, poster_url, owner_type, owner_name, owner_slug, owner_photo_url, owner_is_club, owner_is_organiser, first_show_at, " +
-        "last_show_at, next_show_at, show_count, country_count, cities, next_city_name",
-    )
-    .order("next_show_at")
-    .limit(limit);
+  const cols =
+    "id, slug, name, poster_url, owner_type, owner_name, owner_slug, owner_photo_url, owner_is_club, owner_is_organiser, first_show_at, " +
+    "last_show_at, next_show_at, show_count, country_count, cities, next_city_name";
+  const first = await db.from("v_tours").select(cols).eq("on_homepage", true).order("next_show_at").limit(limit);
+  let { data, error } = first;
+  // A database without the flag yet: every tour counts as on.
+  if (error && /on_homepage/.test(error.message)) {
+    ({ data, error } = await db.from("v_tours").select(cols).order("next_show_at").limit(limit));
+  }
   if (error) console.error("getActiveTours", error.message);
   return (data ?? []) as unknown as TourRow[];
 }

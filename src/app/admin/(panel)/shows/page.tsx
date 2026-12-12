@@ -12,9 +12,11 @@ import {
   setShowSignal,
   setShowStatus,
   setTicketLink,
+  setTourHomepage,
 } from "@/app/actions/admin-shows";
 import { askDeleteShows } from "@/app/actions/admin-delete";
 import { updateVenue } from "@/app/actions/admin-settings";
+import { HomepageSwitch } from "@/components/admin/homepage-switch";
 import { LogoPicker } from "@/components/admin/logo-picker";
 import { CitiesFilter, ComedianFilter } from "@/components/admin/show-filters";
 import { StatusSelect } from "@/components/admin/status-select";
@@ -32,7 +34,6 @@ import {
   CopyIcon,
   EditIcon,
   ExternalIcon,
-  HomeIcon,
   StarIcon,
   SaveIcon,
   TrashIcon,
@@ -642,24 +643,14 @@ function DatesTable({
                         <StarIcon />
                       </Link>
                     )}
-                    <form action={setShowHomepage}>
-                      <Hidden ret={ret} more={{ id: r.id, on: r.on_homepage === false ? "1" : "0" }} />
-                      <SubmitButton
-                        className={iconBtn}
-                        aria-label={
-                          r.on_homepage === false
-                            ? `Put ${r.title} on the homepage`
-                            : `Take ${r.title} off the homepage`
-                        }
-                        title={
-                          r.on_homepage === false
-                            ? "Not on the homepage. Click to put it in Coming up"
-                            : "On the homepage (Coming up). Click to take it off"
-                        }
-                      >
-                        <HomeIcon filled={r.on_homepage !== false} />
-                      </SubmitButton>
-                    </form>
+                    <HomepageSwitch
+                      id={r.id}
+                      on={r.on_homepage !== false}
+                      name={r.title}
+                      save={setShowHomepage}
+                      onTitle="On the homepage (Coming up). Click to take it off"
+                      offTitle="Not on the homepage. Click to put it in Coming up"
+                    />
                     <Link
                       href={`/admin/shows/${r.id}/edit`}
                       className={iconBtn}
@@ -975,6 +966,21 @@ function TourBox({
         </div>
         <span className="flex items-center gap-1">
           <StatusForm kind="tour" id={t.id} status={t.status} ret={ret} name={t.name} />
+          <HomepageSwitch
+            id={t.id}
+            on={t.on_homepage !== false}
+            name={t.name}
+            save={setTourHomepage}
+            muted={t.upcoming === 0 || t.status !== "published"}
+            onTitle={
+              t.upcoming === 0
+                ? "All its dates are past, so it is off the homepage by itself. Click to switch it off"
+                : t.status !== "published"
+                  ? "Switched on, but only published tours show in On tour. Click to switch it off"
+                  : "On the homepage (On tour). Click to take it off"
+            }
+            offTitle="Not on the homepage. Click to put it in On tour"
+          />
           {t.status === "published" && (
             <a
               href={`/tours/${t.slug}`}
@@ -1155,14 +1161,15 @@ async function ToursTab({ sp, link }: Ctx) {
             </p>
           ) : (
             <ul className="flex flex-col gap-4">
-              {tours.map((t, i) => {
+              {tours.map((t) => {
                 const dates = byTour.get(t.id) ?? [];
+                // Every tour starts closed (Dina, 2026-12-12); only the one being edited or holding the open date opens.
                 return (
                   <TourBox
                     key={t.id}
                     t={t}
                     dates={dates}
-                    open={i === 0 || t.id === editId || dates.some((d) => d.id === picked?.id)}
+                    open={t.id === editId || dates.some((d) => d.id === picked?.id)}
                     editing={t.id === editId}
                     ret={ret}
                     here={here}

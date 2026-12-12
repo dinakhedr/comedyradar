@@ -358,6 +358,8 @@ export type AdminTourRow = {
   countries: number;
   first_at: string | null;
   last_at: string | null;
+  /** House icon: in the homepage On tour section. Before the database has the flag, every tour counts as on. */
+  on_homepage?: boolean;
 };
 export type AdminPodcastRow = {
   id: string;
@@ -447,8 +449,20 @@ async function adminList<T>(
   if (error) console.error(fn, error.message);
   return (data ?? []) as T[];
 }
-export const getAdminTours = (q: string, status: string) =>
-  adminList<AdminTourRow>("admin_tours", q, status);
+export async function getAdminTours(q: string, status: string): Promise<AdminTourRow[]> {
+  const rows = await adminList<AdminTourRow>("admin_tours", q, status);
+  if (rows.length === 0) return rows;
+  // The "Show on homepage" flag, read from the tours table (the super admin can read every tour).
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("tours")
+    .select("id, on_homepage")
+    .in("id", rows.map((r) => r.id));
+  if (error) console.error("admin tours homepage flag", error.message);
+  const flags = new Map(((data ?? []) as unknown as { id: string; on_homepage: boolean }[]).map((r) => [r.id, r.on_homepage]));
+  for (const r of rows) r.on_homepage = flags.get(r.id) !== false;
+  return rows;
+}
 export const getAdminPodcasts = (q: string, status: string) =>
   adminList<AdminPodcastRow>("admin_podcasts", q, status);
 export const getAdminVenues = (q: string, status: string) =>
