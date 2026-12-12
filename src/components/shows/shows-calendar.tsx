@@ -6,16 +6,14 @@ import { TicketButton } from "../ticket-button";
 import { getCities } from "@/lib/data/home";
 import { getCalendarShows, getFirstShowAt, getPerformerOptions, type PerformerOption } from "@/lib/data/shows";
 import type { City, ShowRow } from "@/lib/data/types";
-import { countriesOf, flagOf } from "@/lib/countries";
 import { formatTime } from "@/lib/dates";
 import { langOf } from "@/lib/seo";
 import { isPastShow, pastBadge, performerHref, showHref } from "@/lib/show-display";
 import { EndedTag } from "../show-card";
-import { LANGUAGE_OPTIONS, TYPE_OPTIONS } from "@/lib/shows-filters";
+import { DEFAULT_FILTERS } from "@/lib/shows-filters";
 import {
   addMonths,
   CALENDAR_CELL_MAX,
-  CALENDAR_DEFAULT_COUNTRY,
   CALENDAR_MONTHS_AHEAD,
   cairoDayIso,
   calendarHref,
@@ -23,6 +21,7 @@ import {
   currentMonth,
   dayHeading,
   groupByDay,
+  inWhen,
   listHrefFromCalendar,
   monthKey,
   monthName,
@@ -35,116 +34,59 @@ import {
   type CalendarFilters,
   type YearMonth,
 } from "@/lib/shows-calendar";
-import { FilterSheet, NavSelect, type NavOption } from "./nav-controls";
+import { FilterPanel, PhoneFilters, filterChips, type FilterCtx } from "./filter-panel";
 import { listBadge } from "./shows-listing";
 import { CalendarDays, DayLink, type DayPanelContent } from "./day-panel";
-import { PerformerSearch } from "./performer-search";
 import { ViewSwitch } from "./view-switch";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
 const container = "mx-auto max-w-[1280px] px-[18px] md:px-8";
-const rowLabel = "w-16 shrink-0 text-[13px] font-extrabold tracking-[1px] text-lavender-text";
 const WEEKDAYS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 
 type Ctx = { f: CalendarFilters; now: Date; first: YearMonth; cities: City[]; performers: PerformerOption[] };
 
 const href = (c: Ctx, change: Partial<CalendarFilters> = {}) => calendarHref(c.f, change, c.now);
 
-function CountryControl({ c, id }: { c: Ctx; id: string }) {
-  const options: NavOption[] = [
-    { value: "all", label: "🌍 All countries", href: href(c, { country: null, city: null, day: null }) },
-    ...countriesOf(c.cities).map((x) => ({
-      value: x.code,
-      label: `${flagOf(x.code)} ${x.name}`,
-      href: href(c, { country: x.code, city: null, day: null }),
-    })),
-  ];
-  return <NavSelect id={id} label="Country" value={c.f.country ?? "all"} options={options} className="md:w-auto" />;
-}
-
-function CityControl({ c, id }: { c: Ctx; id: string }) {
-  const cities = c.f.country ? c.cities.filter((x) => x.country_code === c.f.country) : c.cities;
-  const options: NavOption[] = [
-    { value: "", label: "All cities", href: href(c, { city: null, day: null }) },
-    ...cities.map((city) => ({
-      value: city.slug,
-      label: city.name,
-      href: href(c, { city: city.slug, country: city.country_code, day: null }),
-      group: c.f.country ? undefined : city.country_name,
-    })),
-  ];
-  return <NavSelect id={id} label="City" value={c.f.city ?? ""} options={options} className="md:w-auto" />;
-}
-
-function MoreControls({ c, idPrefix }: { c: Ctx; idPrefix: string }) {
-  const performerValue = c.f.comedian ? `comedian:${c.f.comedian}` : c.f.group ? `group:${c.f.group}` : "";
-  const performerOptions: NavOption[] = [
-    { value: "", label: "Performer: All", href: href(c, { comedian: null, group: null, day: null }) },
-    ...c.performers.map((p) => ({
-      value: `${p.kind}:${p.slug}`,
-      label: p.name,
-      group: p.kind === "group" ? "Groups" : "Comedians",
-      href: href(c, p.kind === "group" ? { group: p.slug, comedian: null, day: null } : { comedian: p.slug, group: null, day: null }),
-    })),
-  ];
-  if (performerValue && !performerOptions.some((o) => o.value === performerValue)) {
-    performerOptions.push({ value: performerValue, label: (c.f.comedian ?? c.f.group)!, href: href(c) });
-  }
-  return (
-    <>
-      <PerformerSearch id={`${idPrefix}-performer`} value={performerValue} options={performerOptions} className="md:w-[230px]" />
-      <NavSelect
-        id={`${idPrefix}-type`}
-        label="Comedians or groups"
-        value={c.f.type}
-        options={TYPE_OPTIONS.map((t) => ({
-          value: t.value,
-          label: t.value === "all" ? "Comedians or groups" : t.label,
-          href: href(c, { type: t.value, day: null }),
-        }))}
-        className="md:w-auto"
-      />
-      <NavSelect
-        id={`${idPrefix}-lang`}
-        label="Language"
-        value={c.f.lang ?? ""}
-        options={[
-          { value: "", label: "Language: Any", href: href(c, { lang: null, day: null }) },
-          ...LANGUAGE_OPTIONS.map((l) => ({ value: l.value, label: l.label, href: href(c, { lang: l.value, day: null }) })),
-        ]}
-        className="md:w-auto"
-      />
-    </>
-  );
-}
-
-/** Filters other than the default (Egypt, nothing else) are set. */
-function isFiltered(f: CalendarFilters) {
-  return f.country !== CALENDAR_DEFAULT_COUNTRY || !!f.city || !!f.comedian || !!f.group || f.type !== "all" || !!f.lang;
-}
-
+/** Clear all: no filters, same month. */
 function clearHref(c: Ctx) {
-  return href(c, { country: CALENDAR_DEFAULT_COUNTRY, city: null, comedian: null, group: null, type: "all", lang: null, day: null });
+  return calendarHref({ ...DEFAULT_FILTERS, month: c.f.month, day: null }, {}, c.now);
 }
 
 function Title({ show }: { show: ShowRow }) {
   return <bdi lang={langOf(show.title)}>{show.title}</bdi>;
 }
 
-/** The monthly shows calendar (Dina, 2026-12-08): weeks start on Sunday, Egypt by default. */
+/**
+ * The monthly shows calendar (Dina, 2026-12-08): weeks start on Sunday.
+ * Same filters and side panel as the List view (Dina, 2026-12-12).
+ */
 export async function ShowsCalendar({ searchParams }: { searchParams: SP }) {
   const raw = await searchParams;
   const now = new Date();
   // The ‹ arrow goes back to the month of the first show on the site (Dina, 2026-12-09).
   const first = firstMonth(now, await getFirstShowAt());
   const f = parseCalendarFilters(raw, now, first);
+  const query = calendarToShowsFilters(f, now);
   const [shows, cities, performers] = await Promise.all([
-    getCalendarShows(calendarToShowsFilters(f)),
+    query ? getCalendarShows(query) : Promise.resolve([] as ShowRow[]),
     getCities(),
     getPerformerOptions(),
   ]);
   const c: Ctx = { f, now, first, cities, performers };
+  const fc: FilterCtx = {
+    f,
+    // Changing a filter closes the picked day.
+    href: (change) => href(c, { ...change, day: null }),
+    action: "/shows/calendar",
+    formSkip: [],
+    cities,
+    performers,
+    lockedCity: false,
+    clearHref: clearHref(c),
+    pastDates: true,
+  };
+  const filtered = filterChips(fc).length > 0;
   const byDay = groupByDay(shows);
   const today = cairoDayIso(now);
   const weeks = monthWeeks(f.month);
@@ -164,7 +106,7 @@ export async function ShowsCalendar({ searchParams }: { searchParams: SP }) {
   const dayHrefs: Record<string, string> = {};
   for (const iso of panelDays) dayHrefs[iso] = href(c, { day: iso });
   for (const iso of panelDays) panels[iso] = dayPanel(c, iso, byDay.get(iso) ?? [], placeName, dayHrefs);
-  const mobileCount = [!!f.city, !!(f.comedian || f.group), f.type !== "all", !!f.lang].filter(Boolean).length;
+  const monthLabel = monthName(f.month);
 
   const arrow =
     "flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-plum-line text-white hover:border-spotlight-yellow md:h-11 md:w-11";
@@ -172,53 +114,21 @@ export async function ShowsCalendar({ searchParams }: { searchParams: SP }) {
 
   return (
     <>
-      <section className={`${container} flex flex-col gap-3 pb-[18px] md:pb-4`}>
+      <section className={`${container} pb-[18px] md:pb-6`}>
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
-          <h1 className="font-display text-[40px] leading-none tracking-[1.5px] md:text-[44px] md:tracking-[2px]">
+          <h1 className="font-display text-[40px] leading-none tracking-[1.5px] md:text-[56px] md:tracking-[2px]">
             ALL <span className="text-spotlight-yellow">SHOWS</span>
           </h1>
           <ViewSwitch view="calendar" listHref={listHrefFromCalendar(f)} calendarHref={href(c)} className="w-full md:w-auto" />
         </div>
       </section>
 
-      {/* Desktop filters: one row (Dina, 2026-12-08) */}
-      <section aria-label="Filters" className={`${container} hidden pb-4 md:block`}>
-        <div className="flex flex-wrap items-center gap-2.5 rounded-[20px] bg-radar-plum px-[18px] py-3 xl:flex-nowrap">
-          <CountryControl c={c} id="d-country" />
-          <CityControl c={c} id="d-city" />
-          <MoreControls c={c} idPrefix="d" />
-          {isFiltered(f) && (
-            <Link href={clearHref(c)} scroll={false} className="ml-auto min-h-11 shrink-0 px-1 py-2.5 text-[15px] font-extrabold whitespace-nowrap text-spotlight-yellow underline hover:text-white">
-              Clear all
-            </Link>
-          )}
-        </div>
-      </section>
-
-      {/* Mobile filters */}
-      <section aria-label="Filters" className={`${container} flex gap-2 pb-4 md:hidden`}>
-        <CountryControl c={c} id="m-country" />
-        <div className="flex w-[130px] shrink-0">
-          <FilterSheet count={mobileCount}>
-            <div role="group" aria-label="Where" className="flex flex-col gap-2.5">
-              <span className={rowLabel}>CITY</span>
-              <CityControl c={c} id="m-city" />
-            </div>
-            <div role="group" aria-label="More filters" className="flex flex-col gap-2.5">
-              <span className={rowLabel}>MORE</span>
-              <MoreControls c={c} idPrefix="m" />
-            </div>
-            {isFiltered(f) && (
-              <Link href={clearHref(c)} scroll={false} className="self-start py-2 text-[15px] font-extrabold text-spotlight-yellow underline">
-                Clear all
-              </Link>
-            )}
-          </FilterSheet>
-        </div>
-      </section>
-
+      <div className={`${container} flex flex-col pb-8 lg:flex-row lg:items-start lg:gap-7`}>
+      <FilterPanel c={fc} />
+      <div className="flex min-w-0 flex-1 flex-col">
+      <PhoneFilters c={fc} resultLabel={`Show ${shows.length} ${shows.length === 1 ? "show" : "shows"} in ${monthLabel}`} />
       <CalendarDays panels={panels} hrefs={dayHrefs} closeHref={href(c, { day: null })}>
-      <section aria-label="Calendar" className={`${container} flex flex-col gap-3 pb-8 md:gap-2.5`}>
+      <section aria-label="Calendar" className="flex flex-col gap-3 md:gap-2.5">
         {/* Month and arrows */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex w-full items-center justify-between gap-3 md:w-auto md:justify-start md:gap-3.5">
@@ -244,7 +154,8 @@ export async function ShowsCalendar({ searchParams }: { searchParams: SP }) {
               </span>
             )}
             <p className="ml-1.5 hidden text-[15px] text-lavender-text md:block">
-              {shows.length} {shows.length === 1 ? "show" : "shows"} in {placeName} · click a day to see its shows
+              {shows.length} {shows.length === 1 ? "show" : "shows"} in {placeName}
+              <span className="hidden xl:inline"> · click a day to see its shows</span>
             </p>
           </div>
           <p className="text-[13px] text-lavender-text md:hidden">
@@ -279,12 +190,14 @@ export async function ShowsCalendar({ searchParams }: { searchParams: SP }) {
             const list = byDay.get(d.iso) ?? [];
             const past = d.iso < today;
             const isToday = d.iso === today;
+            // Days outside the When filter are dimmed (Dina, 2026-12-12).
+            const outside = !inWhen(d.iso, f, now);
             const shown = list.length > CALENDAR_CELL_MAX ? list.slice(0, CALENDAR_CELL_MAX - 1) : list;
             const h = dayHeading(d.iso);
             // Past days keep their shows, dimmed, and open their panel like any day (Dina, 2026-12-09).
             const box = `flex h-[92px] min-w-0 flex-col gap-1 overflow-hidden rounded-[12px] border-2 p-2 ${
               isToday ? "border-laugh-pink bg-radar-plum" : past ? "border-transparent bg-plum-deep" : "border-transparent bg-radar-plum"
-            } data-picked:border-spotlight-yellow data-picked:bg-plum-deep`;
+            } ${outside ? "opacity-40" : ""} data-picked:border-spotlight-yellow data-picked:bg-plum-deep`;
             const top = (
               <div className="flex items-center justify-between">
                 <span className={`text-[14px] leading-none font-extrabold ${past ? "text-lavender-text/60" : ""}`}>{d.day}</span>
@@ -345,7 +258,7 @@ export async function ShowsCalendar({ searchParams }: { searchParams: SP }) {
             );
             const box = `group flex h-12 flex-col items-center gap-1 rounded-xl pt-1.5 text-[15px] font-extrabold ${
               isToday ? "ring-2 ring-laugh-pink ring-inset" : past ? "text-lavender-text/60" : ""
-            } data-picked:bg-spotlight-yellow data-picked:text-radar-purple data-picked:ring-0`;
+            } ${d.inMonth && !inWhen(d.iso, f, now) ? "opacity-40" : ""} data-picked:bg-spotlight-yellow data-picked:text-radar-purple data-picked:ring-0`;
             if (!d.inMonth) {
               return (
                 <span key={d.iso} aria-hidden="true" className={`${box} text-plum-line`}>
@@ -372,7 +285,7 @@ export async function ShowsCalendar({ searchParams }: { searchParams: SP }) {
         {shows.length === 0 && (
           <div className="flex flex-col items-start gap-3 rounded-card bg-radar-plum p-5 md:flex-row md:items-center md:justify-between md:px-6 md:py-4">
             <p className="font-display text-[20px] md:text-[24px]">{pastMonth ? "No shows this month" : "Nothing on the radar this month"}</p>
-            {isFiltered(f) ? (
+            {filtered ? (
               <Link href={clearHref(c)} scroll={false} className="inline-flex min-h-11 items-center rounded-button bg-spotlight-yellow px-5 py-2.5 font-extrabold text-radar-purple hover:bg-white">
                 Clear all
               </Link>
@@ -391,6 +304,8 @@ export async function ShowsCalendar({ searchParams }: { searchParams: SP }) {
         )}
       </section>
       </CalendarDays>
+      </div>
+      </div>
     </>
   );
 }
@@ -543,8 +458,10 @@ export function ShowsCalendarSkeleton() {
   return (
     <div className={`${container} flex flex-col gap-4 pb-10`} aria-busy="true" aria-label="Loading calendar">
       <div className="h-12 w-64 rounded-lg bg-radar-plum md:h-14" />
-      <div className="hidden h-[76px] rounded-[20px] bg-radar-plum md:block" />
-      <div className="h-[340px] animate-pulse rounded-[18px] bg-radar-plum md:h-[700px]" />
+      <div className="flex gap-7">
+        <div className="hidden h-[640px] w-[300px] shrink-0 rounded-[20px] bg-radar-plum lg:block" />
+        <div className="h-[340px] min-w-0 flex-1 animate-pulse rounded-[18px] bg-radar-plum md:h-[640px]" />
+      </div>
     </div>
   );
 }

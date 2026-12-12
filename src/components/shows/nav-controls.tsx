@@ -96,8 +96,8 @@ export function NavCheckbox({ id, label, checked, href }: { id: string; label: s
   );
 }
 
-/** Mobile "Filters (N)" button with a bottom sheet holding the Where and More filters. */
-export function FilterSheet({ count, children }: { count: number; children: React.ReactNode }) {
+/** Phone "Filters (N)" button with a bottom sheet holding every filter section. */
+export function FilterSheet({ count, resultLabel = "Show results", children }: { count: number; resultLabel?: string; children: React.ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
 
@@ -153,7 +153,7 @@ export function FilterSheet({ count, children }: { count: number; children: Reac
             onClick={() => setOpen(false)}
             className="min-h-12 rounded-button bg-spotlight-yellow text-base font-extrabold text-radar-purple"
           >
-            Show results
+            {resultLabel}
           </button>
         </div>
       </dialog>

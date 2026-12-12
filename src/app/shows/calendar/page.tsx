@@ -8,7 +8,7 @@ import { SiteHeader } from "@/components/site-header";
 import { pageOpenGraph } from "@/lib/seo";
 
 const title = "Comedy shows calendar";
-const description = "This month's stand-up comedy shows in Egypt on a calendar. Pick a day to see its shows, or switch country, city or comedian.";
+const description = "This month's stand-up comedy shows on a calendar. Pick a day to see its shows, or filter by date, country, city or comedian.";
 
 export const metadata: Metadata = {
   title,
