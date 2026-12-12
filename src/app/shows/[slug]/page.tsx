@@ -370,11 +370,21 @@ function OnStage({ show }: { show: ShowDetail }) {
     ...show.performers.filter((p) => p.kind === "comedian"),
   ].filter((p, i, all) => all.findIndex((x) => x.id === p.id) === i);
   if (!group && comedians.length === 0) return null;
+  const isClub = group !== null && groupKind(group) === "club";
 
   return (
     <section aria-labelledby="on-stage" className={`${container} flex flex-col gap-3 pb-8 md:gap-5 md:pb-14`}>
       <h2 id="on-stage" className={h2}>
-        On <span className="text-spotlight-yellow">stage</span>
+        {isClub ? (
+          // A club show's lineup is the club's members (Dina, 2026-12-12).
+          <>
+            Club <span className="text-spotlight-yellow">Members</span>
+          </>
+        ) : (
+          <>
+            On <span className="text-spotlight-yellow">stage</span>
+          </>
+        )}
       </h2>
       <LineupCard group={group} comedians={comedians} />
     </section>
