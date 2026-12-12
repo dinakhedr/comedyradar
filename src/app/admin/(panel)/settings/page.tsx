@@ -360,10 +360,9 @@ async function Content({
                   id="hp-tours"
                   name="tours_count"
                   label="Tours on the radar"
-                  value={Math.min(num(s, "tours_count", 4), 5)}
+                  value={Math.min(num(s, "tours_count", 4), 10)}
                   min={2}
-                  max={5}
-                  help="The radar from Cairo has room for five"
+                  max={10}
                 />
               </div>
               <p className="text-sm">Tours with upcoming shows, soonest first.</p>
