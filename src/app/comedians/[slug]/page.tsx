@@ -15,6 +15,7 @@ import { ClaimPageBox } from "@/components/claim-page-box";
 import { SocialLinks } from "@/components/social-links";
 import { TourWideCard } from "@/components/tour-wide-card";
 import { TrackedLink } from "@/components/analytics/tracked-link";
+import { PodcastTile } from "@/components/podcast-tile";
 import { podcastPlatform } from "@/lib/analytics-events";
 import { getComedian, type ComedianDetail, type Podcast } from "@/lib/data/comedian";
 import { getPastShows, type PastFor } from "@/lib/data/past-shows";
@@ -99,21 +100,30 @@ function jsonLd(c: ComedianDetail) {
   ];
 }
 
-/** A listen button; Apple, Spotify, Anghami and podU clicks send `podcast_link_click`. */
+/** A listen button shown as the platform's app tile; Apple, Spotify, Anghami and podU clicks send `podcast_link_click`. */
 function PodcastLink({ podcast, label, url }: { podcast: string; label: string; url: string }) {
   const cls =
-    "inline-flex min-h-11 items-center rounded-button bg-white px-4 text-sm font-extrabold text-radar-purple hover:bg-spotlight-yellow";
+    "block h-11 w-11 overflow-hidden rounded-button outline-none ring-spotlight-yellow ring-offset-2 ring-offset-radar-plum hover:ring-2 focus-visible:ring-2 md:h-12 md:w-12";
+  const name = `Listen on ${label}`;
   const platform = podcastPlatform(label);
   if (!platform) {
     return (
-      <a href={url} target="_blank" rel="noopener" className={cls}>
-        {label}
+      <a href={url} target="_blank" rel="noopener" aria-label={name} title={label} className={cls}>
+        <PodcastTile label={label} />
       </a>
     );
   }
   return (
-    <TrackedLink href={url} target="_blank" rel="noopener" className={cls} event={{ name: "podcast_link_click", params: { podcast, platform } }}>
-      {label}
+    <TrackedLink
+      href={url}
+      target="_blank"
+      rel="noopener"
+      aria-label={name}
+      title={label}
+      className={cls}
+      event={{ name: "podcast_link_click", params: { podcast, platform } }}
+    >
+      <PodcastTile label={label} />
     </TrackedLink>
   );
 }
@@ -145,7 +155,7 @@ function PodcastCard({ podcast }: { podcast: Podcast }) {
         )}
         {podcast.description && <p className="text-[15px] leading-6 text-lavender">{podcast.description}</p>}
         {podcast.links.length > 0 && (
-          <ul className="flex flex-wrap gap-2.5" aria-label={`Listen to ${podcast.name}`}>
+          <ul className="flex flex-wrap gap-3 md:gap-3.5" aria-label={`Listen to ${podcast.name}`}>
             {podcast.links.map((l) => (
               <li key={l.label}>
                 <PodcastLink podcast={podcast.name} label={l.label} url={l.url} />
