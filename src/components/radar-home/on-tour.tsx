@@ -7,16 +7,8 @@ import { hasArabic } from "@/lib/seo";
 import { countryLabel } from "@/lib/show-display";
 
 const SWEEP_S = 8;
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const TINTS = ["#FF4D8D", "#2EC4B6", "#FFD60A", "#B98CFF", "#FF8C42"];
-
-function months(from: string, to: string): string {
-  const a = cairoParts(new Date(from));
-  const b = cairoParts(new Date(to));
-  if (a.year === b.year && a.month === b.month) return MONTHS[a.month - 1];
-  return `${MONTHS[a.month - 1]} to ${MONTHS[b.month - 1]}`;
-}
 
 function initials(name: string): string {
   return name
@@ -33,6 +25,9 @@ const delay = (bearing: number) => `${((bearing / 360) * SWEEP_S).toFixed(2)}s`;
  * On tour, "Radar from Cairo" (Dina, 2026-12-12): Cairo in the middle, a dot for
  * every city on the tours below, and each row lights up when the sweep passes
  * its next stop. No owner labels and no "See all tours" button.
+ * Refined 2026-12-12 (Dina's pick B): two-column tiles with the poster, who, the
+ * tour name and one chip with the next date and city. The whole tile opens the
+ * tour; no show count and no "View tour" button.
  */
 export async function RadarOnTour() {
   const settings = await getHomeSettings();
@@ -105,24 +100,10 @@ export async function RadarOnTour() {
                     <span className={`rh-ottn${hasArabic(t.name) ? " rh-ar" : ""}`} dir={hasArabic(t.name) ? "rtl" : undefined}>
                       {t.name}
                     </span>
-                    <span className="rh-otmeta">
-                      {t.show_count} {t.show_count === 1 ? "show" : "shows"} · {months(t.first_show_at, t.last_show_at)}
+                    <span className="rh-otchip">
+                      {nx.day} {SHORT[nx.month - 1]}
+                      {t.next_city_name ? ` · ${t.next_city_name}` : ""}
                     </span>
-                  </span>
-                  <span className="rh-otnx">
-                    <small>
-                      Next stop · {nx.day} {SHORT[nx.month - 1]}
-                    </small>
-                    {t.next_city_name && (
-                      <b>
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                          <path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" />
-                          <circle cx="12" cy="9.5" r="2.5" />
-                        </svg>
-                        {t.next_city_name}
-                      </b>
-                    )}
-                    <span className="rh-otvt">View tour</span>
                   </span>
                 </Link>
               );
