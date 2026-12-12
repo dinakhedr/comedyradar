@@ -6,9 +6,11 @@ import { countriesOf, flagOf } from "@/lib/countries";
 import {
   activeChips,
   datesLabel,
+  DEFAULT_COUNTRY,
   LANGUAGE_OPTIONS,
   showsHref,
   WHEN_OPTIONS,
+  whenLabel,
   type FilterChip,
   type ShowsFilters,
   type ShowsType,
@@ -16,6 +18,8 @@ import {
 } from "@/lib/shows-filters";
 import { FilterSheet, NavCheckbox, NavSelect, type NavOption } from "./nav-controls";
 import { PerformerSearch } from "./performer-search";
+import { FilterChip as Chip, FilterLink } from "./filter-nav";
+import { DateRangePicker } from "./date-range-picker";
 
 /**
  * The one filter section of All shows, the same on the List and Calendar views
@@ -74,13 +78,22 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-function ChipLink({ on, href, children }: { on: boolean; href: string; children: React.ReactNode }) {
+function ChipLink({ on, href, group, children }: { on: boolean; href: string; group: string; children: React.ReactNode }) {
   return (
-    <Link href={href} scroll={false} aria-current={on ? "true" : undefined} className={`${chip} ${on ? chipOn : chipOff}`}>
+    <Chip href={href} on={on} group={group} className={chip} onClass={chipOn} offClass={chipOff}>
       {children}
-    </Link>
+    </Chip>
   );
 }
+
+/**
+ * The When chips (Dina, 2026-12-12: This week in place of This weekend, no Next
+ * month; Pick dates kept). Old ?when=next or ?when=weekend links still work and show as one extra chip.
+ */
+const WHEN_CHIPS = WHEN_OPTIONS.filter((w) => w.value !== "next" && w.value !== "weekend");
+
+/** Language chips (Dina, 2026-12-12: no Mixed); an old ?lang=mixed link still shows its chip. */
+const languageChips = (f: ShowsFilters) => LANGUAGE_OPTIONS.filter((l) => l.value !== "mixed" || f.lang === "mixed");
 
 function PanelSearch({ c, id }: { c: FilterCtx; id: string }) {
   return (
@@ -121,31 +134,20 @@ function PickDates({ c, idPrefix }: { c: FilterCtx; idPrefix: string }) {
       >
         {active ? datesLabel(c.f.from, c.f.to) : "Pick dates"}
       </summary>
-      <form action={c.action} className="mt-2.5 flex flex-col gap-2.5 rounded-[14px] border-2 border-plum-line bg-radar-purple p-3">
-        <HiddenFields href={c.href({ when: "dates" })} skip={["from", "to", "when", "page", "month", "day", ...c.formSkip]} />
-        <input type="hidden" name="when" value="dates" />
-        <div className="grid grid-cols-2 gap-2">
-          {(["from", "to"] as const).map((k) => (
-            <label key={k} htmlFor={`${idPrefix}-${k}`} className="flex flex-col gap-1 text-[13px] font-bold text-lavender-text">
-              {k === "from" ? "From" : "To"}
-              <input
-                id={`${idPrefix}-${k}`}
-                type="date"
-                name={k}
-                min={c.pastDates ? undefined : today}
-                defaultValue={c.f[k] ?? ""}
-                className="min-h-11 w-full min-w-0 rounded-[10px] bg-white px-2 text-[15px] font-bold text-radar-purple"
-              />
-            </label>
-          ))}
-        </div>
-        <button type="submit" className="min-h-11 rounded-button bg-spotlight-yellow font-extrabold text-radar-purple hover:bg-white">
-          Show these dates
-        </button>
-      </form>
+      <DateRangePicker
+        baseHref={c.href({ when: "dates", from: null, to: null })}
+        from={active ? c.f.from : null}
+        to={active ? c.f.to : null}
+        today={today}
+        allowPast={c.pastDates}
+        idPrefix={`${idPrefix}-dates`}
+      />
     </details>
   );
 }
+
+/** Country and City share one row in the panel, so their menus are a little tighter. */
+const compactSelect = "pl-2.5! pr-7! text-[13px]!";
 
 /** The country shown in the Country menu: the picked one, or the picked city's country. */
 function shownCountry(c: FilterCtx): string | null {
@@ -155,20 +157,23 @@ function shownCountry(c: FilterCtx): string | null {
 function CountryControl({ c, id }: { c: FilterCtx; id: string }) {
   if (c.lockedCity) return null;
   const options: NavOption[] = [
-    { value: "", label: "🌍 All countries", href: c.href({ country: null, city: null }) },
+    { value: "", label: "All countries", href: c.href({ country: null, city: null }) },
     ...countriesOf(c.cities).map((x) => {
       const keepCity = c.cities.some((y) => y.slug === c.f.city && y.country_code === x.code);
       return { value: x.code, label: `${flagOf(x.code)} ${x.name}`, href: c.href({ country: x.code, city: keepCity ? c.f.city : null }) };
     }),
   ];
-  return <NavSelect id={id} label="Country" value={shownCountry(c) ?? ""} options={options} />;
+  return <NavSelect id={id} label="Country" value={shownCountry(c) ?? ""} options={options} selectClassName={compactSelect} />;
 }
 
 function CityControl({ c, id }: { c: FilterCtx; id: string }) {
   if (c.lockedCity) {
     const name = c.cities.find((x) => x.slug === c.f.city)?.name ?? c.f.city;
     return (
-      <Link href={showsHref({ ...c.f, city: null }, {}, "/shows")} className={`${chip} ${chipOn} self-start`}>
+      <Link
+        href={showsHref({ ...c.f, city: null, country: c.cities.find((x) => x.slug === c.f.city)?.country_code ?? DEFAULT_COUNTRY }, {}, "/shows")}
+        className={`${chip} ${chipOn} self-start`}
+      >
         City: {name} <span aria-hidden="true" className="ml-2">×</span>
         <span className="sr-only">(show all cities)</span>
       </Link>
@@ -177,7 +182,8 @@ function CityControl({ c, id }: { c: FilterCtx; id: string }) {
   const country = shownCountry(c);
   const cities = country ? c.cities.filter((x) => x.country_code === country) : c.cities;
   const options: NavOption[] = [
-    { value: "", label: "All cities", href: c.href({ city: null }) },
+    // Back to every city of the country shown (a city alone in the address implies its country).
+    { value: "", label: "All cities", href: c.href({ city: null, country: country }) },
     ...cities.map((city) => ({
       value: city.slug,
       label: city.name,
@@ -186,7 +192,7 @@ function CityControl({ c, id }: { c: FilterCtx; id: string }) {
       group: country ? undefined : city.country_name,
     })),
   ];
-  return <NavSelect id={id} label="City" value={c.f.city ?? ""} options={options} />;
+  return <NavSelect id={id} label="City" value={c.f.city ?? ""} options={options} selectClassName={compactSelect} />;
 }
 
 function PerformerControl({ c, id }: { c: FilterCtx; id: string }) {
@@ -207,6 +213,15 @@ function PerformerControl({ c, id }: { c: FilterCtx; id: string }) {
   return <PerformerSearch id={id} value={value} options={options} className="w-full" />;
 }
 
+/**
+ * "On tour" lists Egyptian comedians' shows abroad, so with the Egypt default it
+ * looks at every country instead (otherwise it would always be empty).
+ */
+function zoneChange(c: FilterCtx, zone: ShowsZone): Partial<ShowsFilters> {
+  if (zone === "outbound" && c.f.country === DEFAULT_COUNTRY) return { zone, country: null, city: null };
+  return { zone };
+}
+
 /** Every filter section, in the same order on both views and both screen sizes. */
 function Sections({ c, idPrefix }: { c: FilterCtx; idPrefix: string }) {
   return (
@@ -214,21 +229,32 @@ function Sections({ c, idPrefix }: { c: FilterCtx; idPrefix: string }) {
       {!c.f.past && (
         <Section title="When">
           <div className="flex flex-wrap gap-2">
-            {WHEN_OPTIONS.map((w) => (
-              <ChipLink key={w.value} on={c.f.when === w.value} href={c.href({ when: w.value, from: null, to: null })}>
+            {WHEN_CHIPS.map((w) => (
+              <ChipLink key={w.value} group="when" on={c.f.when === w.value} href={c.href({ when: w.value, from: null, to: null })}>
                 {w.value === "all" ? "Any date" : w.label}
               </ChipLink>
             ))}
+            {c.f.when !== "dates" && !WHEN_CHIPS.some((w) => w.value === c.f.when) && (
+              <ChipLink group="when" on href={c.href({ when: c.f.when, from: c.f.from, to: c.f.to })}>
+                {whenLabel(c.f)}
+              </ChipLink>
+            )}
             <PickDates c={c} idPrefix={`${idPrefix}-d`} />
           </div>
         </Section>
       )}
       <Section title="Where">
-        <CountryControl c={c} id={`${idPrefix}-country`} />
-        <CityControl c={c} id={`${idPrefix}-city`} />
+        {c.lockedCity ? (
+          <CityControl c={c} id={`${idPrefix}-city`} />
+        ) : (
+          <div className="grid grid-cols-2 gap-2">
+            <CountryControl c={c} id={`${idPrefix}-country`} />
+            <CityControl c={c} id={`${idPrefix}-city`} />
+          </div>
+        )}
         <div className="flex flex-wrap gap-2">
           {ZONE_CHIPS.map((z) => (
-            <ChipLink key={z.value} on={c.f.zone === z.value} href={c.href({ zone: z.value })}>
+            <ChipLink key={z.value} group="zone" on={c.f.zone === z.value} href={c.href(zoneChange(c, z.value))}>
               {z.label}
             </ChipLink>
           ))}
@@ -238,7 +264,7 @@ function Sections({ c, idPrefix }: { c: FilterCtx; idPrefix: string }) {
         <PerformerControl c={c} id={`${idPrefix}-performer`} />
         <div className="flex flex-wrap gap-2">
           {TYPE_CHIPS.map((t) => (
-            <ChipLink key={t.value} on={c.f.type === t.value} href={c.href({ type: t.value })}>
+            <ChipLink key={t.value} group="type" on={c.f.type === t.value} href={c.href({ type: t.value })}>
               {t.label}
             </ChipLink>
           ))}
@@ -246,11 +272,11 @@ function Sections({ c, idPrefix }: { c: FilterCtx; idPrefix: string }) {
       </Section>
       <Section title="Language">
         <div className="flex flex-wrap gap-2">
-          <ChipLink on={!c.f.lang} href={c.href({ lang: null })}>
+          <ChipLink group="lang" on={!c.f.lang} href={c.href({ lang: null })}>
             Any
           </ChipLink>
-          {LANGUAGE_OPTIONS.map((l) => (
-            <ChipLink key={l.value} on={c.f.lang === l.value} href={c.href({ lang: l.value })}>
+          {languageChips(c.f).map((l) => (
+            <ChipLink key={l.value} group="lang" on={c.f.lang === l.value} href={c.href({ lang: l.value })}>
               {l.label}
             </ChipLink>
           ))}
@@ -271,7 +297,15 @@ export function filterChips(c: FilterCtx): FilterChip[] {
     city: c.cities.find((x) => x.slug === f.city)?.name ?? null,
     performer: c.performers.find((p) => p.slug === (f.comedian ?? f.group))?.name ?? null,
   };
-  return activeChips(f, names).filter((x) => !(c.lockedCity && "city" in x.remove));
+  const cityCountry = c.cities.find((x) => x.slug === f.city)?.country_code ?? null;
+  return activeChips(f, names)
+    .filter((x) => !(c.lockedCity && "city" in x.remove))
+    .map((x) =>
+      // Removing a city keeps its country (e.g. /shows?city=riyadh → Saudi Arabia).
+      "city" in x.remove && !("country" in x.remove) && !f.country && cityCountry
+        ? { ...x, remove: { ...x.remove, country: cityCountry } }
+        : x,
+    );
 }
 
 /** Computer side panel (wide screens). */
@@ -283,9 +317,9 @@ export function FilterPanel({ c }: { c: FilterCtx }) {
         <div className="flex items-center justify-between">
           <h2 className="font-display text-[24px] leading-none tracking-[1px]">FILTERS</h2>
           {filtered && (
-            <Link href={c.clearHref} scroll={false} className="text-[15px] font-extrabold text-spotlight-yellow underline hover:text-white">
+            <FilterLink href={c.clearHref} className="text-[15px] font-extrabold text-spotlight-yellow underline hover:text-white">
               Clear all
-            </Link>
+            </FilterLink>
           )}
         </div>
         <PanelSearch c={c} id="d-q" />
@@ -308,9 +342,9 @@ export function PhoneFilters({ c, resultLabel, beside }: { c: FilterCtx; resultL
         <FilterSheet count={chips.filter((x) => !("q" in x.remove)).length} resultLabel={resultLabel}>
           <Sections c={c} idPrefix="m" />
           {chips.length > 0 && (
-            <Link href={c.clearHref} scroll={false} className="self-start py-2 text-[15px] font-extrabold text-spotlight-yellow underline">
+            <FilterLink href={c.clearHref} className="self-start py-2 text-[15px] font-extrabold text-spotlight-yellow underline">
               Clear all
-            </Link>
+            </FilterLink>
           )}
         </FilterSheet>
         {beside}
@@ -320,14 +354,13 @@ export function PhoneFilters({ c, resultLabel, beside }: { c: FilterCtx; resultL
           {chips.map((x) => (
             <li key={x.label} className="flex items-center gap-1.5 rounded-full bg-radar-plum py-1.5 pr-1.5 pl-3 text-[13px] font-bold">
               {x.label}
-              <Link
+              <FilterLink
                 href={c.href(x.remove)}
-                scroll={false}
                 aria-label={`Remove ${x.label} filter`}
                 className="flex h-7 w-7 items-center justify-center rounded-full bg-radar-purple text-sm"
               >
                 ×
-              </Link>
+              </FilterLink>
             </li>
           ))}
         </ul>

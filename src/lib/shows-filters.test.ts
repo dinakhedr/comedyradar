@@ -62,8 +62,21 @@ describe("parseShowsFilters", () => {
 
   it("reads the country from ?in= as an upper-case code", () => {
     expect(parseShowsFilters({ in: "sa" }).country).toBe("SA");
-    expect(parseShowsFilters({ in: "saudi" }).country).toBeNull();
+    expect(parseShowsFilters({ in: "saudi" }).country).toBe("EG");
     expect(parseShowsFilters({ in: "sa" }, { city: "cairo" }).country).toBeNull();
+  });
+
+  it("opens on Egypt, with ?in=all for every country (Dina, 2026-12-12)", () => {
+    expect(parseShowsFilters({}).country).toBe("EG");
+    expect(parseShowsFilters({ in: "all" }).country).toBeNull();
+    expect(parseShowsFilters({ city: "riyadh" }).country).toBeNull();
+    expect(showsHref({ ...DEFAULT_FILTERS, country: null })).toBe("/shows?in=all");
+    expect(showsHref({ ...DEFAULT_FILTERS, country: "EG" })).toBe("/shows");
+    expect(showsHref(DEFAULT_FILTERS, { city: "cairo" })).toBe("/shows?city=cairo");
+    expect(countMoreFilters({ ...DEFAULT_FILTERS, country: null })).toBe(1);
+    const chips = activeChips({ ...DEFAULT_FILTERS, country: null });
+    expect(chips.map((c) => c.label)).toEqual(["All countries"]);
+    expect(chips[0].remove).toEqual({ country: "EG", city: null });
   });
 
   it("writes the country as ?in= before the city", () => {
@@ -74,7 +87,7 @@ describe("parseShowsFilters", () => {
   it("has a removable country chip that also clears the city", () => {
     const chips = activeChips({ ...DEFAULT_FILTERS, country: "SA", city: "riyadh" }, { country: "Saudi Arabia", city: "Riyadh" });
     expect(chips.map((c) => c.label)).toEqual(["Saudi Arabia", "Riyadh"]);
-    expect(chips[0].remove).toEqual({ country: null, city: null });
+    expect(chips[0].remove).toEqual({ country: "EG", city: null });
     expect(countMoreFilters({ ...DEFAULT_FILTERS, country: "SA" })).toBe(1);
   });
 

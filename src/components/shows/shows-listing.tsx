@@ -15,6 +15,7 @@ import {
   type ShowsFilters,
 } from "@/lib/shows-filters";
 import { NavSelect } from "./nav-controls";
+import { FilterLink, FilterNav, FilterResults } from "./filter-nav";
 import { FilterPanel, PhoneFilters, type FilterCtx } from "./filter-panel";
 import { ViewSwitch } from "./view-switch";
 import { calendarHrefFromList } from "@/lib/shows-calendar";
@@ -47,17 +48,16 @@ function PastSwitch({ c }: { c: Ctx }) {
   const off = "text-white hover:text-spotlight-yellow";
   return (
     <nav aria-label="Upcoming or past shows" className="flex gap-1 rounded-full bg-radar-plum p-1">
-      <Link href={href(c, { past: false })} scroll={false} aria-current={!c.f.past ? "page" : undefined} className={`${item} ${!c.f.past ? on : off}`}>
+      <FilterLink href={href(c, { past: false })} aria-current={!c.f.past ? "page" : undefined} className={`${item} ${!c.f.past ? on : off}`}>
         Upcoming
-      </Link>
-      <Link
+      </FilterLink>
+      <FilterLink
         href={href(c, { past: true, when: "all", from: null, to: null, sort: "date", hideSoldOut: false })}
-        scroll={false}
         aria-current={c.f.past ? "page" : undefined}
         className={`${item} ${c.f.past ? on : off}`}
       >
         Past shows
-      </Link>
+      </FilterLink>
     </nav>
   );
 }
@@ -139,7 +139,8 @@ export async function ShowsListing({ searchParams, city }: { searchParams: SP; c
         </div>
       </section>
 
-      <div className={`${container} flex flex-col pb-10 lg:flex-row lg:items-start lg:gap-7`}>
+      <FilterNav>
+      <div className={`${container} flex flex-col pb-10 lg:flex-row lg:items-start lg:gap-6`}>
         <FilterPanel c={fc} />
         <section aria-label="Shows" className="flex min-w-0 flex-1 flex-col gap-3 md:gap-5">
           <PhoneFilters
@@ -147,6 +148,7 @@ export async function ShowsListing({ searchParams, city }: { searchParams: SP; c
             resultLabel={`Show ${total} ${f.past ? "past " : ""}${total === 1 ? "show" : "shows"}`}
             beside={!f.past && <SortSelect c={c} id="m-sort" mobile />}
           />
+          <FilterResults className="flex flex-col gap-3 md:gap-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex w-full flex-col gap-2.5 md:w-auto md:flex-row md:items-center md:gap-4">
               <PastSwitch c={c} />
@@ -194,8 +196,10 @@ export async function ShowsListing({ searchParams, city }: { searchParams: SP; c
             </div>
           )}
           <Pagination page={page} pages={pages} href={(n) => href(c, { page: n })} />
+          </FilterResults>
         </section>
       </div>
+      </FilterNav>
     </>
   );
 }

@@ -12,7 +12,7 @@ import { parseShowsFilters, showsHref, showsWindow, type ShowsFilters } from "./
 /** How many months ahead the › arrow can go. */
 export const CALENDAR_MONTHS_AHEAD = 12;
 /** Shows listed in a desktop day box before "+N more" (compact boxes, 2026-12-08). */
-export const CALENDAR_CELL_MAX = 2;
+export const CALENDAR_CELL_MAX = 3;
 
 export type YearMonth = { y: number; m: number };
 

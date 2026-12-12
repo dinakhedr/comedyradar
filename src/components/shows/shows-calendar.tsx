@@ -35,6 +35,7 @@ import {
   type YearMonth,
 } from "@/lib/shows-calendar";
 import { FilterPanel, PhoneFilters, filterChips, type FilterCtx } from "./filter-panel";
+import { FilterLink, FilterNav, FilterResults } from "./filter-nav";
 import { listBadge } from "./shows-listing";
 import { CalendarDays, DayLink, type DayPanelContent } from "./day-panel";
 import { ViewSwitch } from "./view-switch";
@@ -123,19 +124,21 @@ export async function ShowsCalendar({ searchParams }: { searchParams: SP }) {
         </div>
       </section>
 
-      <div className={`${container} flex flex-col pb-8 lg:flex-row lg:items-start lg:gap-7`}>
+      <FilterNav>
+      <div className={`${container} flex flex-col pb-8 lg:flex-row lg:items-start lg:gap-6`}>
       <FilterPanel c={fc} />
       <div className="flex min-w-0 flex-1 flex-col">
       <PhoneFilters c={fc} resultLabel={`Show ${shows.length} ${shows.length === 1 ? "show" : "shows"} in ${monthLabel}`} />
+      <FilterResults>
       <CalendarDays panels={panels} hrefs={dayHrefs} closeHref={href(c, { day: null })}>
       <section aria-label="Calendar" className="flex flex-col gap-3 md:gap-2.5">
         {/* Month and arrows */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex w-full items-center justify-between gap-3 md:w-auto md:justify-start md:gap-3.5">
             {canBack ? (
-              <Link href={href(c, { month: addMonths(f.month, -1) })} scroll={false} aria-label="Previous month" className={arrow}>
+              <FilterLink href={href(c, { month: addMonths(f.month, -1) })} aria-label="Previous month" className={arrow}>
                 <ChevronLeft />
-              </Link>
+              </FilterLink>
             ) : (
               <span aria-hidden="true" className={arrowOff}>
                 <ChevronLeft />
@@ -145,9 +148,9 @@ export async function ShowsCalendar({ searchParams }: { searchParams: SP }) {
               {monthName(f.month).toUpperCase()} <span className="text-spotlight-yellow">{f.month.y}</span>
             </h2>
             {canNext ? (
-              <Link href={href(c, { month: addMonths(f.month, 1) })} scroll={false} aria-label="Next month" className={arrow}>
+              <FilterLink href={href(c, { month: addMonths(f.month, 1) })} aria-label="Next month" className={arrow}>
                 <ChevronRight />
-              </Link>
+              </FilterLink>
             ) : (
               <span aria-hidden="true" className={arrowOff}>
                 <ChevronRight />
@@ -172,17 +175,17 @@ export async function ShowsCalendar({ searchParams }: { searchParams: SP }) {
           )}
         </div>
 
-        {/* Desktop month grid (compact, fits one screen): click anywhere on a day to open its panel */}
-        <div className="hidden grid-cols-[repeat(7,minmax(0,1fr))] gap-1.5 md:grid">
+        {/* Desktop month grid: larger cells on computers (Dina, 2026-12-12); click anywhere on a day to open its panel */}
+        <div className="hidden grid-cols-[repeat(7,minmax(0,1fr))] gap-1.5 md:grid lg:gap-2">
           {WEEKDAYS.map((d) => (
-            <div key={d} aria-hidden="true" className="pb-0.5 text-center text-[12px] font-extrabold tracking-[1px] text-lavender-text">
+            <div key={d} aria-hidden="true" className="pb-0.5 text-center text-[12px] font-extrabold tracking-[1px] text-lavender-text lg:text-[13px]">
               {d}
             </div>
           ))}
           {weeks.flat().map((d) => {
             if (!d.inMonth) {
               return (
-                <div key={d.iso} aria-hidden="true" className="h-[92px] rounded-[12px] border-2 border-dashed border-plum-deep p-2 text-[14px] font-extrabold text-plum-line">
+                <div key={d.iso} aria-hidden="true" className="h-[92px] rounded-[12px] border-2 border-dashed border-plum-deep p-2 text-[14px] font-extrabold text-plum-line lg:h-[132px] lg:p-2.5 lg:text-[16px]">
                   {d.day}
                 </div>
               );
@@ -195,12 +198,12 @@ export async function ShowsCalendar({ searchParams }: { searchParams: SP }) {
             const shown = list.length > CALENDAR_CELL_MAX ? list.slice(0, CALENDAR_CELL_MAX - 1) : list;
             const h = dayHeading(d.iso);
             // Past days keep their shows, dimmed, and open their panel like any day (Dina, 2026-12-09).
-            const box = `flex h-[92px] min-w-0 flex-col gap-1 overflow-hidden rounded-[12px] border-2 p-2 ${
+            const box = `flex h-[92px] min-w-0 flex-col gap-1 overflow-hidden rounded-[12px] border-2 p-2 lg:h-[132px] lg:p-2.5 ${
               isToday ? "border-laugh-pink bg-radar-plum" : past ? "border-transparent bg-plum-deep" : "border-transparent bg-radar-plum"
             } ${outside ? "opacity-40" : ""} data-picked:border-spotlight-yellow data-picked:bg-plum-deep`;
             const top = (
               <div className="flex items-center justify-between">
-                <span className={`text-[14px] leading-none font-extrabold ${past ? "text-lavender-text/60" : ""}`}>{d.day}</span>
+                <span className={`text-[14px] leading-none font-extrabold lg:text-[16px] ${past ? "text-lavender-text/60" : ""}`}>{d.day}</span>
                 {isToday && <span className="rounded-full bg-laugh-pink px-2 py-0.5 text-[10px] font-extrabold tracking-[0.5px]">TONIGHT</span>}
               </div>
             );
@@ -216,7 +219,7 @@ export async function ShowsCalendar({ searchParams }: { searchParams: SP }) {
                 {shown.map((s) => (
                   <span
                     key={s.id}
-                    className={`flex min-w-0 gap-1.5 rounded-[7px] bg-radar-purple px-1.5 py-[3px] text-[12px] leading-tight whitespace-nowrap ${past ? "opacity-50" : ""}`}
+                    className={`flex min-w-0 gap-1.5 rounded-[7px] bg-radar-purple px-1.5 py-[3px] text-[12px] leading-tight whitespace-nowrap lg:py-1 lg:text-[13px] ${past ? "opacity-50" : ""}`}
                   >
                     <span className={`shrink-0 font-extrabold ${past ? "text-lavender-text" : "text-spotlight-yellow"}`}>{shortTime(new Date(s.starts_at))}</span>
                     {/* dir="auto": an Arabic title is cut at its end (left), not its start */}
@@ -226,7 +229,7 @@ export async function ShowsCalendar({ searchParams }: { searchParams: SP }) {
                   </span>
                 ))}
                 {list.length > shown.length && (
-                  <span className={`pl-1 text-[12px] font-extrabold ${past ? "text-lavender-text/60" : "text-spotlight-yellow"}`}>
+                  <span className={`pl-1 text-[12px] font-extrabold lg:text-[13px] ${past ? "text-lavender-text/60" : "text-spotlight-yellow"}`}>
                     +{list.length - shown.length} more
                   </span>
                 )}
@@ -304,8 +307,10 @@ export async function ShowsCalendar({ searchParams }: { searchParams: SP }) {
         )}
       </section>
       </CalendarDays>
+      </FilterResults>
       </div>
       </div>
+      </FilterNav>
     </>
   );
 }
@@ -460,7 +465,7 @@ export function ShowsCalendarSkeleton() {
       <div className="h-12 w-64 rounded-lg bg-radar-plum md:h-14" />
       <div className="flex gap-7">
         <div className="hidden h-[640px] w-[300px] shrink-0 rounded-[20px] bg-radar-plum lg:block" />
-        <div className="h-[340px] min-w-0 flex-1 animate-pulse rounded-[18px] bg-radar-plum md:h-[640px]" />
+        <div className="h-[340px] min-w-0 flex-1 animate-pulse rounded-[18px] bg-radar-plum md:h-[640px] lg:h-[860px]" />
       </div>
     </div>
   );
