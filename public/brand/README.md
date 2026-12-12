@@ -6,6 +6,7 @@ Put the whole `brand` folder in the repository at `public/brand/`.
 | File | Use |
 |---|---|
 | Logos/comedy-radar-horizontal-dark.svg | Primary logo: website header and footer on purple, banners, screens (includes the Radar Purple background) |
+| Logos/comedy-radar-horizontal-dark-transparent.svg | The primary logo without its purple background: headers over lit or tinted purple (homepage hero) |
 | Logos/comedy-radar-horizontal-light.svg | On white or lavender (transparent background) |
 | Logos/comedy-radar-vertical-dark.svg | Square spaces on purple: Instagram posts, posters |
 | Logos/comedy-radar-vertical-light.svg | Square spaces on white |

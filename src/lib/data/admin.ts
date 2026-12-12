@@ -207,6 +207,8 @@ export type AdminProfileRow = {
   country_code?: string | null;
   country_name?: string | null;
   instagram_url?: string | null;
+  /** Comedians only: shown in the homepage "Comedians to track" section. */
+  on_homepage?: boolean;
 };
 export type AdminProfiles = {
   stats: {
@@ -247,14 +249,19 @@ export async function getAdminProfiles(f: {
     rows: [],
   }) as AdminProfiles;
   // Photo, home country and Instagram for the list: one small read per profile table that has rows (the super admin can read every profile).
-  type Extra = { photo_url: string | null; instagram_url: string | null; countries: { code: string; name: string } | null };
+  type Extra = {
+    photo_url: string | null;
+    instagram_url: string | null;
+    on_homepage?: boolean;
+    countries: { code: string; name: string } | null;
+  };
   const extras = new Map<string, Extra>();
   const kinds = [...new Set(out.rows.map((r) => r.kind))];
   await Promise.all(
     kinds.map(async (k) => {
       const { data: rows, error: e } = await supabase
         .from(k === "group" ? "comedy_groups" : "comedians")
-        .select("id, photo_url, instagram_url, countries(code, name)");
+        .select(k === "group" ? "id, photo_url, instagram_url, countries(code, name)" : "id, photo_url, instagram_url, on_homepage, countries(code, name)");
       if (e) console.error("admin profile extras", e.message);
       for (const r of (rows ?? []) as unknown as (Extra & { id: string })[]) extras.set(`${k}:${r.id}`, r);
     }),
@@ -265,6 +272,7 @@ export async function getAdminProfiles(f: {
     r.instagram_url = x?.instagram_url?.trim() || null;
     r.country_code = x?.countries?.code ?? null;
     r.country_name = x?.countries?.name ?? null;
+    if (r.kind === "comedian") r.on_homepage = x?.on_homepage === true;
   }
   return out;
 }
