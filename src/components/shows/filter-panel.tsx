@@ -86,10 +86,13 @@ function ChipLink({ on, href, group, children }: { on: boolean; href: string; gr
 }
 
 /**
- * The When chips (Dina, 2026-12-12: no Next month; Pick dates kept). Old addresses
- * with ?when=next still work and show as one extra chip.
+ * The When chips (Dina, 2026-12-12: This week in place of This weekend, no Next
+ * month; Pick dates kept). Old ?when=next or ?when=weekend links still work and show as one extra chip.
  */
-const WHEN_CHIPS = WHEN_OPTIONS.filter((w) => w.value !== "next");
+const WHEN_CHIPS = WHEN_OPTIONS.filter((w) => w.value !== "next" && w.value !== "weekend");
+
+/** Language chips (Dina, 2026-12-12: no Mixed); an old ?lang=mixed link still shows its chip. */
+const languageChips = (f: ShowsFilters) => LANGUAGE_OPTIONS.filter((l) => l.value !== "mixed" || f.lang === "mixed");
 
 function PanelSearch({ c, id }: { c: FilterCtx; id: string }) {
   return (
@@ -285,7 +288,7 @@ function Sections({ c, idPrefix }: { c: FilterCtx; idPrefix: string }) {
           <ChipLink group="lang" on={!c.f.lang} href={c.href({ lang: null })}>
             Any
           </ChipLink>
-          {LANGUAGE_OPTIONS.map((l) => (
+          {languageChips(c.f).map((l) => (
             <ChipLink key={l.value} group="lang" on={c.f.lang === l.value} href={c.href({ lang: l.value })}>
               {l.label}
             </ChipLink>

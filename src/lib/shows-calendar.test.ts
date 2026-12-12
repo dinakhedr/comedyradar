@@ -114,6 +114,9 @@ describe("calendarToShowsFilters", () => {
     expect(calendarToShowsFilters(parseCalendarFilters({ when: "weekend" }, now), now)).toMatchObject({ from: "2026-12-11", to: "2026-12-12" });
     expect(calendarToShowsFilters(parseCalendarFilters({ when: "next", month: "2026-12" }, now), now)).toBeNull();
   });
+  it("This week is today and the six days after it (Dina, 2026-12-12)", () => {
+    expect(calendarToShowsFilters(parseCalendarFilters({ when: "week" }, now), now)).toMatchObject({ from: "2026-12-08", to: "2026-12-14" });
+  });
   it("knows which days are inside the When filter", () => {
     const f = parseCalendarFilters({ when: "weekend" }, now);
     expect(inWhen("2026-12-11", f, now)).toBe(true);

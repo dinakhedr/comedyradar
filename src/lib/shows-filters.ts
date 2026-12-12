@@ -8,7 +8,7 @@ import { cairoMidnight, cairoParts, whenRange } from "./dates";
 
 export const SHOWS_PER_PAGE = 24;
 
-export type ShowsWhen = "all" | "tonight" | "weekend" | "month" | "next" | "dates";
+export type ShowsWhen = "all" | "tonight" | "week" | "weekend" | "month" | "next" | "dates";
 export type ShowsZone = "all" | "local" | "outbound" | "inbound";
 export type ShowsType = "all" | "comedian" | "group";
 export type ShowsSort = "date" | "new" | "trending";
@@ -63,6 +63,7 @@ export const DEFAULT_FILTERS: ShowsFilters = {
 export const WHEN_OPTIONS: { value: ShowsWhen; label: string }[] = [
   { value: "all", label: "All" },
   { value: "tonight", label: "Tonight" },
+  { value: "week", label: "This week" },
   { value: "weekend", label: "This weekend" },
   { value: "month", label: "This month" },
   { value: "next", label: "Next month" },
@@ -195,6 +196,11 @@ export function showsWindow(
   { allowPast = false }: { allowPast?: boolean } = {},
 ): { from: Date; to: Date | null } {
   if (f.when === "all") return { from: now, to: null };
+  if (f.when === "week") {
+    // Today and the six days after it, like Coming up this week on the homepage (Dina, 2026-12-12).
+    const p = cairoParts(now);
+    return { from: now, to: cairoMidnight(p.year, p.month, p.day + 7) };
+  }
   if (f.when === "next") {
     const p = cairoParts(now);
     const start = p.month === 12 ? { y: p.year + 1, m: 1 } : { y: p.year, m: p.month + 1 };
