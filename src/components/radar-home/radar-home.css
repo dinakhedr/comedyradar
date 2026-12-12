@@ -68,7 +68,7 @@
 .rh-scan-city { font-weight: 800; font-size: 20px; line-height: 1.2; color: #ffd60a; white-space: nowrap; min-width: 1ch; text-align: left; }
 .rh-caret { display: inline-block; width: 3px; height: 1.05em; background: #ffd60a; margin-left: 4px; vertical-align: -2px; animation: rh-blink 1s steps(2) infinite; }
 @keyframes rh-blink { 50% { opacity: 0; } }
-.rh-h1 { margin: 20px 0 10px; max-width: 980px; font-family: var(--font-display); font-weight: 400; text-transform: uppercase; letter-spacing: 0.03em; font-size: 84px; line-height: 1.02; text-wrap: balance; }
+.rh-h1 { margin: 36px 0 10px; max-width: 980px; font-family: var(--font-display); font-weight: 400; text-transform: uppercase; letter-spacing: 0.03em; font-size: 84px; line-height: 1.02; text-wrap: balance; }
 .rh-lede { margin: 0; max-width: 1100px; font-size: 26px; line-height: 1.4; color: #f1eafb; text-wrap: balance; }
 .rh-cue-link { position: absolute; left: 50%; bottom: 26px; translate: -50% 0; display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 44px; font-weight: 800; font-size: 20px; color: #f1eafb !important; }
 .rh-cue-link:hover { color: #ffd60a !important; }
