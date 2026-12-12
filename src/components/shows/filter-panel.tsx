@@ -5,6 +5,7 @@ import type { City } from "@/lib/data/types";
 import { countriesOf, flagOf } from "@/lib/countries";
 import {
   activeChips,
+  datesLabel,
   DEFAULT_COUNTRY,
   LANGUAGE_OPTIONS,
   showsHref,
@@ -37,7 +38,7 @@ export type FilterCtx = {
   /** /shows/city/[city]: the city is part of the path. */
   lockedCity: boolean;
   clearHref: string;
-  /** The calendar can show past days. */
+  /** The calendar can show past days, so Pick dates may start before today. */
   pastDates: boolean;
 };
 
@@ -85,8 +86,8 @@ function ChipLink({ on, href, group, children }: { on: boolean; href: string; gr
 }
 
 /**
- * The When chips (Dina, 2026-12-12: no Next month, no date range). Old addresses
- * with ?when=next or a date range still work and show as one extra chip.
+ * The When chips (Dina, 2026-12-12: no Next month; Pick dates kept). Old addresses
+ * with ?when=next still work and show as one extra chip.
  */
 const WHEN_CHIPS = WHEN_OPTIONS.filter((w) => w.value !== "next");
 
@@ -114,6 +115,44 @@ function PanelSearch({ c, id }: { c: FilterCtx; id: string }) {
         <SearchIcon />
       </button>
     </form>
+  );
+}
+
+function PickDates({ c, idPrefix }: { c: FilterCtx; idPrefix: string }) {
+  const active = c.f.when === "dates";
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Cairo" });
+  return (
+    <details className="group w-full" open={active || undefined}>
+      <summary
+        className={`${chip} cursor-pointer list-none [&::-webkit-details-marker]:hidden ${
+          active ? chipOn : "border-dashed border-plum-line font-bold text-white hover:border-spotlight-yellow"
+        }`}
+      >
+        {active ? datesLabel(c.f.from, c.f.to) : "Pick dates"}
+      </summary>
+      <form action={c.action} className="mt-2.5 flex flex-col gap-2.5 rounded-[14px] border-2 border-plum-line bg-radar-purple p-3">
+        <HiddenFields href={c.href({ when: "dates" })} skip={["from", "to", "when", "page", "month", "day", ...c.formSkip]} />
+        <input type="hidden" name="when" value="dates" />
+        <div className="grid grid-cols-2 gap-2">
+          {(["from", "to"] as const).map((k) => (
+            <label key={k} htmlFor={`${idPrefix}-${k}`} className="flex flex-col gap-1 text-[13px] font-bold text-lavender-text">
+              {k === "from" ? "From" : "To"}
+              <input
+                id={`${idPrefix}-${k}`}
+                type="date"
+                name={k}
+                min={c.pastDates ? undefined : today}
+                defaultValue={c.f[k] ?? ""}
+                className="min-h-11 w-full min-w-0 rounded-[10px] bg-white px-2 text-[15px] font-bold text-radar-purple"
+              />
+            </label>
+          ))}
+        </div>
+        <button type="submit" className="min-h-11 rounded-button bg-spotlight-yellow font-extrabold text-radar-purple hover:bg-white">
+          Show these dates
+        </button>
+      </form>
+    </details>
   );
 }
 
@@ -205,11 +244,12 @@ function Sections({ c, idPrefix }: { c: FilterCtx; idPrefix: string }) {
                 {w.value === "all" ? "Any date" : w.label}
               </ChipLink>
             ))}
-            {!WHEN_CHIPS.some((w) => w.value === c.f.when) && (
+            {c.f.when !== "dates" && !WHEN_CHIPS.some((w) => w.value === c.f.when) && (
               <ChipLink group="when" on href={c.href({ when: c.f.when, from: c.f.from, to: c.f.to })}>
                 {whenLabel(c.f)}
               </ChipLink>
             )}
+            <PickDates c={c} idPrefix={`${idPrefix}-d`} />
           </div>
         </Section>
       )}
