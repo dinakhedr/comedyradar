@@ -103,13 +103,13 @@ function Empty({ day }: { day: ScanDay }) {
 /**
  * Coming up this week, "Timeline scan" (Dina, 2026-12-12): a scanner runs dot
  * to dot along the seven days and the panel below shows that day's shows.
- * The full sweep takes the seconds set in Admin > Settings. Pointing at the
- * shows pauses it; picking a day stops it until "Resume scan".
+ * The full sweep takes the seconds set in Admin > Settings. It keeps running
+ * while the cursor is over the section (Dina, 2026-12-12); picking a day stops
+ * it until "Resume scan".
  */
 export function WeekScan({ days, sweepSeconds }: { days: ScanDay[]; sweepSeconds: number }) {
   const [day, setDay] = useState(0);
   const [manual, setManual] = useState(false);
-  const [hover, setHover] = useState(false);
   const [still, setStill] = useState(false);
   const [hidden, setHidden] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -129,10 +129,10 @@ export function WeekScan({ days, sweepSeconds }: { days: ScanDay[]; sweepSeconds
   }, []);
 
   useEffect(() => {
-    if (manual || hover || still || hidden || days.length < 2) return;
+    if (manual || still || hidden || days.length < 2) return;
     const t = window.setTimeout(() => setDay((d) => (d + 1) % days.length), per * 1000);
     return () => window.clearTimeout(t);
-  }, [manual, hover, still, hidden, day, per, days.length]);
+  }, [manual, still, hidden, day, per, days.length]);
 
   const current = days[day];
   const pick = (i: number) => {
@@ -143,7 +143,7 @@ export function WeekScan({ days, sweepSeconds }: { days: ScanDay[]; sweepSeconds
   const auto = !manual && !still;
 
   return (
-    <div onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
+    <div>
       <div className="rh-rail" role="group" aria-label="Days this week">
         <div className="ln" aria-hidden="true" />
         <span className="rh-scanner" aria-hidden="true" style={{ left: left(day), ["--move" as string]: `${Math.min(per * 0.6, 1.4)}s` }} />
@@ -163,7 +163,7 @@ export function WeekScan({ days, sweepSeconds }: { days: ScanDay[]; sweepSeconds
         ))}
       </div>
       <p className="rh-hint">
-        Choose a day, or point at the shows to pause the scan.
+        Choose a day to stop the scan on it.
         {manual && !still && (
           <button type="button" className="rh-resume" onClick={() => setManual(false)}>
             Resume scan
