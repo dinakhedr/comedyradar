@@ -31,6 +31,7 @@ export async function RadarVenues() {
             flag: `/flags/${v.country_code.toLowerCase()}.svg`,
             upcoming: v.upcoming,
           }))}
+          seconds={settings.venueDialSeconds}
         />
       </div>
     </section>

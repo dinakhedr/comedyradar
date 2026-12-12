@@ -9,7 +9,7 @@ import { MAX_SPOTLIGHT_SLIDES } from "@/lib/admin-spotlight";
 import { flagOf } from "@/lib/countries";
 import { CountryCities } from "@/components/admin/country-cities";
 import { MyVisits } from "@/components/admin/my-visits";
-import { getAdminSettings, type AdminSettings } from "@/lib/data/admin";
+import { getAdminSettings, getHomepageStatus, type AdminSettings } from "@/lib/data/admin";
 import { ErrorNote, SuccessNote } from "@/components/status-note";
 import { SubmitButton } from "@/components/submit-button";
 
@@ -97,6 +97,7 @@ function NumberField({
   min,
   max,
   help,
+  step,
 }: {
   id: string;
   name: string;
@@ -104,7 +105,8 @@ function NumberField({
   value: number;
   min: number;
   max: number;
-  help: string;
+  help?: string;
+  step?: number;
 }) {
   return (
     <div className="flex w-[200px] max-w-full flex-col gap-1">
@@ -117,13 +119,58 @@ function NumberField({
         type="number"
         min={min}
         max={max}
+        step={step}
         required
         defaultValue={value}
         className={`${inputCls} min-h-11`}
       />
       <p className="text-xs text-radar-purple/70">
-        {help} ({min} to {max})
+        {min} to {max}
+        {help ? `. ${help}` : ""}
       </p>
+    </div>
+  );
+}
+
+type Pill = "on" | "hidden" | "auto";
+
+function StatusPill({ kind, children }: { kind: Pill; children: React.ReactNode }) {
+  const cls =
+    kind === "on"
+      ? "bg-radar-purple text-white"
+      : kind === "hidden"
+        ? "bg-laugh-pink text-radar-purple"
+        : "border-[1.5px] border-radar-purple";
+  return (
+    <span className={`self-start rounded-full px-2.5 py-0.5 text-xs font-extrabold ${cls}`}>
+      {children}
+    </span>
+  );
+}
+
+/** One part of the homepage inside Settings > Homepage, in page order. */
+function HomeGroup({
+  n,
+  title,
+  pill,
+  pillText,
+  children,
+}: {
+  n: number;
+  title: string;
+  pill: Pill;
+  pillText: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="grid grid-cols-1 gap-x-7 gap-y-3 border-t border-radar-purple/12 py-5 md:grid-cols-[220px_minmax(0,1fr)]">
+      <div className="flex flex-col gap-1.5">
+        <h3 className="text-lg font-extrabold">
+          {n}. {title}
+        </h3>
+        <StatusPill kind={pill}>{pillText}</StatusPill>
+      </div>
+      <div className="flex min-w-0 flex-col gap-3 self-center">{children}</div>
     </div>
   );
 }
@@ -172,7 +219,7 @@ async function Content({
 }) {
   await connection();
   const sp = await searchParams;
-  const data = await getAdminSettings();
+  const [data, status] = await Promise.all([getAdminSettings(), getHomepageStatus()]);
   const s = data.settings;
   const msgKey = one(sp.msg);
   const locMsg = LOCATION_MSGS.has(msgKey) ? MSG[msgKey] : undefined;
@@ -245,98 +292,185 @@ async function Content({
           />
         </Card>
 
-        <Card id="homepage" title="Homepage">
-          <form action={saveSettings} className="flex flex-col gap-4">
+        <Card
+          id="homepage"
+          title="Homepage"
+          note="Each part is listed in the order it appears on the homepage. The website updates within a few minutes of saving."
+        >
+          <form action={saveSettings} className="flex flex-col">
             <input type="hidden" name="section" value="homepage" />
-            <div className="flex flex-wrap gap-4">
-              <NumberField
-                id="hp-spotlight"
-                name="spotlight_slides"
-                label="Spotlight"
-                value={num(s, "spotlight_slides", 5)}
-                min={1}
-                max={MAX_SPOTLIGHT_SLIDES}
-                help="Shows in the Spotlight carousel"
-              />
-              <NumberField
-                id="hp-coming"
-                name="coming_up_count"
-                label="Coming up: shows"
-                value={num(s, "coming_up_count", 8)}
-                min={4}
-                max={24}
-                help="Shows in the Coming up grid"
-              />
-              <NumberField
-                id="hp-track"
-                name="track_count"
-                label="Comedians to track"
-                value={num(s, "track_count", 6)}
-                min={3}
-                max={12}
-                help="Comedians and groups in the row"
-              />
-              <NumberField
-                id="hp-tours"
-                name="tours_count"
-                label="Tours"
-                value={num(s, "tours_count", 4)}
-                min={2}
-                max={12}
-                help="Tours in the On tour section"
-              />
-              <NumberField
-                id="hp-venues"
-                name="venues_count"
-                label="Venues"
-                value={num(s, "venues_count", 6)}
-                min={3}
-                max={12}
-                help="Venues in the Venues section"
-              />
-              <NumberField
-                id="hp-scan"
-                name="coming_up_scan_s"
-                label="Coming up: scan speed"
-                value={num(s, "coming_up_scan_s", 24)}
-                min={10}
-                max={90}
-                help="Seconds for one sweep of the seven days"
-              />
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="flex flex-col gap-1">
-                <label htmlFor="hp-city" className={labelCls}>
-                  Default city
-                </label>
-                <select
-                  id="hp-city"
-                  name="default_city"
-                  defaultValue={defaultCity}
-                  className={`${inputCls} min-h-11`}
-                >
-                  {(egypt?.cities ?? []).map((c) => (
-                    <option key={c.id} value={c.slug}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-                <p className="text-xs text-radar-purple/70">
-                  Not used on the site at the moment.
-                </p>
+
+            <HomeGroup n={1} title="Hero" pill="auto" pillText="Automatic">
+              <p className="text-sm">
+                The Now scanning badge types the cities that have upcoming shows, busiest first. Nothing to set here.
+              </p>
+            </HomeGroup>
+
+            <HomeGroup
+              n={2}
+              title="Spotlight"
+              pill={status.spotlight > 0 ? "on" : "hidden"}
+              pillText={status.spotlight > 0 ? "On the homepage" : "Hidden: no shows added"}
+            >
+              <div className="flex flex-wrap gap-4">
+                <NumberField
+                  id="hp-spotlight"
+                  name="spotlight_slides"
+                  label="Posters at a time"
+                  value={num(s, "spotlight_slides", 5)}
+                  min={1}
+                  max={MAX_SPOTLIGHT_SLIDES}
+                />
+                <NumberField
+                  id="hp-spotlight-s"
+                  name="spotlight_autoadvance_s"
+                  label="Seconds per poster"
+                  value={num(s, "spotlight_autoadvance_s", 6)}
+                  min={3}
+                  max={20}
+                />
+              </div>
+              <p className="text-sm">
+                Only shows you add on the{" "}
+                <Link href="/admin/spotlight" className="font-extrabold underline">
+                  Spotlight page
+                </Link>{" "}
+                appear, and hidden ones never do. With none added, the homepage hides the Spotlight.
+              </p>
+            </HomeGroup>
+
+            <HomeGroup n={3} title="Coming up this week" pill="on" pillText="On the homepage">
+              <div className="flex flex-wrap gap-4">
+                <NumberField
+                  id="hp-scan"
+                  name="coming_up_scan_s"
+                  label="Seconds for the whole week"
+                  value={num(s, "coming_up_scan_s", 24)}
+                  min={10}
+                  max={90}
+                  help="One sweep of the seven days"
+                />
+              </div>
+              <p className="text-sm">The scan shows every published show from today and the next six days.</p>
+            </HomeGroup>
+
+            <HomeGroup n={4} title="On tour" pill="on" pillText="On the homepage">
+              <div className="flex flex-wrap gap-4">
+                <NumberField
+                  id="hp-tours"
+                  name="tours_count"
+                  label="Tours on the radar"
+                  value={Math.min(num(s, "tours_count", 4), 10)}
+                  min={2}
+                  max={10}
+                />
+              </div>
+              <p className="text-sm">Tours with upcoming shows, soonest first.</p>
+            </HomeGroup>
+
+            <HomeGroup
+              n={5}
+              title="Comedians to track"
+              pill={status.comedians > 0 ? "on" : "hidden"}
+              pillText={status.comedians > 0 ? "On the homepage" : "Hidden: none switched on"}
+            >
+              <div className="flex flex-wrap gap-4">
+                <NumberField
+                  id="hp-track"
+                  name="track_count"
+                  label="Comedians shown"
+                  value={num(s, "track_count", 6)}
+                  min={3}
+                  max={12}
+                  help="In groups of six"
+                />
+                <NumberField
+                  id="hp-track-s"
+                  name="track_lock_s"
+                  label="Seconds per comedian"
+                  value={num(s, "track_lock_s", 1.9)}
+                  min={1}
+                  max={5}
+                  step={0.1}
+                  help="A phone runs a little faster"
+                />
+              </div>
+              <p className="text-sm">
+                Only comedians switched on with the house icon in{" "}
+                <Link href="/admin/comedians" className="font-extrabold underline">
+                  Admin &gt; Comedians
+                </Link>{" "}
+                appear. With none switched on, the homepage hides this part.
+              </p>
+            </HomeGroup>
+
+            <HomeGroup n={6} title="Venues" pill="on" pillText="On the homepage">
+              <div className="flex flex-wrap gap-4">
+                <NumberField
+                  id="hp-venues"
+                  name="venues_count"
+                  label="Venues on the dial"
+                  value={num(s, "venues_count", 6)}
+                  min={3}
+                  max={12}
+                />
+                <NumberField
+                  id="hp-venues-s"
+                  name="venue_dial_s"
+                  label="Seconds per venue"
+                  value={num(s, "venue_dial_s", 3.5)}
+                  min={2}
+                  max={10}
+                  step={0.1}
+                />
+              </div>
+              <p className="text-sm">
+                Venues hidden from the homepage on the{" "}
+                <Link href="/admin/venues" className="font-extrabold underline">
+                  Venues page
+                </Link>{" "}
+                never appear.
+              </p>
+            </HomeGroup>
+
+            <HomeGroup n={7} title="Newsletter" pill="auto" pillText="Automatic">
+              <p className="text-sm">Nothing to set here.</p>
+            </HomeGroup>
+
+            <div className="flex flex-col gap-3 border-t border-radar-purple/12 pt-5 pb-2">
+              <h3 className="text-[15px] font-extrabold text-radar-purple/75">Not used by the new homepage</h3>
+              <div className="flex flex-wrap gap-4">
+                <NumberField
+                  id="hp-coming"
+                  name="coming_up_count"
+                  label="Coming up: shows"
+                  value={num(s, "coming_up_count", 8)}
+                  min={4}
+                  max={24}
+                  help="Previous homepage only"
+                />
+                <div className="flex w-[200px] max-w-full flex-col gap-1">
+                  <label htmlFor="hp-city" className={labelCls}>
+                    Default city
+                  </label>
+                  <select
+                    id="hp-city"
+                    name="default_city"
+                    defaultValue={defaultCity}
+                    className={`${inputCls} min-h-11`}
+                  >
+                    {(egypt?.cities ?? []).map((c) => (
+                      <option key={c.id} value={c.slug}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="text-xs text-radar-purple/70">Not used on the site at the moment</p>
+                </div>
               </div>
             </div>
-            <p className="text-sm text-radar-purple/80">
-              Spotlight shows and auto-advance are picked on the{" "}
-              <Link
-                href="/admin/spotlight"
-                className="font-extrabold underline"
-              >
-                Spotlight page
-              </Link>
-              . Comedians to track are picked automatically.
-            </p>
-            <SubmitButton className={`${yellowBtn} self-start`}>Save homepage</SubmitButton>
+
+            <SubmitButton className={`${yellowBtn} mt-4 self-start`}>Save homepage</SubmitButton>
           </form>
         </Card>
 

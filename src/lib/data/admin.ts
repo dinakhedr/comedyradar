@@ -976,3 +976,16 @@ export async function getAdminInstagram(from: string, to: string): Promise<impor
   }
   return (data ?? null) as import("@/lib/instagram").InstagramInsights | null;
 }
+
+/** Settings > Homepage: whether the Spotlight and Comedians to track have anything to show. */
+export async function getHomepageStatus(): Promise<{ spotlight: number; comedians: number }> {
+  await requireSuperAdmin();
+  const supabase = await createClient();
+  const [spot, people] = await Promise.all([
+    supabase.from("v_spotlight").select("id", { count: "exact", head: true }),
+    supabase.from("comedians").select("id", { count: "exact", head: true }).eq("on_homepage", true),
+  ]);
+  if (spot.error) console.error("homepage status spotlight", spot.error.message);
+  if (people.error) console.error("homepage status comedians", people.error.message);
+  return { spotlight: spot.count ?? 0, comedians: people.count ?? 0 };
+}

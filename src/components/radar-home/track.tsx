@@ -19,7 +19,7 @@ export async function RadarTrack() {
             See All Comedians
           </Link>
         </div>
-        <TrackLock people={people} />
+        <TrackLock people={people} seconds={settings.trackLockSeconds} />
       </div>
     </section>
   );

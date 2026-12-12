@@ -24,9 +24,10 @@ const PIN = (
 /**
  * Venues, "Radar dial" with the readout panel (Dina, 2026-12-12, B2): the
  * sweep turns behind one venue's logo, its name in yellow and a readout of
- * city, country and upcoming shows; 3.5 seconds a venue. Pauses on hover.
+ * city, country and upcoming shows. Seconds a venue come from Admin > Settings >
+ * Homepage (default 3.5). Pauses on hover.
  */
-export function VenueDial({ venues }: { venues: DialVenue[] }) {
+export function VenueDial({ venues, seconds = 3.5 }: { venues: DialVenue[]; seconds?: number }) {
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   const [still, setStill] = useState(false);
@@ -41,9 +42,9 @@ export function VenueDial({ venues }: { venues: DialVenue[] }) {
 
   useEffect(() => {
     if (still || paused || venues.length < 2) return;
-    const t = window.setTimeout(() => setI((n) => (n + 1) % venues.length), 3500);
+    const t = window.setTimeout(() => setI((n) => (n + 1) % venues.length), seconds * 1000);
     return () => window.clearTimeout(t);
-  }, [still, paused, i, venues.length]);
+  }, [still, paused, i, venues.length, seconds]);
 
   const v = venues[i];
   return (
@@ -57,7 +58,7 @@ export function VenueDial({ venues }: { venues: DialVenue[] }) {
       }}
     >
       <div className="rh-vn">
-        <div className="rh-vnradar" aria-hidden="true" style={{ ["--per" as string]: "3.5s" }} />
+        <div className="rh-vnradar" aria-hidden="true" style={{ ["--per" as string]: `${seconds}s` }} />
         <div className="rh-vnsl" key={v.id}>
           <Link className="rh-vnlogo" href={v.href} tabIndex={-1} aria-hidden="true">
             {v.logo ? (

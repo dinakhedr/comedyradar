@@ -36,8 +36,8 @@ const delay = (bearing: number) => `${((bearing / 360) * SWEEP_S).toFixed(2)}s`;
  */
 export async function RadarOnTour() {
   const settings = await getHomeSettings();
-  // The confirmed design shows up to five tours beside the radar.
-  const tours = await getActiveTours(Math.min(settings.toursCount, 5));
+  // Up to ten tours beside the radar (Dina, 2026-12-12; the first design had five).
+  const tours = await getActiveTours(Math.min(settings.toursCount, 10));
   if (tours.length === 0) return null;
 
   const blips = new Map<string, { left: number; top: number; bearing: number }>();

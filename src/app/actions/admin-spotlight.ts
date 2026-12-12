@@ -91,12 +91,3 @@ export async function reorderPlacements(ids: string[]): Promise<"ok" | "stale" |
   const r = await run("admin_reorder_placements", { p_ids: ids });
   return r === "ok" || r === "stale" ? r : "error";
 }
-
-export async function saveCarouselSettings(form: FormData): Promise<void> {
-  await requireSuperAdmin();
-  const r = await run("admin_spotlight_settings", {
-    p_slides: intIn(text(form.get("slides")), 1, MAX_SPOTLIGHT_SLIDES, 5),
-    p_seconds: intIn(text(form.get("seconds")), 3, 20, 6),
-  });
-  back(r === "ok" ? "settings" : "error");
-}
