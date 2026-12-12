@@ -11,8 +11,9 @@ const GROUP = 6;
  * Comedians to track, "Lock-on" (Dina, 2026-12-12): six at a time in a
  * purple-and-yellow duotone; the lock moves from photo to photo, the locked one
  * grows and shows its real colours, then the next six come in. Pauses on hover.
+ * How long the lock stays on each comedian is set in Admin > Settings > Homepage.
  */
-export function TrackLock({ people }: { people: TrackComedian[] }) {
+export function TrackLock({ people, seconds = 1.9 }: { people: TrackComedian[]; seconds?: number }) {
   const groups = Math.max(1, Math.ceil(people.length / GROUP));
   const [group, setGroup] = useState(0);
   const [lock, setLock] = useState(0);
@@ -37,8 +38,9 @@ export function TrackLock({ people }: { people: TrackComedian[] }) {
   }, []);
 
   const shown = people.slice(group * GROUP, group * GROUP + GROUP);
-  // 11.3 seconds for six on a computer, 9.1 on a phone.
-  const step = ((phone ? 9.1 : 11.3) / GROUP) * 1000;
+  // Seconds per comedian from Admin > Settings > Homepage (default 1.9, about
+  // 11.3 seconds for six); a phone runs a little faster, at 80%.
+  const step = (phone ? seconds * 0.8 : seconds) * 1000;
 
   useEffect(() => {
     if (still || paused || people.length < 2) return;

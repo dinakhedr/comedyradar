@@ -24,6 +24,10 @@ export type HomeSettings = {
   venuesCount: number;
   /** Homepage v3: seconds for one sweep of Coming up this week (10 to 90). */
   comingUpScanSeconds: number;
+  /** Homepage v3: seconds the lock stays on each comedian in Comedians to track (1 to 5, one decimal). */
+  trackLockSeconds: number;
+  /** Homepage v3: seconds the Venues dial stays on each venue (2 to 10, one decimal). */
+  venueDialSeconds: number;
   defaultCity: string;
 };
 
@@ -35,6 +39,8 @@ const DEFAULT_SETTINGS: HomeSettings = {
   toursCount: 4,
   venuesCount: 6,
   comingUpScanSeconds: 24,
+  trackLockSeconds: 1.9,
+  venueDialSeconds: 3.5,
   defaultCity: "cairo",
 };
 
@@ -58,6 +64,8 @@ export async function getHomeSettings(): Promise<HomeSettings> {
     toursCount: num("tours_count", 4),
     venuesCount: num("venues_count", 6),
     comingUpScanSeconds: Math.min(Math.max(num("coming_up_scan_s", 24), 10), 90),
+    trackLockSeconds: Math.min(Math.max(num("track_lock_s", 1.9), 1), 5),
+    venueDialSeconds: Math.min(Math.max(num("venue_dial_s", 3.5), 2), 10),
     defaultCity: typeof map.get("default_city") === "string" ? (map.get("default_city") as string) : "cairo",
   };
 }

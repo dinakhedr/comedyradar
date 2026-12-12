@@ -17,6 +17,8 @@ import {
 /** Admin Settings (spec 11.5 item 8). Each action runs a database function that checks the super admin and the limits again. */
 
 const NUMBER_KEYS = ["spotlight_slides", "coming_up_count", "track_count", "tours_count", "venues_count", "new_signal_days", "coming_up_scan_s"];
+/** Homepage timings that take one decimal, such as 1.9 seconds. */
+const DECIMAL_KEYS = ["track_lock_s", "venue_dial_s"];
 
 async function run(fn: string, args: Record<string, unknown>): Promise<string> {
   const supabase = await createClient();
@@ -55,6 +57,33 @@ export async function saveSettings(form: FormData): Promise<void> {
       p_value: Number(raw),
     });
     if (r !== "ok") result = r;
+  }
+  for (const key of DECIMAL_KEYS) {
+    const raw = text(form.get(key)).trim();
+    if (!raw) continue;
+    if (!/^\d{1,2}(\.\d)?$/.test(raw)) {
+      result = "bad_value";
+      continue;
+    }
+    const r = await run("admin_save_setting", {
+      p_key: key,
+      p_value: Number(raw),
+    });
+    if (r !== "ok") result = r;
+  }
+  // Spotlight seconds per poster (moved here from the Spotlight page). The
+  // database saves it together with the number of posters.
+  const seconds = text(form.get("spotlight_autoadvance_s")).trim();
+  if (seconds) {
+    const slides = text(form.get("spotlight_slides")).trim();
+    if (!/^\d{1,2}$/.test(seconds) || !/^\d{1,2}$/.test(slides)) result = "bad_value";
+    else {
+      const r = await run("admin_spotlight_settings", {
+        p_slides: Number(slides),
+        p_seconds: Number(seconds),
+      });
+      if (r !== "ok") result = r;
+    }
   }
   const city = text(form.get("default_city")).trim();
   if (city) {

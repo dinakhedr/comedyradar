@@ -4,7 +4,6 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import {
   deletePlacement,
-  saveCarouselSettings,
   savePlacement,
   setPlacementHidden,
 } from "@/app/actions/admin-spotlight";
@@ -78,7 +77,6 @@ const MSG: Record<string, [string, boolean]> = {
     true,
   ],
   shown: ["Placement shown on the homepage again.", true],
-  settings: ["Carousel settings saved.", true],
   bad_dates: [
     "Check the dates: the placement must end after it starts, and before the show starts.",
     false,
@@ -147,7 +145,7 @@ function LiveNow({ live, slides }: { live: AdminPlacement[]; slides: number }) {
         </h2>
         <p className="text-sm text-radar-purple/75">
           The homepage carousel, in order. It shows the first {slides} (change
-          this in{" "}
+          this and the seconds per poster in{" "}
           <Link href="/admin/settings#homepage" className="font-bold underline">
             Settings &gt; Homepage
           </Link>
@@ -678,48 +676,6 @@ async function Content({
             newPriority={endPriority(data.live.map((p) => p.priority))}
           />
 
-          <section
-            aria-labelledby="settings"
-            className={`${card} flex flex-col gap-4`}
-          >
-            <h2 id="settings" className="text-heading font-extrabold">
-              Carousel settings
-            </h2>
-            <form action={saveCarouselSettings} className="flex flex-col gap-3">
-              <input type="hidden" name="slides" value={data.settings.slides} />
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="flex flex-col gap-1">
-                  <label htmlFor="cs-seconds" className={labelCls}>
-                    Auto-advance (seconds)
-                  </label>
-                  <input
-                    id="cs-seconds"
-                    name="seconds"
-                    type="number"
-                    min={3}
-                    max={20}
-                    defaultValue={data.settings.seconds}
-                    className={`${inputCls} min-h-11`}
-                  />
-                </div>
-              </div>
-              <p className="text-sm text-radar-purple/80">
-                Only the shows you add here appear in the Spotlight, and hidden
-                ones never do. The homepage shows {data.settings.slides} at a
-                time: change the number in{" "}
-                <Link
-                  href="/admin/settings#homepage"
-                  className="font-bold underline"
-                >
-                  Settings &gt; Homepage
-                </Link>
-                . With no placements the homepage hides the Spotlight.
-              </p>
-              <SubmitButton className={`${outlineBtn} self-start`}>
-                Save settings
-              </SubmitButton>
-            </form>
-          </section>
         </div>
       </div>
     </>
