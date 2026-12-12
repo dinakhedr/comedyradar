@@ -10,11 +10,11 @@ import { Logo } from "./logo";
 import { MobileMenu } from "./mobile-menu";
 import { NAV_LINKS } from "./nav-links";
 
-export async function SiteHeader() {
+export async function SiteHeader({ transparentLogo = false }: { transparentLogo?: boolean } = {}) {
   const cities = await getCities();
   return (
     <header className="mx-auto flex max-w-[1280px] items-center justify-between gap-4 px-[18px] py-3.5 md:px-8 md:py-5">
-      <Logo />
+      <Logo transparent={transparentLogo} />
       <nav aria-label="Main" className="hidden flex-wrap gap-5 md:flex lg:gap-7">
         {NAV_LINKS.map((l) => (
           <Link key={l.href} href={l.href} className="text-base font-bold hover:text-spotlight-yellow">

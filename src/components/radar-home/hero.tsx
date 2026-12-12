@@ -49,7 +49,7 @@ export async function RadarHero() {
         </svg>
       </div>
 
-      <SiteHeader />
+      <SiteHeader transparentLogo />
 
       <div className="rh-hero-body">
         <div className="rh-scan-pill" aria-hidden={names.length === 0 || undefined}>

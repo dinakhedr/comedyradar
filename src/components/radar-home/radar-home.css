@@ -5,7 +5,8 @@
  */
 
 .rh { color: var(--white); overflow-x: clip; }
-.rh a { color: inherit; text-decoration: none; }
+/* Links in the site header keep their own colours (the yellow Sign in button, yellow hover). */
+.rh a:not(header a) { color: inherit; text-decoration: none; }
 .rh-disp { font-family: var(--font-display); font-weight: 400; text-transform: uppercase; letter-spacing: 0.02em; }
 .rh-ar { font-family: var(--font-lalezar), var(--font-nunito), sans-serif; text-transform: none; letter-spacing: 0; }
 .rh-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -38,6 +39,8 @@
 
 /* ---------- Hero ---------- */
 .rh-hero { position: relative; isolation: isolate; min-height: max(640px, 100svh); box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; background: radial-gradient(ellipse 60% 45% at 50% 82%, rgba(90, 42, 134, 0.45), transparent 70%); }
+/* The hero is a flex column, so the header needs full width to spread out like on every other page. */
+.rh-hero > header { width: 100%; box-sizing: border-box; }
 .rh-hero-bg { position: absolute; inset: 0; z-index: -1; pointer-events: none; -webkit-mask-image: linear-gradient(180deg, #000 72%, transparent 99%); mask-image: linear-gradient(180deg, #000 72%, transparent 99%); }
 .rh-ring { position: absolute; border-radius: 50%; border: 1.5px solid #5a2a86; }
 .rh-beam { position: absolute; top: 12px; width: 46%; height: 118%; transform-origin: 50% 0; -webkit-mask-image: conic-gradient(from 180deg at 50% -45px, #000 0deg 15deg, transparent 20deg 340deg, #000 345deg); mask-image: conic-gradient(from 180deg at 50% -45px, #000 0deg 15deg, transparent 20deg 340deg, #000 345deg); animation: rh-swing 8s ease-in-out infinite alternate; }
