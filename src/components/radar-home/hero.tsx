@@ -17,9 +17,9 @@ export async function RadarHero() {
   return (
     <section className="rh-hero" aria-labelledby="rh-hero-title">
       <div className="rh-hero-bg" aria-hidden="true">
-        <span className="rh-ring" style={{ top: "66%", left: "-15%", right: "-15%", height: "90%" }} />
-        <span className="rh-ring" style={{ top: "76%", left: "6%", right: "6%", height: "70%" }} />
-        <span className="rh-ring" style={{ top: "86%", left: "26%", right: "26%", height: "40%" }} />
+        <span className="rh-ring r1" />
+        <span className="rh-ring r2" />
+        <span className="rh-ring r3" />
         <span className="rh-pool" style={{ left: "20%", background: "rgba(255,214,10,.26)" }} />
         <span className="rh-pool p2" style={{ left: "50%", background: "rgba(255,77,141,.24)" }} />
         <span className="rh-beam" style={{ left: "9%", background: "linear-gradient(180deg, rgba(255,214,10,.5), rgba(255,214,10,.03) 88%)" }} />
@@ -31,10 +31,10 @@ export async function RadarHero() {
         {DUST.map(([x, y, d, pink]) => (
           <span key={`${x}-${y}`} className="rh-dust" style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${d}s`, background: pink ? "#ff4d8d" : undefined }} />
         ))}
-        <svg className="rh-mic" viewBox="0 0 80 180" aria-hidden="true">
+        <svg className="rh-mic" viewBox="0 0 80 220" aria-hidden="true">
           <g fill="none" stroke="#FFD60A" strokeWidth="4" strokeLinecap="round">
-            <path d="M40 86 V152" />
-            <path d="M40 150 L13 176 M40 150 L67 176 M40 150 V176" />
+            <path d="M40 86 V196" />
+            <path d="M40 194 L13 216 M40 194 L67 216 M40 194 V216" />
           </g>
           <rect x="33" y="80" width="14" height="9" rx="2" fill="#FFD60A" />
           <g transform="rotate(-12 40 82)">

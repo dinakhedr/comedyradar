@@ -11,7 +11,6 @@ export type ScanCard = {
   who: string;
   sub: string;
   poster: string | null;
-  badge: { label: string; tone: string } | null;
   /** "TONIGHT" or "15 DECEMBER". */
   dayLabel: string;
   time: string;
@@ -41,7 +40,6 @@ function Card({ c }: { c: ScanCard }) {
   return (
     <Link className="rh-card" href={c.href}>
       <span className="rh-card-img">
-        {c.badge && <span className={`rh-bdg ${c.badge.tone}`}>{c.badge.label}</span>}
         {c.poster ? (
           // eslint-disable-next-line @next/next/no-img-element -- posters come from Supabase Storage
           <img src={c.poster} alt="" loading="lazy" />

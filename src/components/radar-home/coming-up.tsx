@@ -5,7 +5,7 @@ import { getWeekShows } from "@/lib/data/radar-home";
 import type { ShowRow } from "@/lib/data/types";
 import { cairoMidnight, cairoParts, formatTime } from "@/lib/dates";
 import { hasArabic } from "@/lib/seo";
-import { cardBadge, joinNames, lineupRest, showHref } from "@/lib/show-display";
+import { joinNames, lineupRest, showHref } from "@/lib/show-display";
 import { WeekScan, type ScanCard, type ScanDay } from "./week-scan";
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -49,7 +49,6 @@ function toCard(show: ShowRow, todayKey: string): ScanCard {
   const starts = new Date(show.starts_at);
   const p = cairoParts(starts);
   const tonight = `${p.year}-${p.month}-${p.day}` === todayKey;
-  const badge = cardBadge(show);
   const who = show.headliner_name ? joinNames([show.headliner_name, ...lineupRest(show)]) : "";
   return {
     id: show.id,
@@ -59,7 +58,6 @@ function toCard(show: ShowRow, todayKey: string): ScanCard {
     who,
     sub: [show.venue_name, show.city_name].filter(Boolean).join(" – "),
     poster: show.poster_url,
-    badge: badge ? { label: badge.label, tone: badge.tone } : null,
     dayLabel: tonight ? "TONIGHT" : `${p.day} ${MONTHS[p.month - 1].toUpperCase()}`,
     time: formatTime(starts),
     tonight,
