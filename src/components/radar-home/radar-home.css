@@ -416,3 +416,14 @@
   .rh *, .rh *::before, .rh *::after { animation: none !important; transition: none !important; }
   .rh-seam i { left: 50%; }
 }
+
+/* ---------- Mini mic cursor (Dina's pick C, 2026-12-12) ----------
+ * Homepage only (the page that holds .rh), on devices with a mouse or trackpad.
+ * Yellow mic everywhere, pink mic over links and buttons, the usual typing
+ * cursor in text boxes. */
+@media (hover: hover) and (pointer: fine) {
+  body:has(main.rh), body:has(main.rh) * { cursor: url("/cursor/mic.svg") 6 4, auto !important; }
+  body:has(main.rh) :is(a, button, [role="button"], label, select, summary),
+  body:has(main.rh) :is(a, button, [role="button"], label, summary) * { cursor: url("/cursor/mic-link.svg") 9 3, pointer !important; }
+  body:has(main.rh) :is(input, textarea, [contenteditable="true"]) { cursor: text !important; }
+}
