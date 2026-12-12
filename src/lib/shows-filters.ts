@@ -143,9 +143,10 @@ export function showsHref(
     if (f.to) p.set("to", f.to);
   }
   if (f.zone !== "all") p.set("zone", f.zone);
-  if (f.country && base === "/shows") p.set("in", f.country.toLowerCase());
   // On /shows/city/[city] the city is part of the path.
-  if (f.city && base === "/shows") p.set("city", f.city);
+  const cityInPath = base.startsWith("/shows/city/");
+  if (f.country && !cityInPath) p.set("in", f.country.toLowerCase());
+  if (f.city && !cityInPath) p.set("city", f.city);
   if (f.comedian) p.set("comedian", f.comedian);
   else if (f.group) p.set("group", f.group);
   if (f.type !== "all") p.set("type", f.type);

@@ -1,12 +1,14 @@
 /**
  * The monthly shows calendar (/shows/calendar, Dina 2026-12-08).
- * Weeks start on Sunday. Days are Cairo days. It opens on Egypt; ?in=all shows every country.
- * Address example: /shows/calendar?month=2026-12&day=2026-12-10&in=eg&city=cairo
+ * Weeks start on Sunday. Days are Cairo days.
+ * Since 2026-12-12 (Dina: "the filters should reflect the filtered shows whatever the view is")
+ * the calendar takes the same filters as the List view, opens on all countries like the list,
+ * and switching views keeps every filter.
+ * Address example: /shows/calendar?month=2026-12&day=2026-12-10&in=eg&city=cairo&when=weekend
  */
 import { cairoParts } from "./dates";
-import { DEFAULT_FILTERS, LANGUAGE_OPTIONS, TYPE_OPTIONS, type ShowsFilters, type ShowsLanguage, type ShowsType } from "./shows-filters";
+import { parseShowsFilters, showsHref, showsWindow, type ShowsFilters } from "./shows-filters";
 
-export const CALENDAR_DEFAULT_COUNTRY = "EG";
 /** How many months ahead the › arrow can go. */
 export const CALENDAR_MONTHS_AHEAD = 12;
 /** Shows listed in a desktop day box before "+N more" (compact boxes, 2026-12-08). */
@@ -14,23 +16,16 @@ export const CALENDAR_CELL_MAX = 2;
 
 export type YearMonth = { y: number; m: number };
 
-export type CalendarFilters = {
+/** The List view's filters (sort, page and past stay at their defaults) plus the month and picked day. */
+export type CalendarFilters = ShowsFilters & {
   month: YearMonth;
   /** The picked day (YYYY-MM-DD) or null to let the page choose. */
   day: string | null;
-  /** Country code, or null for all countries. */
-  country: string | null;
-  city: string | null;
-  comedian: string | null;
-  group: string | null;
-  type: ShowsType;
-  lang: ShowsLanguage | null;
 };
 
 type Raw = Record<string, string | string[] | undefined>;
 
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)?.trim() ?? "";
-const slug = (v: string) => (/^[a-z0-9-]{1,80}$/.test(v) ? v : null);
 const pad = (n: number) => String(n).padStart(2, "0");
 
 export const monthKey = (ym: YearMonth) => `${ym.y}-${pad(ym.m)}`;
@@ -74,89 +69,112 @@ export function clampMonth(ym: YearMonth, now: Date, first: YearMonth = currentM
   return ym;
 }
 
+/**
+ * The first and last Cairo day of the When filter (null = open-ended), for the calendar.
+ * "All" covers every day, past ones included.
+ */
+export function whenDays(f: Pick<ShowsFilters, "when" | "from" | "to">, now: Date): { from: string | null; to: string | null } {
+  if (f.when === "all") return { from: null, to: null };
+  if (f.when === "dates") return { from: f.from, to: f.to };
+  const w = showsWindow(f, now, { allowPast: true });
+  return { from: cairoDayIso(w.from), to: w.to ? cairoDayIso(new Date(w.to.getTime() - 1)) : null };
+}
+
+/** The month the calendar opens on: this month, or the first month of the When filter (before clamping). */
+export function defaultMonth(f: Pick<ShowsFilters, "when" | "from" | "to">, now: Date): YearMonth {
+  const start = whenDays(f, now).from;
+  return start ? monthOfDay(start) : currentMonth(now);
+}
+
 /** Reads the calendar from the address; anything unknown falls back to the default. */
 export function parseCalendarFilters(raw: Raw, now: Date, firstShown: YearMonth = currentMonth(now)): CalendarFilters {
+  const shared: ShowsFilters = { ...parseShowsFilters(raw), sort: "date", page: 1, past: false };
   const mm = /^(\d{4})-(\d{2})$/.exec(first(raw.month));
-  const asked = mm && Number(mm[2]) >= 1 && Number(mm[2]) <= 12 ? { y: Number(mm[1]), m: Number(mm[2]) } : currentMonth(now);
-  const month = clampMonth(asked, now, firstShown);
+  const month =
+    mm && Number(mm[2]) >= 1 && Number(mm[2]) <= 12
+      ? clampMonth({ y: Number(mm[1]), m: Number(mm[2]) }, now, firstShown)
+      : clampMonth(defaultMonth(shared, now), now, firstShown);
   const dayRaw = first(raw.day);
   const dayNum = Number(dayRaw.slice(8));
   const day =
     /^\d{4}-\d{2}-\d{2}$/.test(dayRaw) && dayRaw.startsWith(`${monthKey(month)}-`) && dayNum >= 1 && dayNum <= daysIn(month)
       ? dayRaw
       : null;
-  const inRaw = first(raw.in).toLowerCase();
-  const country = inRaw === "all" ? null : /^[a-z]{2}$/.test(inRaw) ? inRaw.toUpperCase() : CALENDAR_DEFAULT_COUNTRY;
-  const comedian = slug(first(raw.comedian));
-  const typeRaw = first(raw.type);
-  return {
-    month,
-    day,
-    country,
-    city: slug(first(raw.city)),
-    comedian,
-    group: comedian ? null : slug(first(raw.group)),
-    type: TYPE_OPTIONS.some((t) => t.value === typeRaw) ? (typeRaw as ShowsType) : "all",
-    lang: (LANGUAGE_OPTIONS.find((o) => o.value === first(raw.lang))?.value ?? null) as ShowsLanguage | null,
-  };
+  return { ...shared, month, day };
 }
 
-/** The address of the calendar; the defaults (this month, Egypt) are left out. */
+const WHEN_KEYS = ["when", "from", "to"] as const;
+
+/**
+ * The address of the calendar. The filters are written as on the List view; the month only
+ * when it is not the one the calendar opens on. Changing the When filter goes to its first month.
+ */
 export function calendarHref(f: CalendarFilters, change: Partial<CalendarFilters> = {}, now = new Date()): string {
-  const n = { ...f, ...("month" in change && !("day" in change) ? { day: null } : {}), ...change };
-  const p = new URLSearchParams();
-  if (monthKey(n.month) !== monthKey(currentMonth(now))) p.set("month", monthKey(n.month));
+  const whenChanged = WHEN_KEYS.some((k) => k in change);
+  const n: CalendarFilters = {
+    ...f,
+    ...("month" in change && !("day" in change) ? { day: null } : {}),
+    ...change,
+    sort: "date",
+    page: 1,
+    past: false,
+  };
+  if (whenChanged && !("month" in change)) {
+    n.month = defaultMonth(n, now);
+    n.day = null;
+  }
+  const p = new URLSearchParams(showsHref(n, {}, "/shows/calendar").split("?")[1] ?? "");
+  if (monthKey(n.month) !== monthKey(defaultMonth(n, now))) p.set("month", monthKey(n.month));
   if (n.day) p.set("day", n.day);
-  if (n.country !== CALENDAR_DEFAULT_COUNTRY) p.set("in", n.country ? n.country.toLowerCase() : "all");
-  if (n.city) p.set("city", n.city);
-  if (n.comedian) p.set("comedian", n.comedian);
-  else if (n.group) p.set("group", n.group);
-  if (n.type !== "all") p.set("type", n.type);
-  if (n.lang) p.set("lang", n.lang);
   const qs = p.toString();
   return qs ? `/shows/calendar?${qs}` : "/shows/calendar";
 }
 
-/** The same filters as All shows filters (the whole month as "Pick dates"), for the database query. */
-export function calendarToShowsFilters(f: CalendarFilters): ShowsFilters {
+/**
+ * The database filters for the month on screen: the month's days, narrowed to the When
+ * filter's days. Null when the When filter leaves no day of this month.
+ */
+export function calendarToShowsFilters(f: CalendarFilters, now: Date): ShowsFilters | null {
+  const monthFrom = dayIso(f.month.y, f.month.m, 1);
+  const monthTo = dayIso(f.month.y, f.month.m, daysIn(f.month));
+  const w = whenDays(f, now);
+  const from = w.from && w.from > monthFrom ? w.from : monthFrom;
+  const to = w.to && w.to < monthTo ? w.to : monthTo;
+  if (from > to) return null;
   return {
-    ...DEFAULT_FILTERS,
+    q: f.q,
     when: "dates",
-    from: dayIso(f.month.y, f.month.m, 1),
-    to: dayIso(f.month.y, f.month.m, daysIn(f.month)),
+    from,
+    to,
+    zone: f.zone,
     country: f.country,
     city: f.city,
     comedian: f.comedian,
     group: f.group,
     type: f.type,
     lang: f.lang,
+    hideSoldOut: f.hideSoldOut,
+    sort: "date",
+    page: 1,
+    past: false,
   };
 }
 
-/** The List view address with the calendar's filters (the month is not kept). */
-export function listHrefFromCalendar(f: CalendarFilters): string {
-  const p = new URLSearchParams();
-  if (f.country) p.set("in", f.country.toLowerCase());
-  if (f.city) p.set("city", f.city);
-  if (f.comedian) p.set("comedian", f.comedian);
-  else if (f.group) p.set("group", f.group);
-  if (f.type !== "all") p.set("type", f.type);
-  if (f.lang) p.set("lang", f.lang);
-  const qs = p.toString();
-  return qs ? `/shows?${qs}` : "/shows";
+/** A day is inside the When filter (the calendar dims the others). */
+export function inWhen(iso: string, f: Pick<ShowsFilters, "when" | "from" | "to">, now: Date): boolean {
+  const w = whenDays(f, now);
+  return (!w.from || iso >= w.from) && (!w.to || iso <= w.to);
 }
 
-/** The Calendar view address with the All shows filters that the calendar knows. */
-export function calendarHrefFromList(f: ShowsFilters): string {
-  const p = new URLSearchParams();
-  if (f.country && f.country !== CALENDAR_DEFAULT_COUNTRY) p.set("in", f.country.toLowerCase());
-  if (f.city) p.set("city", f.city);
-  if (f.comedian) p.set("comedian", f.comedian);
-  else if (f.group) p.set("group", f.group);
-  if (f.type !== "all") p.set("type", f.type);
-  if (f.lang) p.set("lang", f.lang);
-  const qs = p.toString();
-  return qs ? `/shows/calendar?${qs}` : "/shows/calendar";
+/** The List view address with every calendar filter (the month and day are not kept). */
+export function listHrefFromCalendar(f: CalendarFilters): string {
+  return showsHref({ ...f, sort: "date", page: 1, past: false }, {}, "/shows");
+}
+
+/** The Calendar view address with every List view filter (sort, page and past shows are list-only). */
+export function calendarHrefFromList(f: ShowsFilters, now = new Date()): string {
+  const shared: ShowsFilters = { ...f, sort: "date", page: 1, past: false };
+  return calendarHref({ ...shared, month: defaultMonth(shared, now), day: null }, {}, now);
 }
 
 export function daysIn(ym: YearMonth): number {

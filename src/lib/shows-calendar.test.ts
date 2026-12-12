@@ -7,6 +7,7 @@ import {
   calendarToShowsFilters,
   dayHeading,
   groupByDay,
+  inWhen,
   listHrefFromCalendar,
   monthWeeks,
   parseCalendarFilters,
@@ -22,17 +23,27 @@ import {
 const now = new Date("2026-12-08T19:00:00Z");
 
 describe("parseCalendarFilters", () => {
-  it("opens on this month and Egypt", () => {
+  it("opens on this month and all countries, like the List view", () => {
     const f = parseCalendarFilters({}, now);
     expect(f.month).toEqual({ y: 2026, m: 12 });
-    expect(f.country).toBe("EG");
+    expect(f.country).toBeNull();
     expect(f.day).toBeNull();
   });
-  it("reads all countries, a month and a day", () => {
-    const f = parseCalendarFilters({ in: "all", month: "2027-01", day: "2027-01-15" }, now);
-    expect(f.country).toBeNull();
+  it("reads a country, a month and a day; old ?in=all links still mean all countries", () => {
+    const f = parseCalendarFilters({ in: "eg", month: "2027-01", day: "2027-01-15" }, now);
+    expect(f.country).toBe("EG");
     expect(f.month).toEqual({ y: 2027, m: 1 });
     expect(f.day).toBe("2027-01-15");
+    expect(parseCalendarFilters({ in: "all" }, now).country).toBeNull();
+  });
+  it("reads every List view filter", () => {
+    const f = parseCalendarFilters({ q: "momo", zone: "local", soldout: "hide", when: "weekend", sort: "new", page: "3", past: "1" }, now);
+    expect(f).toMatchObject({ q: "momo", zone: "local", hideSoldOut: true, when: "weekend", sort: "date", page: 1, past: false });
+  });
+  it("opens on the first month of the When filter", () => {
+    expect(parseCalendarFilters({ when: "next" }, now).month).toEqual({ y: 2027, m: 1 });
+    expect(parseCalendarFilters({ when: "dates", from: "2027-03-05" }, now).month).toEqual({ y: 2027, m: 3 });
+    expect(parseCalendarFilters({ when: "next", month: "2027-02" }, now).month).toEqual({ y: 2027, m: 2 });
   });
   it("keeps months between this month and 12 months ahead", () => {
     expect(parseCalendarFilters({ month: "2025-05" }, now).month).toEqual({ y: 2026, m: 12 });
@@ -60,10 +71,17 @@ describe("calendarHref", () => {
   });
   it("adds month, day, country and filters", () => {
     expect(calendarHref(f, { month: { y: 2027, m: 1 } }, now)).toBe("/shows/calendar?month=2027-01");
-    expect(calendarHref(f, { country: null }, now)).toBe("/shows/calendar?in=all");
+    expect(calendarHref(f, { country: "EG" }, now)).toBe("/shows/calendar?in=eg");
     expect(calendarHref(f, { day: "2026-12-10", city: "cairo", comedian: "momos" }, now)).toBe(
-      "/shows/calendar?day=2026-12-10&city=cairo&comedian=momos",
+      "/shows/calendar?city=cairo&comedian=momos&day=2026-12-10",
     );
+    expect(calendarHref(f, { q: "momo", zone: "inbound", hideSoldOut: true }, now)).toBe("/shows/calendar?q=momo&zone=inbound&soldout=hide");
+  });
+  it("goes to the When filter's first month and leaves it out of the address", () => {
+    const jan = { ...f, month: { y: 2027, m: 2 } };
+    expect(calendarHref(jan, { when: "next" }, now)).toBe("/shows/calendar?when=next");
+    expect(calendarHref(jan, { when: "all" }, now)).toBe("/shows/calendar");
+    expect(calendarHref(jan, { city: "cairo" }, now)).toBe("/shows/calendar?city=cairo&month=2027-02");
   });
   it("clears the day when the month changes", () => {
     const g = { ...f, day: "2026-12-10" };
@@ -72,20 +90,34 @@ describe("calendarHref", () => {
 });
 
 describe("switching between List and Calendar", () => {
-  it("keeps country, city and performer", () => {
-    const list = parseShowsFilters({ in: "lb", city: "beirut", comedian: "x", when: "weekend" });
-    expect(calendarHrefFromList(list)).toBe("/shows/calendar?in=lb&city=beirut&comedian=x");
-    expect(calendarHrefFromList(parseShowsFilters({}))).toBe("/shows/calendar");
-    const cal = parseCalendarFilters({ city: "cairo" }, now);
-    expect(listHrefFromCalendar(cal)).toBe("/shows?in=eg&city=cairo");
-    expect(listHrefFromCalendar(parseCalendarFilters({ in: "all" }, now))).toBe("/shows");
+  it("keeps every filter both ways", () => {
+    const list = parseShowsFilters({ q: "momo", in: "lb", city: "beirut", comedian: "x", when: "weekend", zone: "outbound", soldout: "hide", sort: "new", page: "2" });
+    expect(calendarHrefFromList(list, now)).toBe("/shows/calendar?q=momo&when=weekend&zone=outbound&in=lb&city=beirut&comedian=x&soldout=hide");
+    expect(calendarHrefFromList(parseShowsFilters({}), now)).toBe("/shows/calendar");
+    expect(calendarHrefFromList(parseShowsFilters({ past: "1", city: "cairo" }), now)).toBe("/shows/calendar?city=cairo");
+    const cal = parseCalendarFilters({ city: "cairo", in: "eg", when: "next", lang: "arabic", month: "2027-02", day: "2027-02-03" }, now);
+    expect(listHrefFromCalendar(cal)).toBe("/shows?when=next&in=eg&city=cairo&lang=arabic");
+    expect(listHrefFromCalendar(parseCalendarFilters({}, now))).toBe("/shows");
   });
 });
 
 describe("calendarToShowsFilters", () => {
   it("asks for the whole month", () => {
-    const s = calendarToShowsFilters(parseCalendarFilters({ month: "2027-02" }, now));
-    expect(s).toMatchObject({ when: "dates", from: "2027-02-01", to: "2027-02-28", country: "EG" });
+    const s = calendarToShowsFilters(parseCalendarFilters({ month: "2027-02", in: "eg", zone: "local" }, now), now);
+    expect(s).toMatchObject({ when: "dates", from: "2027-02-01", to: "2027-02-28", country: "EG", zone: "local" });
+  });
+  it("narrows the month to the When filter's days", () => {
+    const s = calendarToShowsFilters(parseCalendarFilters({ when: "dates", from: "2026-12-20", to: "2027-01-05" }, now), now);
+    expect(s).toMatchObject({ from: "2026-12-20", to: "2026-12-31" });
+    // 8 Dec 2026 is a Tuesday: this weekend is Fri 11 and Sat 12 Dec.
+    expect(calendarToShowsFilters(parseCalendarFilters({ when: "weekend" }, now), now)).toMatchObject({ from: "2026-12-11", to: "2026-12-12" });
+    expect(calendarToShowsFilters(parseCalendarFilters({ when: "next", month: "2026-12" }, now), now)).toBeNull();
+  });
+  it("knows which days are inside the When filter", () => {
+    const f = parseCalendarFilters({ when: "weekend" }, now);
+    expect(inWhen("2026-12-11", f, now)).toBe(true);
+    expect(inWhen("2026-12-10", f, now)).toBe(false);
+    expect(inWhen("2026-12-01", parseCalendarFilters({}, now), now)).toBe(true);
   });
 });
 
