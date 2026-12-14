@@ -77,6 +77,9 @@ export type EditableShow = {
   venue_id: string | null;
   ticket_url: string | null;
   free_entry: boolean;
+  booking_phone: string | null;
+  booking_whatsapp: boolean;
+  booking_calls: boolean;
   price_min: number | null;
   price_max: number | null;
   currency: string;
@@ -105,6 +108,7 @@ export async function getEditableShow(id: string): Promise<EditableShow | null> 
     .select(
       "id, slug, title, description, starts_at, doors_at, city_id, venue_id, ticket_url, price_min, price_max, currency, language, " +
         "age_rating, good_to_know, poster_url, poster_tall_url, status, signal, signal_request, tour_id, equal_lineup, free_entry, added_by_venue_id, " +
+        "booking_phone, booking_whatsapp, booking_calls, " +
         "show_performers(comedian_id, group_id, billing_order, link_status, is_special_guest, comedians(name), comedy_groups(name))",
     )
     .eq("id", id)
@@ -122,6 +126,9 @@ export async function getEditableShow(id: string): Promise<EditableShow | null> 
     good_to_know: s.good_to_know ?? [],
     equal_lineup: s.equal_lineup === true,
     free_entry: s.free_entry === true,
+    booking_phone: s.booking_phone ?? null,
+    booking_whatsapp: s.booking_whatsapp !== false,
+    booking_calls: s.booking_calls !== false,
     performer: main ? (main.group_id ? `g:${main.group_id}` : `c:${main.comedian_id}`) : null,
     lineup: sorted
       .slice(1)
@@ -189,7 +196,7 @@ export async function getMyShows(f: ShowsListFilters): Promise<ShowsList> {
     supabase
       .from("shows")
       .select(
-        "id, slug, title, starts_at, status, signal, signal_request, ticket_url, tour_id, city_id, cities(name), venues(name), tours(name), " +
+        "id, slug, title, starts_at, status, signal, signal_request, ticket_url, tour_id, city_id, cities(name), venues!shows_venue_id_fkey(name), tours(name), " +
           "show_performers(billing_order, comedians(name), comedy_groups(name))",
       )
       .in("id", ids.slice(0, 1000))

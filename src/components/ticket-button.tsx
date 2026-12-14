@@ -17,6 +17,8 @@ const sizes = {
  * Ticket links open the official seller in a new tab and send `get_tickets_click`.
  * Free Entry shows (Dina, 2026-12-02, option B): a pink ticket icon with "Free Entry"
  * ("Free" with `shortLabels`), plain text rather than a button.
+ * Booking by phone (Dina, 2026-12-09): "Book" opens the show page, where the WhatsApp
+ * and Call buttons are, so nobody calls from a card by mistake.
  */
 export function TicketButton({
   show,
@@ -53,11 +55,18 @@ export function TicketButton({
       </span>
     );
   }
-  const link = ticketLink(show);
   const look = outline
     ? "border-2 border-spotlight-yellow text-spotlight-yellow hover:bg-spotlight-yellow hover:text-radar-purple"
     : "bg-spotlight-yellow text-radar-purple hover:bg-white";
   const cls = `inline-flex min-h-11 items-center rounded-button font-extrabold ${look} ${sizes[size]} ${width}`;
+  if (show.booking_phone) {
+    return (
+      <Link href={showHref(show)} className={cls} aria-label={`Book ${show.title}`}>
+        Book
+      </Link>
+    );
+  }
+  const link = ticketLink(show);
   if (link.external) {
     return (
       <TrackedLink

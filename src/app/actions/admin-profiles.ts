@@ -33,6 +33,16 @@ async function run(fn: string, args: Record<string, unknown>): Promise<string> {
   return String(data);
 }
 
+/** House icon: put a comedian in the homepage "Comedians to track" section, or take them off. */
+export async function setComedianHomepage(form: FormData): Promise<void> {
+  await requireSuperAdmin();
+  const id = text(form.get("id"));
+  const on = text(form.get("on"));
+  if (!UUID.test(id) || (on !== "1" && on !== "0")) return back(form, "error");
+  const r = await run("admin_set_comedian_homepage", { p_id: id, p_on: on === "1" });
+  back(form, Number(r) > 0 ? (on === "1" ? "home_on" : "home_off") : "error");
+}
+
 export async function setProfileStatus(form: FormData): Promise<void> {
   await requireSuperAdmin();
   const kind = text(form.get("kind"));

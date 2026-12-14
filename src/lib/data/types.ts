@@ -30,6 +30,10 @@ export type ShowRow = {
   free_entry: boolean;
   /** "Show all comedians equally": the card lists the whole lineup, not just the main act. */
   equal_lineup: boolean;
+  /** Booking by phone (no ticket link): digits with country code, and which buttons show. */
+  booking_phone?: string | null;
+  booking_whatsapp?: boolean;
+  booking_calls?: boolean;
 };
 
 export type TourRow = {

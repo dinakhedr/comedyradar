@@ -80,3 +80,19 @@ describe("showZone", () => {
     expect(showZone(false, true)).toBe("outbound");
   });
 });
+
+describe("checkShow booking by phone", () => {
+  it("keeps the number and drops the ticket link", () => {
+    const r = checkShow({ ...base, booking: "phone", booking_phone: "010 1234 5678", booking_whatsapp: "on", ticket_url: "https://t.example.com" }, { now });
+    expect(r.values).toMatchObject({ ticket_url: null, booking_phone: "201012345678", booking_whatsapp: true, booking_calls: false });
+  });
+  it("needs a valid number and at least one way", () => {
+    expect(checkShow({ ...base, booking: "phone", booking_phone: "", booking_whatsapp: "on" }, { now }).errors.booking_phone).toBeTruthy();
+    expect(checkShow({ ...base, booking: "phone", booking_phone: "12", booking_calls: "on" }, { now }).errors.booking_phone).toBeTruthy();
+    expect(checkShow({ ...base, booking: "phone", booking_phone: "01012345678" }, { now }).errors.booking_phone).toBe("Please tick WhatsApp, Calls or both.");
+  });
+  it("drops the number when booking is by ticket link", () => {
+    const r = checkShow({ ...base, booking: "link", booking_phone: "010 1234 5678", ticket_url: "https://t.example.com" }, { now });
+    expect(r.values).toMatchObject({ ticket_url: "https://t.example.com/", booking_phone: null });
+  });
+});

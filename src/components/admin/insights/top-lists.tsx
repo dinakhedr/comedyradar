@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { card } from "@/components/dashboard/ui";
 import { ExternalIcon } from "@/components/icons";
-import { itemHref, PUBLIC_BASE, showRate, type ItemKind, type PeriodKey, type TopLists, type TopPage, type TopShow } from "@/lib/insights";
+import type { TicketSitesRange } from "@/lib/data/admin";
+import { itemHref, PUBLIC_BASE, showRate, type ItemKind, type Period, type TopLists, type TopPage, type TopShow } from "@/lib/insights";
 
 const heading = "text-heading font-extrabold";
 const n = (v: number) => v.toLocaleString("en");
@@ -9,7 +10,7 @@ const date = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "
 const link = "font-bold underline decoration-radar-purple/25 underline-offset-2 hover:decoration-radar-purple";
 
 /** Name opens its Insights; the small arrow opens the public page in a new tab. */
-function ItemLink({ kind, slug, name, period }: { kind: ItemKind; slug: string; name: string; period: PeriodKey }) {
+function ItemLink({ kind, slug, name, period }: { kind: ItemKind; slug: string; name: string; period: Period }) {
   return (
     <>
       <Link href={itemHref(kind, slug, period)} className={`${link} min-w-0 break-words`}>
@@ -28,7 +29,7 @@ function ItemLink({ kind, slug, name, period }: { kind: ItemKind; slug: string; 
   );
 }
 
-function PageList({ id, title, rows, kind, empty, period }: { id: string; title: string; rows: TopPage[]; kind: ItemKind; empty: string; period: PeriodKey }) {
+function PageList({ id, title, rows, kind, empty, period }: { id: string; title: string; rows: TopPage[]; kind: ItemKind; empty: string; period: Period }) {
   return (
     <section aria-labelledby={id} className={`${card} flex flex-col gap-3`}>
       <h2 id={id} className={heading}>
@@ -67,7 +68,7 @@ function PageList({ id, title, rows, kind, empty, period }: { id: string; title:
   );
 }
 
-export function ShowTable({ id, title, rows, note, period, empty = "No show views in this period." }: { id: string; title: string; rows: TopShow[]; note: string; period: PeriodKey; empty?: string }) {
+export function ShowTable({ id, title, rows, note, period, empty = "No show views in this period." }: { id: string; title: string; rows: TopShow[]; note: string; period: Period; empty?: string }) {
   return (
     <section aria-labelledby={id} className={`${card} flex flex-col gap-3`}>
       <h2 id={id} className={heading}>
@@ -117,14 +118,59 @@ export function ShowTable({ id, title, rows, note, period, empty = "No show view
   );
 }
 
-/** Part 4: most viewed pages and shows with most ticket clicks. */
-export function TopListsSection({ top, period }: { top: TopLists | null; period: PeriodKey }) {
+/**
+ * Ticket clicks per ticket site for the chosen dates: every site (Platinumlist city sites
+ * as one), plus clicks that came before sites were counted, so the list adds up to the total.
+ */
+export function TicketSites({ data }: { data: TicketSitesRange | null }) {
+  return (
+    <section aria-labelledby="ticket-sites" className={`${card} flex scroll-mt-6 flex-col gap-3`}>
+      <h2 id="ticket-sites" className={heading}>
+        Ticket clicks by site
+      </h2>
+      {!data ? (
+        <p className="text-sm text-radar-purple/75">Ticket sites could not be loaded. Please reload the page.</p>
+      ) : data.total === 0 ? (
+        <p className="text-sm text-radar-purple/75">No ticket clicks in this period.</p>
+      ) : (
+        <ul className="flex flex-col divide-y divide-lavender text-sm">
+          {data.sites.map((s) => (
+            <li key={s.site} className="flex min-h-10 items-center gap-3 py-1.5">
+              <span className="min-w-0 flex-1 truncate font-bold">{s.site}</span>
+              <span className="shrink-0 text-xs text-radar-purple/70">
+                {n(s.shows)} {s.shows === 1 ? "show" : "shows"}
+              </span>
+              <span className="min-w-9 rounded-full bg-lavender px-2 text-center font-extrabold">{n(s.clicks)}</span>
+            </li>
+          ))}
+          {data.unrecorded > 0 && (
+            <li className="flex min-h-10 items-center gap-3 py-1.5" title="These clicks came before Comedy Radar started noting the ticket site (27 Nov 2026).">
+              <span className="min-w-0 flex-1 font-bold text-radar-purple/70">Site not recorded</span>
+              <span className="min-w-9 rounded-full bg-lavender px-2 text-center font-extrabold">{n(data.unrecorded)}</span>
+            </li>
+          )}
+          <li className="flex min-h-10 items-center gap-3 border-t-2 border-radar-purple pt-2 font-extrabold">
+            <span className="flex-1">Total</span>
+            <span className="min-w-9 px-2 text-center">{n(data.total)}</span>
+          </li>
+        </ul>
+      )}
+      <p className="text-sm text-radar-purple/75">Every ticket link carries utm_source=comedyradar, so ticket sites can see these buyers in their own reports.</p>
+    </section>
+  );
+}
+
+/** Part 4: most viewed pages and shows with most ticket clicks, with ticket clicks by site beside them. */
+export function TopListsSection({ top, period, sites }: { top: TopLists | null; period: Period; sites: TicketSitesRange | null }) {
   if (!top) return <p className={card}>The top lists could not be loaded. Please reload the page.</p>;
   return (
     <>
-      <div className="grid gap-6 xl:grid-cols-2">
-        <ShowTable id="top-shows" title="Most viewed shows" period={period} rows={top.shows} note="People are counted since 6 Dec 2026." />
-        <ShowTable id="top-clicks" title="Most ticket clicks" period={period} rows={top.clicks} note="Click rate = ticket clicks per show page view." />
+      <ShowTable id="top-shows" title="Most viewed shows" period={period} rows={top.shows} note="People are counted since 6 Dec 2026." />
+      <div className="grid gap-6 xl:grid-cols-3">
+        <div className="min-w-0 xl:col-span-2">
+          <ShowTable id="top-clicks" title="Most ticket clicks" period={period} rows={top.clicks} note="Click rate = ticket clicks per show page view." />
+        </div>
+        <TicketSites data={sites} />
       </div>
       <div className="grid gap-6 lg:grid-cols-3">
         <PageList id="top-comedians" title="Most viewed comedians" period={period} rows={top.comedians} kind="comedian" empty="No comedian page views in this period." />

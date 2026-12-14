@@ -52,6 +52,7 @@ Rules: never yellow text on white; never white text on yellow. Proportions about
 
 - Website, Instagram, Facebook, TikTok, YouTube, WhatsApp and Share are **square outline icon buttons** (44 × 44, plum border, yellow on hover) with a hover name and a screen-reader label. Only real actions with words stay as text buttons (Get directions, Add to calendar, See all dates).
 - In code: `IconLink` / `ICON_BTN` in `src/components/icon-link.tsx`, `ShareButton`, `SocialLinks`; icons in `src/components/icons.tsx`.
+- Podcast listen links (comedian pages) are **app tiles**: each platform's own app icon in a 48 × 48 rounded square (44 × 44 on phones), with the platform name on hover and "Listen on …" as the screen-reader label; yellow ring on hover and focus. In code: `PodcastTile` in `src/components/podcast-tile.tsx`; the Anghami tile is `public/brand/platforms/anghami.png`.
 - Venue logos: square, "Clean" style (rounded corners, soft shadow, no frame), `VenueLogo` in `src/components/venue-logo.tsx`.
 
 ## Messages (success and error)

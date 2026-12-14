@@ -12,7 +12,8 @@ export const LISTING_CACHE = { stale: 60, revalidate: 600, expire: 3600 };
 export const SHOW_COLUMNS =
   "id, slug, title, starts_at, status, zone, display_signal, ticket_url, poster_url, tour_id, " +
   "city_name, city_slug, country_code, venue_name, headliner_type, headliner_name, headliner_slug, " +
-  "headliner_photo_url, headliner_is_club, headliner_is_organiser, comedian_ids, group_ids, performer_count, lineup_names, free_entry, equal_lineup";
+  "headliner_photo_url, headliner_is_club, headliner_is_organiser, comedian_ids, group_ids, performer_count, lineup_names, free_entry, equal_lineup, " +
+  "booking_phone, booking_whatsapp, booking_calls";
 
 export type HomeSettings = {
   spotlightSlides: number;
@@ -21,6 +22,12 @@ export type HomeSettings = {
   trackCount: number;
   toursCount: number;
   venuesCount: number;
+  /** Homepage v3: seconds for one sweep of Coming up this week (10 to 90). */
+  comingUpScanSeconds: number;
+  /** Homepage v3: seconds the lock stays on each comedian in Comedians to track (1 to 5, one decimal). */
+  trackLockSeconds: number;
+  /** Homepage v3: seconds the Venues dial stays on each venue (2 to 10, one decimal). */
+  venueDialSeconds: number;
   defaultCity: string;
 };
 
@@ -31,6 +38,9 @@ const DEFAULT_SETTINGS: HomeSettings = {
   trackCount: 6,
   toursCount: 4,
   venuesCount: 6,
+  comingUpScanSeconds: 24,
+  trackLockSeconds: 1.9,
+  venueDialSeconds: 3.5,
   defaultCity: "cairo",
 };
 
@@ -53,6 +63,9 @@ export async function getHomeSettings(): Promise<HomeSettings> {
     trackCount: num("track_count", 6),
     toursCount: num("tours_count", 4),
     venuesCount: num("venues_count", 6),
+    comingUpScanSeconds: Math.min(Math.max(num("coming_up_scan_s", 24), 10), 90),
+    trackLockSeconds: Math.min(Math.max(num("track_lock_s", 1.9), 1), 5),
+    venueDialSeconds: Math.min(Math.max(num("venue_dial_s", 3.5), 2), 10),
     defaultCity: typeof map.get("default_city") === "string" ? (map.get("default_city") as string) : "cairo",
   };
 }
@@ -73,13 +86,28 @@ export async function getCities(): Promise<City[]> {
   });
 }
 
-/** Coming up: the next N published shows for the hero filters, soonest first. */
+/**
+ * Coming up: the next N published shows for the hero filters, soonest first.
+ * "past" (the Past shows pill, Dina 2026-12-09): the last N shows, newest first.
+ */
 export async function getComingUp(when: HomeWhen, city: string | null, limit: number, country: string | null = null): Promise<ShowRow[]> {
   "use cache";
   cacheLife(LISTING_CACHE);
   cacheTag("shows");
   const db = createPublicClient();
   if (!db) return [];
+  if (when === "past") {
+    let past = db
+      .from("v_public_shows")
+      .select(SHOW_COLUMNS)
+      .lt("starts_at", new Date().toISOString())
+      .eq("on_homepage", true);
+    if (city) past = past.eq("city_slug", city);
+    else if (country) past = past.eq("country_code", country);
+    const { data, error } = await past.order("starts_at", { ascending: false }).limit(limit);
+    if (error) console.error("getComingUp past", error.message);
+    return (data ?? []) as unknown as ShowRow[];
+  }
   // No chip picked: the next shows whatever their date (no "this month" limit).
   const { from, to } = homeWindow(when, new Date());
   let q = db
@@ -112,21 +140,26 @@ export async function getSpotlight(slots: number): Promise<SpotlightSlide<ShowRo
   });
 }
 
-/** On tour: tours with at least one upcoming show, by next show date. */
+/**
+ * On tour: tours with at least one upcoming show, by next show date. The view
+ * already leaves out a tour once all its dates are past. Only tours switched on
+ * with the house icon in Admin > Shows and tours > Tours count (Dina, 2026-12-12).
+ */
 export async function getActiveTours(limit = 4): Promise<TourRow[]> {
   "use cache";
   cacheLife(LISTING_CACHE);
   cacheTag("tours");
   const db = createPublicClient();
   if (!db) return [];
-  const { data, error } = await db
-    .from("v_tours")
-    .select(
-      "id, slug, name, poster_url, owner_type, owner_name, owner_slug, owner_photo_url, owner_is_club, owner_is_organiser, first_show_at, " +
-        "last_show_at, next_show_at, show_count, country_count, cities",
-    )
-    .order("next_show_at")
-    .limit(limit);
+  const cols =
+    "id, slug, name, poster_url, owner_type, owner_name, owner_slug, owner_photo_url, owner_is_club, owner_is_organiser, first_show_at, " +
+    "last_show_at, next_show_at, show_count, country_count, cities, next_city_name";
+  const first = await db.from("v_tours").select(cols).eq("on_homepage", true).order("next_show_at").limit(limit);
+  let { data, error } = first;
+  // A database without the flag yet: every tour counts as on.
+  if (error && /on_homepage/.test(error.message)) {
+    ({ data, error } = await db.from("v_tours").select(cols).order("next_show_at").limit(limit));
+  }
   if (error) console.error("getActiveTours", error.message);
   return (data ?? []) as unknown as TourRow[];
 }

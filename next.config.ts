@@ -22,6 +22,16 @@ const nextConfig: NextConfig = {
     // the forms also shrink big posters in the browser before sending.
     serverActions: { bodySizeLimit: "4mb" },
   },
+  // The previous homepage stays reachable as a draft (Dina, 2026-12-12).
+  async rewrites() {
+    return {
+      beforeFiles: [
+        { source: "/", has: [{ type: "query", key: "version", value: "oldhome" }], destination: "/home-old" },
+      ],
+      afterFiles: [],
+      fallback: [],
+    };
+  },
   // Admin Profiles was split into Comedians and Groups: old links still work.
   async redirects() {
     return [

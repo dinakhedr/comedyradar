@@ -860,6 +860,8 @@ select public.record_page_stat('spotlight_click', '40000000-0000-0000-0000-00000
 reset role;
 select pg_temp.check((select impressions = 1 and clicks = 1 from public.spotlight_placements where client_name = 'Promoter'),
   'visitors add Spotlight views and clicks to the live placement');
+select pg_temp.check((select sum(count) = 1 from public.spotlight_clicks where show_id = '40000000-0000-0000-0000-000000000001'),
+  'a Spotlight click is also counted for its day');
 set local role authenticated;
 set local request.jwt.claim.aal = 'aal2';
 select pg_temp.check(public.admin_end_placement((select id from public.spotlight_placements where client_name = 'Promoter')) = 'ended',
@@ -1044,14 +1046,14 @@ reset role;
 
 -- Ticket clicks per ticket site (ticket referrals).
 insert into public.shows (id, slug, title, starts_at, city_id, zone, market_country_id, status, signal, ticket_url)
-values ('40000000-0000-0000-0000-0000000000f1', 'ticket-site-test', 'Ticket Site Test', now() + interval '2 days',
+values ('40000000-0000-0000-0000-00000000b0b1', 'ticket-site-test', 'Ticket Site Test', now() + interval '2 days',
         '20000000-0000-0000-0000-000000000001', 'local', '10000000-0000-0000-0000-000000000001', 'published', 'strong',
         'https://WWW.TicketsMarche.com/event/9?x=1');
 update public.shows set status = 'published', ticket_url = 'https://www.ticketsmarche.com/event/9?x=1'
-where id = '40000000-0000-0000-0000-0000000000f1';
+where id = '40000000-0000-0000-0000-00000000b0b1';
 set local role anon;
-select public.record_page_stat('ticket_click', '40000000-0000-0000-0000-0000000000f1');
-select public.record_page_stat('ticket_click', '40000000-0000-0000-0000-0000000000f1');
+select public.record_page_stat('ticket_click', '40000000-0000-0000-0000-00000000b0b1');
+select public.record_page_stat('ticket_click', '40000000-0000-0000-0000-00000000b0b1');
 do $$ begin
   perform 1 from public.ticket_clicks;
   raise exception 'FAILED: anon read ticket clicks';
@@ -1060,7 +1062,7 @@ exception when insufficient_privilege then
 end $$;
 reset role;
 select pg_temp.check((select count(*) = 1 and sum(count) = 2 and min(site) = 'ticketsmarche.com' from public.ticket_clicks
-                      where show_id = '40000000-0000-0000-0000-0000000000f1'),
+                      where show_id = '40000000-0000-0000-0000-00000000b0b1'),
   'a ticket click is counted for the ticket site of the show''s own link');
 select pg_temp.check(private.ticket_site('http://user@tix.example.com:8080/a') = 'tix.example.com'
                      and private.ticket_site('not a link') is null,
@@ -1074,6 +1076,30 @@ select pg_temp.check((select (e ->> 'clicks')::int = 2 and (e ->> 'shows')::int 
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
 set local request.jwt.claim.aal = '';
 select pg_temp.check(public.admin_ticket_sites() is null, 'only the super admin sees ticket clicks per site');
+select pg_temp.check(public.admin_ticket_sites_range(current_date - 30, current_date) is null
+                     and public.admin_overview_numbers(current_date - 30, current_date) is null
+                     and public.admin_attention() is null,
+  'only the super admin sees the Overview numbers, Needs attention and ticket sites by date');
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
+set local request.jwt.claim.aal = 'aal2';
+select pg_temp.check((select (r ->> 'total')::int = 2 and (r ->> 'unrecorded')::int = 0
+                             and r -> 'sites' -> 0 ->> 'site' = 'ticketsmarche.com' and (r -> 'sites' -> 0 ->> 'clicks')::int = 2
+                      from (select public.admin_ticket_sites_range(current_date - 30, current_date + 1) as r) x),
+  'ticket clicks by site for any dates add up to the total');
+select pg_temp.check(private.ticket_brand('riyadh.platinumlist.net') = 'platinumlist.net'
+                     and private.ticket_brand('platinumlist.net') = 'platinumlist.net'
+                     and private.ticket_brand('tazkarti.com') = 'tazkarti.com',
+  'Platinumlist city sites count as one site');
+select pg_temp.check((select (n ->> 'clicks')::int = 2 and (n -> 'accounts' ->> 'total')::int >= 1
+                             and (n ->> 'spotlight_clicks')::int = 1 and (n ->> 'upcoming_shows')::int >= 1
+                      from (select public.admin_overview_numbers(current_date - 30, current_date + 1) as n) x),
+  'the super admin sees the Overview numbers for the chosen dates');
+select pg_temp.check(public.admin_overview_numbers(current_date, current_date - 1) is null,
+  'reversed dates give no Overview numbers');
+select pg_temp.check((select jsonb_typeof(a -> 'queue') = 'array' and (a -> 'no_poster' ->> 'count') is not null
+                             and (a -> 'errors' ->> 'count') is not null
+                      from (select public.admin_attention() as a) x),
+  'the super admin sees Needs attention');
 reset role;
 
 -- Error log (Activity log, Errors tab).
@@ -1149,6 +1175,30 @@ select pg_temp.check(exists (select 1 from information_schema.columns where tabl
 select pg_temp.check(exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'v_spotlight' and column_name = 'free_entry'),
   'Spotlight carries Free Entry');
 
+-- ---------------------------------------------------------------- past shows (v_public_shows)
+insert into public.shows (id, slug, title, starts_at, city_id, zone, market_country_id, status)
+values ('40000000-0000-0000-0000-0000000000a7', 'past-night', 'Past Night', now() - interval '3 days',
+        '20000000-0000-0000-0000-000000000001', 'local', '10000000-0000-0000-0000-000000000001', 'published'),
+       ('40000000-0000-0000-0000-0000000000a8', 'past-draft', 'Past Draft', now() - interval '3 days',
+        '20000000-0000-0000-0000-000000000001', 'local', '10000000-0000-0000-0000-000000000001', 'draft');
+set local role anon;
+select pg_temp.check((select count(*) = 1 from public.v_public_shows where slug = 'past-night'),
+  'visitors see a past published show in the public show list');
+select pg_temp.check(not exists (select 1 from public.v_public_shows where slug = 'past-draft'),
+  'visitors never see a past draft');
+select pg_temp.check(not exists (select 1 from public.v_upcoming_shows where slug = 'past-night'),
+  'the upcoming list still leaves past shows out');
+select pg_temp.check((select count(*) from public.v_public_shows where starts_at >= now())
+                     = (select count(*) from public.v_upcoming_shows),
+  'the public list holds every upcoming show too');
+reset role;
+select pg_temp.check((select array_agg(column_name::text order by ordinal_position) from information_schema.columns
+                      where table_schema = 'public' and table_name = 'v_public_shows')
+                     = (select array_agg(column_name::text order by ordinal_position) from information_schema.columns
+                      where table_schema = 'public' and table_name = 'v_upcoming_shows'),
+  'past and upcoming lists have the same columns');
+delete from public.shows where id in ('40000000-0000-0000-0000-0000000000a7', '40000000-0000-0000-0000-0000000000a8');
+
 -- ---------------------------------------------------------------- old venue addresses
 set local role anon;
 select pg_temp.check((select count(*) >= 1 from public.venue_old_slugs), 'visitors can look up an old venue address');
@@ -1188,6 +1238,7 @@ select pg_temp.check((select count(distinct visitor) = 2 and bool_and(visitor ~ 
   'the same IP and browser on the same day get the same visitor code');
 select pg_temp.check(not exists (select 1 from public.visits where visitor like '%203%' or city like '%203%'),
   'no IP address is stored');
+
 select pg_temp.check((select count(*) = 1 from public.visits where source = 'direct' and device = 'computer' and country = 'EG'),
   'unknown source and device fall back to direct and computer');
 select pg_temp.check((select count(*) = 1 from private.visit_salts), 'only one daily salt is kept');
@@ -1229,6 +1280,21 @@ select pg_temp.check(public.admin_insights_entity('group', 'no-such-group', curr
   'an unknown page gives nothing');
 set local request.jwt.claim.aal = '';
 reset role;
+
+-- robot bursts: 5+ different computers from one city, same source, within 10 seconds
+create temp table burst_out (n int, r text);
+grant all on burst_out to anon;
+set local role anon;
+insert into burst_out select g, public.record_visit('group_view', (select id from public.comedy_groups where slug = 'style-test'),
+  '192.0.2.' || g, 'Mozilla/5.0 robot', 'US', 'Ashburn', 'google', 'computer') from generate_series(1, 6) g;
+insert into burst_out select 100 + g, public.record_visit('group_view', (select id from public.comedy_groups where slug = 'style-test'),
+  '192.0.3.' || g, 'Mozilla/5.0 phone', 'EG', 'Giza', 'instagram', 'phone') from generate_series(1, 6) g;
+reset role;
+select pg_temp.check((select count(*) = 0 from public.visits where city = 'Ashburn'), 'a robot burst of computers is removed');
+select pg_temp.check((select array_agg(r order by n) = '{ok,ok,ok,ok,burst,burst}' from burst_out where n < 100),
+  'the 5th view of a burst and later ones are reported as burst');
+select pg_temp.check((select count(*) = 6 from public.visits where city = 'Giza'), 'many phones at once still count');
+delete from public.visits where city = 'Giza';
 
 -- ---------------------------------------------------------------- Instagram followers
 insert into public.instagram_daily (day, followers, posts) values
@@ -1482,5 +1548,33 @@ select pg_temp.check((select edit_flagged_at is null and edit_flag_fields is nul
   'a checked show leaves the Edited shows list');
 set local request.jwt.claim.aal = '';
 reset role;
+
+-- Booking by phone (2026-12-09): one way to book, and WhatsApp / Call taps counted as ticket clicks.
+insert into public.shows (id, slug, title, starts_at, city_id, zone, market_country_id, status, ticket_url)
+values ('40000000-0000-0000-0000-00000000ca11', 'phone-night', 'Phone Night', now() + interval '6 days',
+        '20000000-0000-0000-0000-000000000001', 'local', '10000000-0000-0000-0000-000000000001', 'published', 'https://t.example.com/x');
+update public.shows set booking_phone = '201012345678' where id = '40000000-0000-0000-0000-00000000ca11';
+select pg_temp.check((select ticket_url is null and booking_phone = '201012345678' from public.shows where id = '40000000-0000-0000-0000-00000000ca11'),
+  'setting a booking number clears the ticket link');
+select public.record_page_stat('whatsapp_click', '40000000-0000-0000-0000-00000000ca11');
+select public.record_page_stat('whatsapp_click', '40000000-0000-0000-0000-00000000ca11');
+select public.record_page_stat('call_click', '40000000-0000-0000-0000-00000000ca11');
+select pg_temp.check((select sum(count) = 2 from public.ticket_clicks where show_id = '40000000-0000-0000-0000-00000000ca11' and site = 'WhatsApp bookings')
+                     and (select sum(count) = 1 from public.ticket_clicks where show_id = '40000000-0000-0000-0000-00000000ca11' and site = 'Phone calls')
+                     and (select sum(count) = 3 from public.page_stats where entity_id = '40000000-0000-0000-0000-00000000ca11' and kind = 'ticket_click'),
+  'WhatsApp and Call taps count as ticket clicks per way');
+update public.shows set ticket_url = 'https://t.example.com/y' where id = '40000000-0000-0000-0000-00000000ca11';
+select pg_temp.check((select booking_phone is null and ticket_url is not null from public.shows where id = '40000000-0000-0000-0000-00000000ca11'),
+  'setting a ticket link clears the booking number');
+select public.record_page_stat('whatsapp_click', '40000000-0000-0000-0000-00000000ca11');
+select pg_temp.check((select sum(count) = 2 from public.ticket_clicks where show_id = '40000000-0000-0000-0000-00000000ca11' and site = 'WhatsApp bookings'),
+  'WhatsApp taps are not counted for a show without a booking number');
+do $$
+begin
+  update public.shows set booking_phone = '12ab' where id = '40000000-0000-0000-0000-00000000ca11';
+  raise exception 'FAILED: a bad booking number was saved';
+exception when check_violation then
+  raise notice 'ok - a bad booking number is refused';
+end $$;
 
 rollback;

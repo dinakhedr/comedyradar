@@ -2,7 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { saveInstagramToday } from "@/lib/instagram-server";
 
 /**
- * Daily schedule (vercel.json "instagram-followers"): saves today's @comedy_radar
+ * Schedule (vercel.json "instagram-followers", 00:01 and 12:01 Cairo): saves today's @comedy_radar
  * follower count. Vercel sends "Authorization: Bearer <CRON_SECRET>"; anything
  * else gets 401, so nobody else can trigger it.
  */

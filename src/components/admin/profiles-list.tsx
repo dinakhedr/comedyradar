@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { changeAccess, grantAccess, setProfileStatus } from "@/app/actions/admin-profiles";
+import { changeAccess, grantAccess, setComedianHomepage, setProfileStatus } from "@/app/actions/admin-profiles";
 import { inputCls, labelCls } from "@/components/auth/field-classes";
 import { card, outlineBtn, StatTile, Tag, yellowBtn } from "@/components/dashboard/ui";
-import { CloseIcon, EditIcon, ExternalIcon, ImageIcon, InstagramIcon, MicLineIcon, PeopleIcon, SaveIcon } from "@/components/icons";
+import { CloseIcon, EditIcon, ExternalIcon, HomeIcon, ImageIcon, InstagramIcon, MicLineIcon, PeopleIcon, SaveIcon } from "@/components/icons";
 import { CountryFlag } from "@/components/country-flag";
 import { flagOf } from "@/lib/countries";
 import { countriesOfRows, matchesCountry, parseCountryFilter, parseSort, safeInstagram, SORTS, sortProfiles } from "@/lib/admin-profiles-list";
@@ -34,6 +34,8 @@ const MSG: Record<string, string> = {
   created: "Added.",
   deleted: "Profile deleted.",
   added: "Access added.",
+  home_on: "Added to Comedians to track on the homepage.",
+  home_off: "Taken off the homepage.",
   no_account: "Nobody has signed up with that email yet. Ask them to create an account first.",
   error: "Something went wrong. Please try again.",
 };
@@ -237,7 +239,7 @@ async function Content({ kind, searchParams }: { kind: Kind; searchParams: Promi
   return (
     <>
       {msg && (
-        ["saved", "created", "deleted", "added"].includes(one(sp.msg)) ? (
+        ["saved", "created", "deleted", "added", "home_on", "home_off"].includes(one(sp.msg)) ? (
           <SuccessNote>{msg}</SuccessNote>
         ) : (
           <ErrorNote>{msg}</ErrorNote>
@@ -427,6 +429,25 @@ async function Content({ kind, searchParams }: { kind: Kind; searchParams: Promi
                             </a>
                           ) : (
                             <span className="inline-block h-11 w-11" aria-hidden="true" />
+                          )}
+                          {r.kind === "comedian" && (
+                            <form action={setComedianHomepage} className="inline-block">
+                              <input type="hidden" name="ret" value={ret} />
+                              <input type="hidden" name="kind" value={r.kind} />
+                              <input type="hidden" name="id" value={r.id} />
+                              <input type="hidden" name="on" value={r.on_homepage ? "0" : "1"} />
+                              <SubmitButton
+                                className={iconBtn}
+                                aria-label={r.on_homepage ? `Take ${r.name} off the homepage` : `Put ${r.name} on the homepage`}
+                                title={
+                                  r.on_homepage
+                                    ? "On the homepage (Comedians to track). Click to take them off"
+                                    : "Not on the homepage. Click to put them in Comedians to track"
+                                }
+                              >
+                                <HomeIcon filled={r.on_homepage === true} />
+                              </SubmitButton>
+                            </form>
                           )}
                           <Link href={adminEditPath(r.kind, r.id)} className={iconBtn} aria-label={`Edit ${r.name}`} title="Edit">
                             <LinkPending><EditIcon /></LinkPending>

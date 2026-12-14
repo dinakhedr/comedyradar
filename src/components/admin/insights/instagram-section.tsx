@@ -27,7 +27,7 @@ export function InstagramSection({
           Instagram followers
         </h2>
         <p className="text-sm text-radar-purple/80">
-          Not connected yet. Once the Instagram token is added in Vercel as <strong>IG_ACCESS_TOKEN</strong>, the follower count of @comedy_radar is saved once a day and drawn here.
+          Not connected yet. Once the Instagram token is added in Vercel as <strong>IG_ACCESS_TOKEN</strong>, the follower count of @comedy_radar is saved twice a day and drawn here.
         </p>
       </section>
     );
@@ -71,7 +71,7 @@ export function InstagramSection({
         <p className="text-sm text-radar-purple/80">No counts in this period yet. The first one is saved within a day of connecting.</p>
       )}
       <p className="text-sm text-radar-purple/75">
-        {name} followers, saved once a day just after midnight Cairo time. Hover a day to see its number.
+        {name} followers, saved twice a day, just after midnight and noon Cairo time. Hover a day to see its number.
         {firstReal && ig.days.some((d) => d.estimated) && ` Days before ${dayLabel(firstReal)} are rebuilt from Instagram's daily new followers (it doesn't report unfollows), so they are close but not exact.`}
         {status?.backfill_note && <span className="block">{status.backfill_note}</span>}
         {left !== null && left <= 14 && (

@@ -87,6 +87,75 @@ export async function getAdminOverview(): Promise<AdminOverview | null> {
 
 export type TicketSiteClicks = { site: string; clicks: number; shows: number };
 
+/** Ticket clicks by site for some dates (Insights): every site, plus clicks with no site, adding up to `total`. */
+export type TicketSitesRange = { total: number; unrecorded: number; sites: TicketSiteClicks[] };
+
+export async function getAdminTicketSitesRange(from: string, to: string): Promise<TicketSitesRange | null> {
+  await requireSuperAdmin();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_ticket_sites_range", { p_from: from, p_to: to });
+  if (error) console.error("admin_ticket_sites_range", error.message);
+  return (data ?? null) as TicketSitesRange | null;
+}
+
+/** Admin Overview numbers: "Right now" (dates ignored) and "In this period" (from–to, Cairo days). */
+export type OverviewNumbers = {
+  upcoming_shows: number;
+  upcoming_7: number;
+  active_tours: number;
+  comedians: number;
+  comedians_verified: number;
+  groups: number;
+  clubs: number;
+  organisers: number;
+  venues: number;
+  venue_cities: number;
+  accounts: { total: number; members: number; moderators: number; managers: number };
+  followers: number | null;
+  followers_week: number | null;
+  people: number;
+  views: number;
+  clicks: number;
+  spotlight_clicks: number;
+  spotlight_clicks_total: number;
+  spotlight_daily_since: string;
+  followers_end: number | null;
+  followers_start: number | null;
+  new_accounts: number;
+};
+
+export async function getOverviewNumbers(from: string, to: string): Promise<OverviewNumbers | null> {
+  await requireSuperAdmin();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_overview_numbers", { p_from: from, p_to: to });
+  if (error) console.error("admin_overview_numbers", error.message);
+  return (data ?? null) as OverviewNumbers | null;
+}
+
+type AttentionList<T> = { count: number; items: T[] };
+/** Admin Overview "Needs attention" cards. */
+export type Attention = {
+  queue: QueueItem[];
+  no_ticket: AttentionList<{ id: string; title: string; starts_at: string }>;
+  no_poster: AttentionList<{ id: string; title: string; starts_at: string }>;
+  spotlight_slides: number;
+  spotlight_live: number;
+  spotlight_ending: { title: string; ends_at: string }[];
+  messages: AttentionList<{ name: string | null; topic: string | null; created_at: string }>;
+  no_manager: AttentionList<{ id: string; name: string; slug: string }>;
+  errors: { count: number; times: number };
+  tours_done: AttentionList<{ id: string; name: string; last: string | null }>;
+  instagram: { ok: boolean; checked_at: string; message: string | null; token_ends: string | null } | null;
+};
+
+export async function getAttention(): Promise<Attention | null> {
+  await requireSuperAdmin();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_attention");
+  if (error) console.error("admin_attention", error.message);
+  return (data ?? null) as Attention | null;
+}
+
 /** "Get tickets" clicks per ticket site in the last 30 days, most first. */
 export async function getAdminTicketSites(): Promise<TicketSiteClicks[]> {
   await requireSuperAdmin();
@@ -138,6 +207,8 @@ export type AdminProfileRow = {
   country_code?: string | null;
   country_name?: string | null;
   instagram_url?: string | null;
+  /** Comedians only: shown in the homepage "Comedians to track" section. */
+  on_homepage?: boolean;
 };
 export type AdminProfiles = {
   stats: {
@@ -178,14 +249,19 @@ export async function getAdminProfiles(f: {
     rows: [],
   }) as AdminProfiles;
   // Photo, home country and Instagram for the list: one small read per profile table that has rows (the super admin can read every profile).
-  type Extra = { photo_url: string | null; instagram_url: string | null; countries: { code: string; name: string } | null };
+  type Extra = {
+    photo_url: string | null;
+    instagram_url: string | null;
+    on_homepage?: boolean;
+    countries: { code: string; name: string } | null;
+  };
   const extras = new Map<string, Extra>();
   const kinds = [...new Set(out.rows.map((r) => r.kind))];
   await Promise.all(
     kinds.map(async (k) => {
       const { data: rows, error: e } = await supabase
         .from(k === "group" ? "comedy_groups" : "comedians")
-        .select("id, photo_url, instagram_url, countries(code, name)");
+        .select(k === "group" ? "id, photo_url, instagram_url, countries(code, name)" : "id, photo_url, instagram_url, on_homepage, countries(code, name)");
       if (e) console.error("admin profile extras", e.message);
       for (const r of (rows ?? []) as unknown as (Extra & { id: string })[]) extras.set(`${k}:${r.id}`, r);
     }),
@@ -196,6 +272,7 @@ export async function getAdminProfiles(f: {
     r.instagram_url = x?.instagram_url?.trim() || null;
     r.country_code = x?.countries?.code ?? null;
     r.country_name = x?.countries?.name ?? null;
+    if (r.kind === "comedian") r.on_homepage = x?.on_homepage === true;
   }
   return out;
 }
@@ -281,6 +358,8 @@ export type AdminTourRow = {
   countries: number;
   first_at: string | null;
   last_at: string | null;
+  /** House icon: in the homepage On tour section. Before the database has the flag, every tour counts as on. */
+  on_homepage?: boolean;
 };
 export type AdminPodcastRow = {
   id: string;
@@ -370,8 +449,20 @@ async function adminList<T>(
   if (error) console.error(fn, error.message);
   return (data ?? []) as T[];
 }
-export const getAdminTours = (q: string, status: string) =>
-  adminList<AdminTourRow>("admin_tours", q, status);
+export async function getAdminTours(q: string, status: string): Promise<AdminTourRow[]> {
+  const rows = await adminList<AdminTourRow>("admin_tours", q, status);
+  if (rows.length === 0) return rows;
+  // The "Show on homepage" flag, read from the tours table (the super admin can read every tour).
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("tours")
+    .select("id, on_homepage")
+    .in("id", rows.map((r) => r.id));
+  if (error) console.error("admin tours homepage flag", error.message);
+  const flags = new Map(((data ?? []) as unknown as { id: string; on_homepage: boolean }[]).map((r) => [r.id, r.on_homepage]));
+  for (const r of rows) r.on_homepage = flags.get(r.id) !== false;
+  return rows;
+}
 export const getAdminPodcasts = (q: string, status: string) =>
   adminList<AdminPodcastRow>("admin_podcasts", q, status);
 export const getAdminVenues = (q: string, status: string) =>
@@ -766,6 +857,31 @@ export async function getSocialComedians(): Promise<SocialComedian[]> {
 }
 
 /**
+ * The website's numbers for the Milestones tab of Social images (what people
+ * can see on the site): published comedians, groups and clubs (not show
+ * organisers), public shows including past ones, published venues and the
+ * cities they are in.
+ */
+export async function getMilestoneCounts(): Promise<import("@/lib/social/milestone").MilestoneCounts> {
+  await requireSuperAdmin();
+  const supabase = await createClient();
+  const count = (q: PromiseLike<{ count: number | null; error: { message: string } | null }>, label: string) =>
+    Promise.resolve(q).then(({ count, error }) => {
+      if (error) console.error("milestone", label, error.message);
+      return count ?? 0;
+    });
+  const [comedians, groups, shows, venues] = await Promise.all([
+    count(supabase.from("comedians").select("id", { count: "exact", head: true }).eq("status", "published"), "comedians"),
+    count(supabase.from("comedy_groups").select("id", { count: "exact", head: true }).eq("status", "published").eq("is_organiser", false), "groups"),
+    count(supabase.from("shows").select("id", { count: "exact", head: true }).in("status", [...PUBLIC_STATUSES]), "shows"),
+    supabase.from("venues").select("city_id").eq("status", "published").limit(5000),
+  ]);
+  if (venues.error) console.error("milestone venues", venues.error.message);
+  const rows = (venues.data ?? []) as { city_id: string | null }[];
+  return { comedians, groups, shows, venues: rows.length, cities: new Set(rows.map((r) => r.city_id).filter(Boolean)).size };
+}
+
+/**
  * Shows with at least one performer (a comedian, or a group / club with its lineup) for the Show
  * tab of Social images, soonest first. Only shows people can see on the site
  * (published or sold out); the page hides past ones unless asked.
@@ -873,4 +989,17 @@ export async function getAdminInstagram(from: string, to: string): Promise<impor
     return null;
   }
   return (data ?? null) as import("@/lib/instagram").InstagramInsights | null;
+}
+
+/** Settings > Homepage: whether the Spotlight and Comedians to track have anything to show. */
+export async function getHomepageStatus(): Promise<{ spotlight: number; comedians: number }> {
+  await requireSuperAdmin();
+  const supabase = await createClient();
+  const [spot, people] = await Promise.all([
+    supabase.from("v_spotlight").select("id", { count: "exact", head: true }),
+    supabase.from("comedians").select("id", { count: "exact", head: true }).eq("on_homepage", true),
+  ]);
+  if (spot.error) console.error("homepage status spotlight", spot.error.message);
+  if (people.error) console.error("homepage status comedians", people.error.message);
+  return { spotlight: spot.count ?? 0, comedians: people.count ?? 0 };
 }

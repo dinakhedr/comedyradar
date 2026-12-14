@@ -62,8 +62,21 @@ describe("parseShowsFilters", () => {
 
   it("reads the country from ?in= as an upper-case code", () => {
     expect(parseShowsFilters({ in: "sa" }).country).toBe("SA");
-    expect(parseShowsFilters({ in: "saudi" }).country).toBeNull();
+    expect(parseShowsFilters({ in: "saudi" }).country).toBe("EG");
     expect(parseShowsFilters({ in: "sa" }, { city: "cairo" }).country).toBeNull();
+  });
+
+  it("opens on Egypt, with ?in=all for every country (Dina, 2026-12-12)", () => {
+    expect(parseShowsFilters({}).country).toBe("EG");
+    expect(parseShowsFilters({ in: "all" }).country).toBeNull();
+    expect(parseShowsFilters({ city: "riyadh" }).country).toBeNull();
+    expect(showsHref({ ...DEFAULT_FILTERS, country: null })).toBe("/shows?in=all");
+    expect(showsHref({ ...DEFAULT_FILTERS, country: "EG" })).toBe("/shows");
+    expect(showsHref(DEFAULT_FILTERS, { city: "cairo" })).toBe("/shows?city=cairo");
+    expect(countMoreFilters({ ...DEFAULT_FILTERS, country: null })).toBe(1);
+    const chips = activeChips({ ...DEFAULT_FILTERS, country: null });
+    expect(chips.map((c) => c.label)).toEqual(["All countries"]);
+    expect(chips[0].remove).toEqual({ country: "EG", city: null });
   });
 
   it("writes the country as ?in= before the city", () => {
@@ -74,7 +87,7 @@ describe("parseShowsFilters", () => {
   it("has a removable country chip that also clears the city", () => {
     const chips = activeChips({ ...DEFAULT_FILTERS, country: "SA", city: "riyadh" }, { country: "Saudi Arabia", city: "Riyadh" });
     expect(chips.map((c) => c.label)).toEqual(["Saudi Arabia", "Riyadh"]);
-    expect(chips[0].remove).toEqual({ country: null, city: null });
+    expect(chips[0].remove).toEqual({ country: "EG", city: null });
     expect(countMoreFilters({ ...DEFAULT_FILTERS, country: "SA" })).toBe(1);
   });
 
@@ -92,6 +105,13 @@ describe("showsHref", () => {
     const f = { ...DEFAULT_FILTERS, page: 3, city: "cairo" };
     expect(showsHref(f, { zone: "local" })).toBe("/shows?zone=local&city=cairo");
     expect(showsHref(f, { page: 4 })).toBe("/shows?city=cairo&page=4");
+  });
+
+  it("keeps the Past shows switch", () => {
+    expect(parseShowsFilters({ past: "1" }).past).toBe(true);
+    expect(parseShowsFilters({ past: "yes" }).past).toBe(false);
+    expect(showsHref({ ...DEFAULT_FILTERS, past: true }, { city: "cairo" })).toBe("/shows?city=cairo&past=1");
+    expect(showsHref({ ...DEFAULT_FILTERS, past: true }, { past: false })).toBe("/shows");
   });
 
   it("keeps the city in the path on city pages", () => {
@@ -120,6 +140,12 @@ describe("showsWindow", () => {
     expect(w.from).toEqual(now);
     expect(w.to!.toISOString()).toBe("2026-12-05T22:00:00.000Z");
     expect(showsWindow({ when: "dates", from: "2026-12-05", to: null }, now).to).toBeNull();
+  });
+
+  it("the calendar can ask for past days", () => {
+    const w = showsWindow({ when: "dates", from: "2026-11-01", to: "2026-11-30" }, now, { allowPast: true });
+    expect(w.from.toISOString()).toBe("2026-10-31T22:00:00.000Z");
+    expect(w.to!.toISOString()).toBe("2026-11-30T22:00:00.000Z");
   });
 
   it("all has no end date and is kept in the address", () => {

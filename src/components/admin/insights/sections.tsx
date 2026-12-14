@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { Bars } from "@/components/admin/insights/bars";
 import { DailyChart } from "@/components/admin/insights/daily-chart";
 import { card } from "@/components/dashboard/ui";
@@ -12,14 +11,16 @@ import {
   chartStart,
   fillDays,
   PEOPLE_SINCE,
+  cairoToday,
+  periodLabel,
   periodRange,
-  PERIODS,
   SOURCE_LABELS,
   sumDays,
   type Breakdown,
   type DayRow,
-  type PeriodKey,
+  type Period,
 } from "@/lib/insights";
+import { PeriodPicker } from "@/components/admin/period-picker";
 
 /** Pieces of the super admin Insights pages, shared by the whole-site page and the one-item page. */
 
@@ -44,53 +45,36 @@ export function Tile({ label, value, delta, note }: { label: string; value: stri
   );
 }
 
-export function PeriodChips({ active, base = "/admin/insights" }: { active: PeriodKey; base?: string }) {
-  return (
-    <nav aria-label="Period" className="flex flex-wrap gap-2">
-      {PERIODS.map((p) => (
-        <Link
-          key={p.key}
-          href={p.key === "30" ? base : `${base}?period=${p.key}`}
-          aria-current={p.key === active ? "page" : undefined}
-          className={`flex min-h-11 items-center rounded-full border-2 px-4 text-sm font-extrabold ${
-            p.key === active ? "border-radar-purple bg-radar-purple text-white" : "border-radar-purple/15 bg-white text-radar-purple hover:border-radar-purple/40"
-          }`}
-        >
-          {p.label}
-        </Link>
-      ))}
-    </nav>
-  );
-}
-
 /** Period buttons, the four tiles and the daily chart (parts 2 and 5). */
 export function NumbersAndChart({
   period,
   r,
   cur,
   prev,
-  base,
+  base = "/admin/insights",
   chartNote,
+  keep,
 }: {
-  period: PeriodKey;
+  period: Period;
   r: ReturnType<typeof periodRange>;
   cur: DayRow[];
   prev: DayRow[] | null;
   base?: string;
   chartNote: string;
+  keep?: Record<string, string>;
 }) {
   const days = fillDays(cur, r.from, r.to);
   const now = sumDays(days);
-  const before = prev ? sumDays(fillDays(prev, r.prevFrom, r.prevTo)) : null;
+  const before = prev && r.compare ? sumDays(fillDays(prev, r.prevFrom, r.prevTo)) : null;
   const rate = clickRate(now);
   const rateBefore = before ? clickRate(before) : null;
-  const vs = `vs previous ${period === "year" ? `${r.length} days` : `${period} days`}`;
+  const vs = before ? `vs the ${r.length === 1 ? "day" : `${r.length} days`} before` : periodLabel(period, r);
   // Unique people only exist from PEOPLE_SINCE, so a comparison before then would mislead.
   const peopleCompare = before && r.prevFrom >= PEOPLE_SINCE;
 
   return (
     <>
-      <PeriodChips active={period} base={base} />
+      <PeriodPicker period={period} range={r} base={base} today={cairoToday()} keep={keep} />
       <section aria-label="Main numbers" className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
         <Tile label="Page views" value={now.views.toLocaleString("en")} delta={before ? change(now.views, before.views) : null} note={vs} />
         <Tile

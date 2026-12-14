@@ -113,7 +113,7 @@ export async function getOverview(profiles: ManagedProfile[], picked: ManagedPro
       ? supabase
           .from("shows")
           .select(
-            "id, slug, title, starts_at, status, cities(name), venues(name), " +
+            "id, slug, title, starts_at, status, cities(name), venues!shows_venue_id_fkey(name), " +
               "show_performers(comedian_id, group_id, comedians(name), comedy_groups(name))",
             { count: "exact" },
           )

@@ -3,8 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import {
-  endPlacement,
-  saveCarouselSettings,
+  deletePlacement,
   savePlacement,
   setPlacementHidden,
 } from "@/app/actions/admin-spotlight";
@@ -24,11 +23,14 @@ import {
   EyeOffIcon,
   MicLineIcon,
   PeopleIcon,
+  TrashIcon,
 } from "@/components/icons";
 import {
   CURRENCIES,
+  endPriority,
   isoToCairoInput,
   MAX_SPOTLIGHT_SLIDES,
+  orderPlacements,
 } from "@/lib/admin-spotlight";
 import {
   getAdminSpotlight,
@@ -69,14 +71,12 @@ const one = (v: string | string[] | undefined) =>
   (Array.isArray(v) ? v[0] : v) ?? "";
 const MSG: Record<string, [string, boolean]> = {
   saved: ["Placement saved. The homepage updates within a few minutes.", true],
-  ended: ["Placement ended.", true],
-  removed: ["Scheduled placement removed.", true],
+  deleted: ["Placement deleted.", true],
   hidden: [
     "Placement hidden. It stays in the list but is off the homepage.",
     true,
   ],
   shown: ["Placement shown on the homepage again.", true],
-  settings: ["Carousel settings saved.", true],
   bad_dates: [
     "Check the dates: the placement must end after it starts, and before the show starts.",
     false,
@@ -145,7 +145,7 @@ function LiveNow({ live, slides }: { live: AdminPlacement[]; slides: number }) {
         </h2>
         <p className="text-sm text-radar-purple/75">
           The homepage carousel, in order. It shows the first {slides} (change
-          this in{" "}
+          this and the seconds per poster in{" "}
           <Link href="/admin/settings#homepage" className="font-bold underline">
             Settings &gt; Homepage
           </Link>
@@ -212,11 +212,13 @@ async function PlacementForm({
   showId,
   find,
   placements,
+  newPriority,
 }: {
   edit: AdminPlacement | null;
   showId: string;
   find: string;
   placements: AdminPlacement[];
+  newPriority: number;
 }) {
   const chosenId = edit?.show_id ?? showId;
   // A chosen show is looked up by id: it can be later than the first 20
@@ -323,6 +325,8 @@ async function PlacementForm({
         <form action={savePlacement} className="flex flex-col gap-4">
           {edit && <input type="hidden" name="id" value={edit.id} />}
           <input type="hidden" name="show_id" value={chosen.id} />
+          {/* Order is set by dragging Live now; a new placement goes last. */}
+          <input type="hidden" name="priority" value={edit?.priority ?? newPriority} />
           <div className="rounded-button bg-lavender p-3">
             <p className="font-extrabold break-words">{chosen.title}</p>
             <p className="text-sm text-radar-purple/75">
@@ -361,23 +365,6 @@ async function PlacementForm({
               />
               <p className="text-xs text-radar-purple/70">
                 Empty = when the show starts. It never runs past the show start.
-              </p>
-            </div>
-            <div className="flex flex-col gap-1">
-              <label htmlFor="sp-priority" className={labelCls}>
-                Priority
-              </label>
-              <input
-                id="sp-priority"
-                name="priority"
-                type="number"
-                min={0}
-                max={1000}
-                defaultValue={edit?.priority ?? 10}
-                className={`${inputCls} min-h-11`}
-              />
-              <p className="text-xs text-radar-purple/70">
-                Higher shows first.
               </p>
             </div>
             <div className="flex flex-col gap-1">
@@ -496,6 +483,11 @@ async function Content({
     null;
   const showId = UUID.test(one(sp.show)) ? one(sp.show) : "";
   const find = one(sp.find).slice(0, 80);
+  const rows = orderPlacements(
+    data.placements,
+    data.live.map((p) => p.id),
+  );
+  const del = one(sp.del);
 
   return (
     <>
@@ -546,7 +538,7 @@ async function Content({
                   <tr className="border-b border-radar-purple/15 text-xs tracking-wider text-radar-purple/70 uppercase">
                     <th className="px-4 py-2 font-extrabold md:px-2">Show</th>
                     <th className={th}>Dates</th>
-                    <th className={`${th} text-right`}>Priority</th>
+                    <th className={`${th} text-right`}>Order</th>
                     <th className={th}>Type</th>
                     <th className={th}>Client</th>
                     <th className={`${th} text-right`}>Views / clicks</th>
@@ -557,10 +549,11 @@ async function Content({
                   </tr>
                 </thead>
                 <tbody>
-                  {data.placements.map((p) => (
+                  {rows.map((p) => (
                     <tr
                       key={p.id}
-                      className={`border-b border-radar-purple/10 align-top ${edit?.id === p.id ? "bg-lavender" : ""} ${p.is_hidden && p.state !== "ended" ? "text-radar-purple/60" : ""}`}
+                      id={`pl-${p.id}`}
+                      className={`scroll-mt-6 border-b border-radar-purple/10 align-top ${edit?.id === p.id ? "bg-lavender" : ""} ${p.is_hidden && p.state !== "ended" ? "text-radar-purple/60" : ""}`}
                     >
                       <td className="max-w-64 px-4 py-2 md:px-2">
                         <span className="block font-extrabold break-words">
@@ -575,7 +568,16 @@ async function Content({
                         {short(p.starts_at)}
                         <span className="block">to {short(p.ends_at)}</span>
                       </td>
-                      <td className="px-2 py-2 text-right">{p.priority}</td>
+                      <td className="px-2 py-2 text-right font-extrabold">
+                        {p.order ?? (
+                          <span
+                            className="font-normal text-radar-purple/50"
+                            title="Not on the homepage carousel"
+                          >
+                            –
+                          </span>
+                        )}
+                      </td>
                       <td className="px-2 py-2">
                         <TypeTag paid={p.is_paid} />
                         {p.is_paid && p.amount != null && (
@@ -618,19 +620,41 @@ async function Content({
                                   <EditIcon />
                                 </LinkPending>
                               </Link>
-                              <form action={endPlacement}>
-                                <input type="hidden" name="id" value={p.id} />
-                                <SubmitButton
-                                  className={iconBtn}
-                                  aria-label={`${p.state === "live" ? "End" : "Remove"} the placement of ${p.title}`}
-                                  title={
-                                    p.state === "live" ? "End now" : "Remove"
-                                  }
-                                >
-                                  <CloseIcon size={20} />
-                                </SubmitButton>
-                              </form>
                             </>
+                          )}
+                          {del === p.id ? (
+                            <form
+                              action={deletePlacement}
+                              className="flex items-center gap-2 pl-2"
+                            >
+                              <input type="hidden" name="id" value={p.id} />
+                              <span className="text-xs font-bold whitespace-nowrap text-[#d12a1f]">
+                                Delete?
+                              </span>
+                              <SubmitButton
+                                className="min-h-11 rounded-button bg-[#d12a1f] px-3 text-sm font-extrabold text-white"
+                                aria-label={`Yes, delete the placement of ${p.title}`}
+                              >
+                                Yes
+                              </SubmitButton>
+                              <Link
+                                href={`/admin/spotlight#pl-${p.id}`}
+                                className={`${outlineBtn} min-h-11 px-3 text-sm`}
+                              >
+                                Cancel
+                              </Link>
+                            </form>
+                          ) : (
+                            <Link
+                              href={`/admin/spotlight?del=${p.id}#pl-${p.id}`}
+                              className={`${iconBtn} hover:text-[#d12a1f]`}
+                              aria-label={`Delete the placement of ${p.title}`}
+                              title="Delete from the Spotlight"
+                            >
+                              <LinkPending>
+                                <TrashIcon />
+                              </LinkPending>
+                            </Link>
                           )}
                         </span>
                       </td>
@@ -649,50 +673,9 @@ async function Content({
             showId={showId}
             find={find}
             placements={data.placements}
+            newPriority={endPriority(data.live.map((p) => p.priority))}
           />
 
-          <section
-            aria-labelledby="settings"
-            className={`${card} flex flex-col gap-4`}
-          >
-            <h2 id="settings" className="text-heading font-extrabold">
-              Carousel settings
-            </h2>
-            <form action={saveCarouselSettings} className="flex flex-col gap-3">
-              <input type="hidden" name="slides" value={data.settings.slides} />
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="flex flex-col gap-1">
-                  <label htmlFor="cs-seconds" className={labelCls}>
-                    Auto-advance (seconds)
-                  </label>
-                  <input
-                    id="cs-seconds"
-                    name="seconds"
-                    type="number"
-                    min={3}
-                    max={20}
-                    defaultValue={data.settings.seconds}
-                    className={`${inputCls} min-h-11`}
-                  />
-                </div>
-              </div>
-              <p className="text-sm text-radar-purple/80">
-                Only the shows you add here appear in the Spotlight, and hidden
-                ones never do. The homepage shows {data.settings.slides} at a
-                time: change the number in{" "}
-                <Link
-                  href="/admin/settings#homepage"
-                  className="font-bold underline"
-                >
-                  Settings &gt; Homepage
-                </Link>
-                . With no placements the homepage hides the Spotlight.
-              </p>
-              <SubmitButton className={`${outlineBtn} self-start`}>
-                Save settings
-              </SubmitButton>
-            </form>
-          </section>
         </div>
       </div>
     </>

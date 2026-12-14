@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { SearchIcon } from "@/components/icons";
-import { ITEM_LABELS, itemHref, type FoundItem, type PeriodKey } from "@/lib/insights";
+import { ITEM_LABELS, itemHref, type FoundItem, type Period } from "@/lib/insights";
 
 /**
  * Small search box beside the INSIGHTS title: open the Insights of one comedian,
@@ -11,14 +11,16 @@ import { ITEM_LABELS, itemHref, type FoundItem, type PeriodKey } from "@/lib/ins
  */
 export function FindBox() {
   const sp = useSearchParams();
-  const period = sp.get("period");
-  return <FindForm q={sp.get("q") ?? ""} period={period} />;
+  const keep = ["period", "from", "to"].flatMap((k) => (sp.get(k) ? [[k, sp.get(k)!] as const] : []));
+  return <FindForm q={sp.get("q") ?? ""} keep={keep} />;
 }
 
-export function FindForm({ q = "", period = null }: { q?: string; period?: string | null }) {
+export function FindForm({ q = "", keep = [] }: { q?: string; keep?: (readonly [string, string])[] }) {
   return (
     <form action="/admin/insights" role="search" className="relative w-full max-w-64">
-      {period && period !== "30" && <input type="hidden" name="period" value={period} />}
+      {keep.map(([k, v]) => (
+        <input key={k} type="hidden" name={k} value={v} />
+      ))}
       <label htmlFor="insights-q" className="sr-only">
         See one comedian, group, tour or show
       </label>
@@ -37,7 +39,7 @@ export function FindForm({ q = "", period = null }: { q?: string; period?: strin
 }
 
 /** What the search found, shown under the title only after a search. */
-export function FoundItems({ q, found, period }: { q: string; found: FoundItem[] | null; period: PeriodKey }) {
+export function FoundItems({ q, found, period }: { q: string; found: FoundItem[] | null; period: Period }) {
   if (!found) return null;
   if (found.length === 0) return <p className="text-sm font-bold text-radar-purple/75">Nothing found for &quot;{q}&quot;.</p>;
   return (

@@ -35,6 +35,14 @@ function Action({ date, performer }: { date: TourDate; performer: string }) {
       </a>
     );
   }
+  // Booking by phone (Dina, 2026-12-09): "Book" opens the show page with the WhatsApp and Call buttons.
+  if (date.status === "published" && date.booking_phone) {
+    return (
+      <Link href={`/shows/${date.slug}`} className={`${cls} border-2 border-spotlight-yellow text-spotlight-yellow hover:bg-spotlight-yellow hover:text-radar-purple`}>
+        Book
+      </Link>
+    );
+  }
   if (date.status === "published") return <span className={`${cls} border-2 border-plum-line text-lavender-text`}>Tickets soon</span>;
   return (
     <span className="inline-flex min-h-11 flex-1 items-center lg:flex-none">

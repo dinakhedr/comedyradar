@@ -6,7 +6,7 @@ const H = 170;
 const L = 44;
 const R = 12;
 const T = 14;
-const B = 28;
+const B = 30;
 
 /** A round top for the y axis: a round number just above n, at least 4. */
 export function niceMax(n: number) {
@@ -15,6 +15,56 @@ export function niceMax(n: number) {
   for (const m of [1, 2, 2.5, 3, 4, 5, 6, 8, 10]) if (m * p >= n) return m * p;
   return 10 * p;
 }
+
+/**
+ * Dates under a chart, Google Analytics style: the day number under every day
+ * (every 2nd or more only when days are too close, e.g. 90 days), with the
+ * month under the first number and wherever a new month starts.
+ */
+export function dayTicks(days: string[], plotWidth: number) {
+  const n = days.length;
+  const slot = n <= 1 ? plotWidth : plotWidth / (n - 1);
+  const every = Math.max(1, Math.ceil(14 / slot));
+  let lastMonth = "";
+  return days.flatMap((day, i) => {
+    if (i % every !== 0) return [];
+    const d = new Date(`${day}T00:00:00Z`);
+    const month = d.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" });
+    const tick = { i, num: String(d.getUTCDate()), month: month !== lastMonth ? month : null };
+    lastMonth = month;
+    return [tick];
+  });
+}
+
+/** The day numbers and months under a chart (viewBox units). `base` is the x axis line. */
+export function DayTickLabels({ days, x, base }: { days: string[]; x: (i: number) => number; base: number }) {
+  const n = days.length;
+  const plot = n <= 1 ? 0 : x(n - 1) - x(0);
+  return (
+    <>
+      {days.map((day, i) => (
+        <line key={`t${day}`} x1={x(i)} x2={x(i)} y1={base} y2={base + DAY_TICK.length} stroke={DAY_TICK.stroke} strokeOpacity={DAY_TICK.opacity} strokeWidth={DAY_TICK.width} />
+      ))}
+      {dayTicks(days, plot || 1).map((t) => (
+        <g key={`l${days[t.i]}`} fill="#4A1470" textAnchor="middle" fontWeight={700}>
+          <text x={x(t.i)} y={base + 13} fontSize={DATE_FONT}>
+            {t.num}
+          </text>
+          {t.month && (
+            <text x={x(t.i)} y={base + 22} fontSize={DATE_FONT - 1} fillOpacity={0.7}>
+              {t.month}
+            </text>
+          )}
+        </g>
+      ))}
+    </>
+  );
+}
+
+/** A tiny tick under every day on the x axis. */
+export const DAY_TICK = { length: 4, stroke: "#4A1470", opacity: 0.45, width: 1 };
+/** Font size of the dates under the chart (viewBox units). */
+export const DATE_FONT = 8.5;
 
 /**
  * Page views (purple) and ticket clicks (pink) per day. Hovering a day shows a
@@ -27,7 +77,6 @@ export function DailyChart({ days }: { days: DayRow[] }) {
   const y = (v: number) => T + (H - T - B) * (1 - v / max);
   const line = (key: "views" | "clicks") => days.map((d, i) => `${x(i).toFixed(1)},${y(d[key]).toFixed(1)}`).join(" ");
   const ticks = [0, max / 4, max / 2, (3 * max) / 4, max];
-  const labelEvery = Math.max(1, Math.ceil(n / 5));
   const items = days.map((d) => ({
     title: longDayLabel(d.day),
     rows: [
@@ -61,13 +110,7 @@ export function DailyChart({ days }: { days: DayRow[] }) {
             </text>
           </g>
         ))}
-        {days.map((d, i) =>
-          i % labelEvery === 0 || i === n - 1 ? (
-            <text key={d.day} x={x(i)} y={H - 8} textAnchor={i === 0 ? "start" : i === n - 1 ? "end" : "middle"} fontSize={11} fontWeight={700} fill="#4A1470">
-              {dayLabel(d.day)}
-            </text>
-          ) : null,
-        )}
+        <DayTickLabels days={days.map((d) => d.day)} x={x} base={H - B} />
         <polyline pointerEvents="none" points={line("views")} fill="none" stroke="#4A1470" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
         <polyline pointerEvents="none" points={line("clicks")} fill="none" stroke="#FF4D8D" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
         </svg>

@@ -48,6 +48,23 @@ export function cardBadge(show: ShowRow): BadgeInfo | null {
   return null;
 }
 
+/**
+ * The badge on a past show's card (Dina, 2026-12-09): only what the show was (abroad,
+ * group, club, organiser or visiting), never sold out or a signal.
+ */
+export function pastBadge(show: ShowRow): BadgeInfo | null {
+  const place = placeBadge(show);
+  if (place) return place;
+  if (show.headliner_type === "group") return groupShowBadge(show);
+  if (show.zone === "inbound") return { label: "Visiting", tone: "pink", icon: "visiting" };
+  return null;
+}
+
+/** The show has started, so it is shown as a past show (ENDED). */
+export function isPastShow(show: Pick<ShowRow, "starts_at">, now: Date): boolean {
+  return new Date(show.starts_at).getTime() <= now.getTime();
+}
+
 /** Signal badge on a Spotlight slide. */
 export function signalBadge(show: ShowRow): BadgeInfo | null {
   if (show.status === "sold_out") return { label: "Sold out", tone: "purple" };

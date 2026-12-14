@@ -15,8 +15,11 @@ import { ClaimPageBox } from "@/components/claim-page-box";
 import { SocialLinks } from "@/components/social-links";
 import { TourWideCard } from "@/components/tour-wide-card";
 import { TrackedLink } from "@/components/analytics/tracked-link";
+import { PodcastTile } from "@/components/podcast-tile";
 import { podcastPlatform } from "@/lib/analytics-events";
 import { getComedian, type ComedianDetail, type Podcast } from "@/lib/data/comedian";
+import { getPastShows, type PastFor } from "@/lib/data/past-shows";
+import { PastShowsSection } from "@/components/past-shows-section";
 import { whenRange } from "@/lib/dates";
 import { comedianShowBadge, hasShowBetween, tourLabel } from "@/lib/profile-page";
 import { paragraphs } from "@/lib/show-page";
@@ -47,7 +50,7 @@ export async function generateMetadata({ params }: PageProps<"/comedians/[slug]"
 }
 
 /** Comedian page (docs/website-spec.md, section 6.4). */
-export default function ComedianPage({ params }: PageProps<"/comedians/[slug]">) {
+export default function ComedianPage({ params, searchParams }: PageProps<"/comedians/[slug]">) {
   return (
     <>
       <SiteHeader />
@@ -59,7 +62,7 @@ export default function ComedianPage({ params }: PageProps<"/comedians/[slug]">)
             </div>
           }
         >
-          <ComedianContent params={params} />
+          <ComedianContent params={params} searchParams={searchParams} />
         </Suspense>
         <NewsletterBand />
       </main>
@@ -97,21 +100,30 @@ function jsonLd(c: ComedianDetail) {
   ];
 }
 
-/** A listen button; Apple, Spotify, Anghami and podU clicks send `podcast_link_click`. */
+/** A listen button shown as the platform's app tile; Apple, Spotify, Anghami and podU clicks send `podcast_link_click`. */
 function PodcastLink({ podcast, label, url }: { podcast: string; label: string; url: string }) {
   const cls =
-    "inline-flex min-h-11 items-center rounded-button bg-white px-4 text-sm font-extrabold text-radar-purple hover:bg-spotlight-yellow";
+    "block h-11 w-11 overflow-hidden rounded-button outline-none ring-spotlight-yellow ring-offset-2 ring-offset-radar-plum hover:ring-2 focus-visible:ring-2 md:h-12 md:w-12";
+  const name = `Listen on ${label}`;
   const platform = podcastPlatform(label);
   if (!platform) {
     return (
-      <a href={url} target="_blank" rel="noopener" className={cls}>
-        {label}
+      <a href={url} target="_blank" rel="noopener" aria-label={name} title={label} className={cls}>
+        <PodcastTile label={label} />
       </a>
     );
   }
   return (
-    <TrackedLink href={url} target="_blank" rel="noopener" className={cls} event={{ name: "podcast_link_click", params: { podcast, platform } }}>
-      {label}
+    <TrackedLink
+      href={url}
+      target="_blank"
+      rel="noopener"
+      aria-label={name}
+      title={label}
+      className={cls}
+      event={{ name: "podcast_link_click", params: { podcast, platform } }}
+    >
+      <PodcastTile label={label} />
     </TrackedLink>
   );
 }
@@ -143,7 +155,7 @@ function PodcastCard({ podcast }: { podcast: Podcast }) {
         )}
         {podcast.description && <p className="text-[15px] leading-6 text-lavender">{podcast.description}</p>}
         {podcast.links.length > 0 && (
-          <ul className="flex flex-wrap gap-2.5" aria-label={`Listen to ${podcast.name}`}>
+          <ul className="flex flex-wrap gap-3 md:gap-3.5" aria-label={`Listen to ${podcast.name}`}>
             {podcast.links.map((l) => (
               <li key={l.label}>
                 <PodcastLink podcast={podcast.name} label={l.label} url={l.url} />
@@ -156,10 +168,18 @@ function PodcastCard({ podcast }: { podcast: Podcast }) {
   );
 }
 
-async function ComedianContent({ params }: { params: PageProps<"/comedians/[slug]">["params"] }) {
+async function ComedianContent({
+  params,
+  searchParams,
+}: {
+  params: PageProps<"/comedians/[slug]">["params"];
+  searchParams: PageProps<"/comedians/[slug]">["searchParams"];
+}) {
   const { slug } = await params;
   const c = await getComedian(slug);
   if (!c) notFound();
+  const pastOf: PastFor = { kind: "comedian", id: c.id, groupIds: c.groups.map((g) => g.id) };
+  const past = await getPastShows(pastOf, false);
 
   const now = new Date();
   const month = whenRange("month", now);
@@ -167,6 +187,7 @@ async function ComedianContent({ params }: { params: PageProps<"/comedians/[slug
   const bio = paragraphs(c.bio);
   const links = [
     { href: "#c-shows", label: `Shows (${c.shows.length})`, n: c.shows.length },
+    { href: "#past-shows", label: `Past shows (${past.total})`, n: past.total },
     { href: "#c-tours", label: `Tours (${c.tours.length})`, n: c.tours.length },
     { href: "#c-podcasts", label: `Podcasts (${c.podcasts.length})`, n: c.podcasts.length },
     { href: "#c-groups", label: `Groups (${c.groups.length})`, n: c.groups.length },
@@ -280,6 +301,16 @@ async function ComedianContent({ params }: { params: PageProps<"/comedians/[slug
           </p>
         )}
       </section>
+
+      <PastShowsSection
+        of={pastOf}
+        preview={past}
+        searchParams={searchParams}
+        path={`/comedians/${c.slug}`}
+        className={container}
+        headingClass={h2}
+        now={now}
+      />
 
       {c.tours.length > 0 && (
         <section id="c-tours" aria-labelledby="tours-title" className={`${container} flex scroll-mt-4 flex-col gap-4 pb-10 md:gap-5 md:pb-14`}>

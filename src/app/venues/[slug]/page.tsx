@@ -13,7 +13,8 @@ import { SiteHeader } from "@/components/site-header";
 import { ClaimPageBox } from "@/components/claim-page-box";
 import { VenueLogo, venuePlace } from "@/components/venue-logo";
 import { getRenamedVenueSlug, getVenue, type VenueDetail } from "@/lib/data/venue";
-import { formatShowDate } from "@/lib/dates";
+import { getPastShows, type PastFor } from "@/lib/data/past-shows";
+import { PastShowsSection } from "@/components/past-shows-section";
 import { SITE_URL } from "@/lib/site";
 import { backupImage, detailOpenGraph } from "@/lib/seo";
 
@@ -44,7 +45,7 @@ async function venueOrRedirect(slug: string): Promise<VenueDetail | null> {
 }
 
 /** Venue page: where it is, its links, and every show there. */
-export default function VenuePage({ params }: PageProps<"/venues/[slug]">) {
+export default function VenuePage({ params, searchParams }: PageProps<"/venues/[slug]">) {
   return (
     <>
       <SiteHeader />
@@ -56,7 +57,7 @@ export default function VenuePage({ params }: PageProps<"/venues/[slug]">) {
             </div>
           }
         >
-          <VenueContent params={params} />
+          <VenueContent params={params} searchParams={searchParams} />
         </Suspense>
         <NewsletterBand />
       </main>
@@ -84,10 +85,18 @@ function jsonLd(v: VenueDetail) {
   };
 }
 
-async function VenueContent({ params }: { params: PageProps<"/venues/[slug]">["params"] }) {
+async function VenueContent({
+  params,
+  searchParams,
+}: {
+  params: PageProps<"/venues/[slug]">["params"];
+  searchParams: PageProps<"/venues/[slug]">["searchParams"];
+}) {
   const { slug } = await params;
   const v = await venueOrRedirect(slug);
   if (!v) notFound();
+  const pastOf: PastFor = { kind: "venue", slug: v.slug };
+  const past = await getPastShows(pastOf, false);
   const now = new Date();
   const directions = web(v.map_url);
   const links = [
@@ -168,23 +177,16 @@ async function VenueContent({ params }: { params: PageProps<"/venues/[slug]">["p
         )}
       </section>
 
-      {v.past.length > 0 && (
-        <section aria-labelledby="past-title" className={`${container} flex flex-col gap-4 pb-10 md:pb-14`}>
-          <h2 id="past-title" className={h2}>
-            Past shows
-          </h2>
-          <ul className="flex flex-col divide-y divide-plum-line rounded-card bg-radar-plum px-5">
-            {v.past.map((p) => (
-              <li key={p.slug}>
-                <Link href={`/shows/${p.slug}`} className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3 hover:text-spotlight-yellow">
-                  <span className="font-extrabold">{p.title}</span>
-                  <span className="text-small text-lavender-text">{formatShowDate(new Date(p.starts_at))}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {/* Past shows as ENDED cards, like the comedian and group pages (Dina, 2026-12-09). */}
+      <PastShowsSection
+        of={pastOf}
+        preview={past}
+        searchParams={searchParams}
+        path={`/venues/${v.slug}`}
+        className={container}
+        headingClass={h2}
+        now={now}
+      />
 
       <ClaimPageBox kind="venue" slug={v.slug} className={`${container} pb-10 md:pb-14`} />
     </>

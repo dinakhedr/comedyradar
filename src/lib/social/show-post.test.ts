@@ -226,6 +226,17 @@ describe("captions", () => {
     expect(paid.freeEntry).toBe(false);
     expect(showPostCaption(paid)).toContain("🎟 Show details and ticket link: link in bio");
   });
+  it("booking by phone: the number goes in the caption (Dina, 2026-12-09)", () => {
+    const both = toShowPost(raw({ booking_phone: "201012345678" }))!;
+    expect(showPostCaption(both)).toContain("\n\n📞 Book on WhatsApp or call: 010 1234 5678\n🎟 Show details: link in bio\n📸 Follow @tahadesouky");
+    expect(showPostCaption(both)).not.toContain("ticket link");
+    const wa = toShowPost(raw({ booking_phone: "201012345678", booking_calls: false }))!;
+    expect(showPostCaption(wa)).toContain("📞 Book on WhatsApp: 010 1234 5678");
+    const call = toShowPost(raw({ booking_phone: "971501234567", booking_whatsapp: false }))!;
+    expect(showPostCaption(call)).toContain("📞 Call to book: +971501234567");
+    const free = toShowPost(raw({ free_entry: true, booking_phone: "201012345678" }))!;
+    expect(showPostCaption(free)).toContain("\n\n🆓 Free Entry, booking needed\n📞 Book on WhatsApp or call: 010 1234 5678\n🎟 Show details: link in bio\n");
+  });
   it("city tag", () => {
     expect(cityTag("6th of October")).toBe("6thofoctober");
     expect(cityTag("Abu Dhabi")).toBe("abudhabi");

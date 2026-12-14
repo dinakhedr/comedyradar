@@ -5,6 +5,8 @@ import {
   isCurrency,
   placementPerformer,
   isoToCairoInput,
+  orderPlacements,
+  endPriority,
 } from "./admin-spotlight";
 
 describe("admin spotlight", () => {
@@ -55,5 +57,28 @@ describe("placementPerformer", () => {
     expect(placementPerformer([c("A", 1, "declined"), c("B", 2)])).toEqual({ kind: "comedian", name: "B", more: 0 });
     expect(placementPerformer([])).toBeNull();
     expect(placementPerformer(null)).toBeNull();
+  });
+});
+
+describe("spotlight table order", () => {
+  const row = (id: string, state: "live" | "scheduled" | "ended", starts_at: string, is_hidden = false) => ({ id, state, starts_at, is_hidden });
+  it("numbers the Live now cards 1, 2, 3 and lists them first", () => {
+    const rows = [
+      row("ended-old", "ended", "2026-11-01T00:00:00Z"),
+      row("b", "live", "2026-12-01T00:00:00Z"),
+      row("sched-late", "scheduled", "2026-12-20T00:00:00Z"),
+      row("hidden", "live", "2026-12-02T00:00:00Z", true),
+      row("ended-new", "ended", "2026-11-20T00:00:00Z"),
+      row("a", "live", "2026-12-05T00:00:00Z"),
+      row("sched-soon", "scheduled", "2026-12-10T00:00:00Z"),
+    ];
+    const out = orderPlacements(rows, ["a", "b"]);
+    expect(out.map((r) => r.id)).toEqual(["a", "b", "sched-soon", "sched-late", "hidden", "ended-new", "ended-old"]);
+    expect(out.map((r) => r.order)).toEqual([1, 2, null, null, null, null, null]);
+  });
+  it("puts a new placement at the end of Live now", () => {
+    expect(endPriority([])).toBe(10);
+    expect(endPriority([30, 20, 10])).toBe(0);
+    expect(endPriority([70, 50, 40])).toBe(30);
   });
 });

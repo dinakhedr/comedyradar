@@ -1,14 +1,14 @@
 /**
  * Filters, sort and pages of the All shows page (docs/website-spec.md, 7.1).
  * Everything lives in the address, e.g.
- * /shows?when=weekend&zone=local&in=eg&city=cairo&sort=new&page=2, so results can be shared.
+ * /shows?when=weekend&zone=local&in=sa&city=riyadh&sort=new&page=2, so results can be shared.
  * The country uses ?in= so it stays apart from the header country menu (?country=).
  */
 import { cairoMidnight, cairoParts, whenRange } from "./dates";
 
 export const SHOWS_PER_PAGE = 24;
 
-export type ShowsWhen = "all" | "tonight" | "weekend" | "month" | "next" | "dates";
+export type ShowsWhen = "all" | "tonight" | "week" | "weekend" | "month" | "next" | "dates";
 export type ShowsZone = "all" | "local" | "outbound" | "inbound";
 export type ShowsType = "all" | "comedian" | "group";
 export type ShowsSort = "date" | "new" | "trending";
@@ -21,7 +21,10 @@ export type ShowsFilters = {
   from: string | null;
   to: string | null;
   zone: ShowsZone;
-  /** Country code (EG, SA…), from ?in=sa. */
+  /**
+   * Country code (EG, SA…), from ?in=sa. Egypt unless the address says otherwise
+   * (Dina, 2026-12-12); null is "All countries" (?in=all).
+   */
   country: string | null;
   city: string | null;
   /** Performer filter: a comedian or a group, by slug. */
@@ -32,7 +35,12 @@ export type ShowsFilters = {
   hideSoldOut: boolean;
   sort: ShowsSort;
   page: number;
+  /** Past shows instead of upcoming ones (?past=1, Dina 2026-12-09): newest first, no date or sort filter. */
+  past: boolean;
 };
+
+/** The country the shows pages open on (Dina, 2026-12-12). */
+export const DEFAULT_COUNTRY = "EG";
 
 export const DEFAULT_FILTERS: ShowsFilters = {
   q: "",
@@ -40,7 +48,7 @@ export const DEFAULT_FILTERS: ShowsFilters = {
   from: null,
   to: null,
   zone: "all",
-  country: null,
+  country: DEFAULT_COUNTRY,
   city: null,
   comedian: null,
   group: null,
@@ -49,11 +57,13 @@ export const DEFAULT_FILTERS: ShowsFilters = {
   hideSoldOut: false,
   sort: "date",
   page: 1,
+  past: false,
 };
 
 export const WHEN_OPTIONS: { value: ShowsWhen; label: string }[] = [
   { value: "all", label: "All" },
   { value: "tonight", label: "Tonight" },
+  { value: "week", label: "This week" },
   { value: "weekend", label: "This weekend" },
   { value: "month", label: "This month" },
   { value: "next", label: "Next month" },
@@ -102,6 +112,10 @@ export function parseShowsFilters(raw: Raw, preset: { city?: string } = {}): Sho
   const when: ShowsWhen =
     whenRaw === "dates" ? (from || to ? "dates" : "all") : oneOf(whenRaw, WHEN_OPTIONS, "all");
   const comedian = slug(first(raw.comedian));
+  const city = preset.city ?? slug(first(raw.city));
+  // No ?in=: Egypt, unless a city is given (its own country then), e.g. /shows?city=riyadh.
+  const inRaw = first(raw.in).toLowerCase();
+  const country = preset.city ? null : inRaw === "all" ? null : (countryCode(inRaw) ?? (city ? null : DEFAULT_COUNTRY));
   const page = Number.parseInt(first(raw.page), 10);
   return {
     q: first(raw.q).slice(0, 80),
@@ -109,8 +123,8 @@ export function parseShowsFilters(raw: Raw, preset: { city?: string } = {}): Sho
     from: when === "dates" ? from : null,
     to: when === "dates" ? to : null,
     zone: oneOf(first(raw.zone), ZONE_OPTIONS, "all"),
-    country: preset.city ? null : countryCode(first(raw.in)),
-    city: preset.city ?? slug(first(raw.city)),
+    country,
+    city,
     comedian,
     group: comedian ? null : slug(first(raw.group)),
     type: oneOf(first(raw.type), TYPE_OPTIONS, "all"),
@@ -118,6 +132,7 @@ export function parseShowsFilters(raw: Raw, preset: { city?: string } = {}): Sho
     hideSoldOut: first(raw.soldout) === "hide",
     sort: oneOf(first(raw.sort), SORT_OPTIONS, "date"),
     page: Number.isFinite(page) && page > 1 ? Math.min(page, 500) : 1,
+    past: first(raw.past) === "1",
   };
 }
 
@@ -139,15 +154,22 @@ export function showsHref(
     if (f.to) p.set("to", f.to);
   }
   if (f.zone !== "all") p.set("zone", f.zone);
-  if (f.country && base === "/shows") p.set("in", f.country.toLowerCase());
   // On /shows/city/[city] the city is part of the path.
-  if (f.city && base === "/shows") p.set("city", f.city);
+  const cityInPath = base.startsWith("/shows/city/");
+  if (!cityInPath) {
+    // Egypt is the default and stays out of the address; All countries is ?in=all.
+    // A city alone implies its country.
+    if (f.country && f.country !== DEFAULT_COUNTRY) p.set("in", f.country.toLowerCase());
+    else if (!f.country && !f.city) p.set("in", "all");
+  }
+  if (f.city && !cityInPath) p.set("city", f.city);
   if (f.comedian) p.set("comedian", f.comedian);
   else if (f.group) p.set("group", f.group);
   if (f.type !== "all") p.set("type", f.type);
   if (f.lang) p.set("lang", f.lang);
   if (f.hideSoldOut) p.set("soldout", "hide");
   if (f.sort !== "date") p.set("sort", f.sort);
+  if (f.past) p.set("past", "1");
   if (f.page > 1) p.set("page", String(f.page));
   const qs = p.toString();
   return qs ? `${base}?${qs}` : base;
@@ -164,9 +186,21 @@ function nextDay(iso: string): Date {
   return cairoMidnight(n.getUTCFullYear(), n.getUTCMonth() + 1, n.getUTCDate());
 }
 
-/** The time window of the "when" filter, in UTC. Never starts before now. */
-export function showsWindow(f: Pick<ShowsFilters, "when" | "from" | "to">, now: Date): { from: Date; to: Date | null } {
+/**
+ * The time window of the "when" filter, in UTC. Never starts before now, unless
+ * `allowPast` (the calendar's past days and months, Dina 2026-12-09).
+ */
+export function showsWindow(
+  f: Pick<ShowsFilters, "when" | "from" | "to">,
+  now: Date,
+  { allowPast = false }: { allowPast?: boolean } = {},
+): { from: Date; to: Date | null } {
   if (f.when === "all") return { from: now, to: null };
+  if (f.when === "week") {
+    // Today and the six days after it, like Coming up this week on the homepage (Dina, 2026-12-12).
+    const p = cairoParts(now);
+    return { from: now, to: cairoMidnight(p.year, p.month, p.day + 7) };
+  }
   if (f.when === "next") {
     const p = cairoParts(now);
     const start = p.month === 12 ? { y: p.year + 1, m: 1 } : { y: p.year, m: p.month + 1 };
@@ -175,16 +209,21 @@ export function showsWindow(f: Pick<ShowsFilters, "when" | "from" | "to">, now: 
   }
   if (f.when === "dates") {
     const from = f.from ? dayStart(f.from) : now;
-    return { from: from < now ? now : from, to: f.to ? nextDay(f.to) : null };
+    return { from: from < now && !allowPast ? now : from, to: f.to ? nextDay(f.to) : null };
   }
   return whenRange(f.when, now);
 }
 
 /** Number of filters set beyond "when" and sort (the "Filters (N)" button on mobile). */
 export function countMoreFilters(f: ShowsFilters): number {
-  return [f.zone !== "all", !!f.country, !!f.city, !!(f.comedian || f.group), f.type !== "all", !!f.lang, f.hideSoldOut].filter(
+  return [f.zone !== "all", hasCountryFilter(f), !!f.city, !!(f.comedian || f.group), f.type !== "all", !!f.lang, f.hideSoldOut].filter(
     Boolean,
   ).length;
+}
+
+/** A country choice other than the Egypt default (a city alone implies its own country). */
+export function hasCountryFilter(f: Pick<ShowsFilters, "country" | "city">): boolean {
+  return f.country ? f.country !== DEFAULT_COUNTRY : !f.city;
 }
 
 export type FilterChip = { label: string; remove: Partial<ShowsFilters> };
@@ -197,7 +236,11 @@ export function activeChips(
   const chips: FilterChip[] = [];
   if (f.q) chips.push({ label: `“${f.q}”`, remove: { q: "" } });
   if (f.when === "dates") chips.push({ label: datesLabel(f.from, f.to), remove: { when: "all", from: null, to: null } });
-  if (f.country) chips.push({ label: names.country ?? f.country, remove: { country: null, city: null } });
+  if (hasCountryFilter(f))
+    chips.push({
+      label: f.country ? (names.country ?? f.country) : "All countries",
+      remove: { country: DEFAULT_COUNTRY, city: null },
+    });
   if (f.city) chips.push({ label: names.city ?? f.city, remove: { city: null } });
   if (f.zone !== "all") chips.push({ label: ZONE_OPTIONS.find((o) => o.value === f.zone)!.label, remove: { zone: "all" } });
   if (f.comedian || f.group)

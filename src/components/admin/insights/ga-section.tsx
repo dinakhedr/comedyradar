@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { periodHref, type Period } from "@/lib/insights";
 import { Bars } from "@/components/admin/insights/bars";
 import { card } from "@/components/dashboard/ui";
 import { ErrorNote } from "@/components/status-note";
@@ -18,14 +19,10 @@ function Small({ label, value }: { label: string; value: string }) {
 
 /** Google Analytics numbers for the period (read with the service account in ga-server.ts). */
 /** "Show admin visits" switch: a link that flips ?ga=all and keeps the period. */
-function AdminSwitch({ on, period }: { on: boolean; period: string }) {
-  const params = new URLSearchParams();
-  if (period !== "30") params.set("period", period);
-  if (!on) params.set("ga", "all");
-  const qs = params.toString();
+function AdminSwitch({ on, period }: { on: boolean; period: Period }) {
   return (
     <Link
-      href={`/admin/insights${qs ? `?${qs}` : ""}`}
+      href={periodHref("/admin/insights", period, on ? {} : { ga: "all" })}
       scroll={false}
       role="switch"
       aria-checked={on}
@@ -39,7 +36,7 @@ function AdminSwitch({ on, period }: { on: boolean; period: string }) {
   );
 }
 
-export async function GaSection({ from, to, period, includeAdmin }: { from: string; to: string; period: string; includeAdmin: boolean }) {
+export async function GaSection({ from, to, period, includeAdmin }: { from: string; to: string; period: Period; includeAdmin: boolean }) {
   const ga = await getGaReport(from, to, includeAdmin);
   return (
     <section aria-labelledby="ga" className={`${card} flex flex-col gap-4`}>

@@ -583,3 +583,41 @@ export function ArchiveIcon({ className, size = 20 }: IconProps) {
     </svg>
   );
 }
+
+export function CalendarIcon({ className, size = 20 }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <rect x="3.5" y="5" width="17" height="15" rx="2.5" />
+      <path d="M3.5 10 H20.5 M8 3 V7 M16 3 V7" />
+    </svg>
+  );
+}
+
+export function ListIcon({ className, size = 20 }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <path d="M9 6 H20 M9 12 H20 M9 18 H20 M4.5 6 H4.6 M4.5 12 H4.6 M4.5 18 H4.6" />
+    </svg>
+  );
+}
+
+/** Phone handset, for "Call" (booking by phone). */
+export function PhoneIcon({ className, size = 20 }: IconProps) {
+  return (
+    <svg {...base(size)} strokeWidth={2} className={className}>
+      <path d="M5 4 H9 L11 9 L8.5 10.5 A11 11 0 0 0 13.5 15.5 L15 13 L20 15 V19 A2 2 0 0 1 18 21 A16 16 0 0 1 3 6 A2 2 0 0 1 5 4 Z" />
+    </svg>
+  );
+}
+
+/** Four squares, for the Grid view of Coming up. */
+export function GridIcon({ className, size = 18 }: IconProps) {
+  return (
+    <svg {...base(size)} strokeWidth={2.2} className={className}>
+      <rect x="4" y="4" width="7" height="7" rx="1.5" />
+      <rect x="13" y="4" width="7" height="7" rx="1.5" />
+      <rect x="4" y="13" width="7" height="7" rx="1.5" />
+      <rect x="13" y="13" width="7" height="7" rx="1.5" />
+    </svg>
+  );
+}

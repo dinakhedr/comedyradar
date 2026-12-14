@@ -243,3 +243,54 @@ it as the venue's logo in Venues (the website adds the rounded corners and shado
 - Code: `src/lib/social/venue-logo.ts` (layout, tested in `venue-logo.test.ts` with real PNG renders),
   `venue-logo-image.tsx` (drawing).
 
+
+---
+
+## 4. Milestones (`milestone`)
+
+![Milestone cards](social-templates/milestones.png)
+
+A post that celebrates a number (Dina, 2026-12-09, after 13 rounds of mockups in project files
+`milestones/`). Tab **Milestones** (`/admin/social?tab=milestone&type=…`). Pick the type; the number
+starts from the website's count and can be changed (e.g. "100+", "1,000", "1K+": digits, comma,
+dot, K and a final +, at most 6 characters). Venues also has the number of cities (empty hides it).
+
+Counts (`getMilestoneCounts`): published comedians; published groups and clubs, **not** show
+organisers; public shows (published + sold out) **including past ones**; published venues and the
+number of different cities they are in.
+
+All four: 1080 × 1350, Laugh Pink #FF4D8D background, a Radar Purple strip on top (0–180) with an
+8px Spotlight Yellow line under it and the horizontal dark logo centred (340 × 158 at y 12). Never
+the logo at the bottom or in a corner (Dina rejected those). Numbers in Luckiest Guy: 430px (Groups
+420px) up to 3 characters, smaller for longer numbers so they fit (`milestoneNumberSize`), kept on
+the same centre. "ON THE RADAR" = Luckiest Guy 58px with radar waves on both sides.
+
+1. **Comedians — Spotlight stage**: purple striped curtains, yellow spotlight from a lamp, number in
+   purple with a deep pink drop, "COMEDIANS" 124px, mic on a yellow pool, purple stage with
+   "ON THE RADAR" in yellow.
+2. **Groups & Clubs — Speech bubbles**: big purple bubble (with deep pink shadow) holding the yellow
+   number, small yellow "HAHA" and white "LOL" bubbles, "GROUPS & CLUBS" 120px, white "ON THE RADAR".
+3. **Shows — Ticket**: yellow ticket turned −7° with a purple shadow, "★ LIVE COMEDY ★" in deep pink
+   (not "Admit one"), number in purple, "ON THE RADAR" down the stub, "SHOWS" on a purple strip turned 3°.
+   Satori misplaces SVG/images inside a turned box, so the stars and waves are part of the ticket SVG.
+4. **Venues — Radar**: purple radar screen with yellow ring, pink sweep and map pins, yellow 3D number,
+   yellow "VENUES" ribbon turned −5°, pink pin + "23 CITIES" in white (no "in", no waves).
+
+Captions (`milestoneCaption`), not Egypt-only (we list shows abroad too):
+
+```
+🎤 {n} comedians are now on Comedy Radar!            (Groups: 💬 {n} comedy groups and clubs are now on Comedy Radar!)
+                                                      (Shows: 🎟 {n} comedy shows listed on Comedy Radar so far!)
+                                                      (Venues: 📍 {n} comedy venues in {cities} cities are now on Comedy Radar!)
+{one line about the type}
+
+{question or thank-you line}
+👉 {call to action}: link in bio
+
+#standupcomedy #comedyradar {two type tags}
+```
+
+- Route `/api/admin/social/milestone?type=&n=&cities=&download=1`, super admin only. Nothing is
+  saved or logged. Code: `src/lib/social/milestone.ts` (tested in `milestone.test.ts`),
+  `milestone-image.tsx` (drawing, real renders in `milestone-render.test.ts`),
+  `src/components/admin/social-milestone.tsx` (tab).

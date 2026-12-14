@@ -8,7 +8,7 @@ import { ShowTable } from "@/components/admin/insights/top-lists";
 import { card } from "@/components/dashboard/ui";
 import { ChevronLeft, ExternalIcon } from "@/components/icons";
 import { getItemInsights } from "@/lib/data/admin";
-import { cairoToday, dayLabel, isItemKind, ITEM_LABELS, parsePeriod, PEOPLE_SINCE, periodRange, PUBLIC_BASE } from "@/lib/insights";
+import { cairoToday, dayLabel, isItemKind, ITEM_LABELS, parsePeriod, PEOPLE_SINCE, periodHref, periodRange, PUBLIC_BASE } from "@/lib/insights";
 
 export const metadata: Metadata = { title: "Insights" };
 
@@ -24,8 +24,9 @@ async function Content({ params, searchParams }: PageProps<"/admin/insights/[kin
   const [{ kind, slug: rawSlug }, sp] = await Promise.all([params, searchParams]);
   if (!isItemKind(kind)) notFound();
   const slug = decodeURIComponent(rawSlug);
-  const period = parsePeriod(sp.period);
-  const r = periodRange(period, cairoToday());
+  const today = cairoToday();
+  const period = parsePeriod(sp, today);
+  const r = periodRange(period, today);
   const item = await getItemInsights(kind, slug, r);
   if (!item) notFound();
   const base = `/admin/insights/${kind}/${encodeURIComponent(slug)}`;
@@ -36,7 +37,7 @@ async function Content({ params, searchParams }: PageProps<"/admin/insights/[kin
   return (
     <>
       <header className="flex flex-col gap-2">
-        <Link href={period === "30" ? "/admin/insights" : `/admin/insights?period=${period}`} className="inline-flex min-h-11 w-fit items-center gap-1 text-sm font-bold underline">
+        <Link href={periodHref("/admin/insights", period)} className="inline-flex min-h-11 w-fit items-center gap-1 text-sm font-bold underline">
           <ChevronLeft size={16} />
           All insights
         </Link>
