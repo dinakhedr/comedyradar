@@ -3,11 +3,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { decideClaim, decideNameChange, decideProfile, decideShow, decideVenue } from "@/app/actions/admin-review";
+import { clearShowFlag, decideClaim, decideNameChange, decideProfile, decideShow, decideVenue } from "@/app/actions/admin-review";
 import { inputCls, labelCls } from "@/components/auth/field-classes";
 import { card, outlineBtn, Tag, yellowBtn } from "@/components/dashboard/ui";
 import { ExternalIcon } from "@/components/icons";
-import { itemsFor, PROOF_LABELS, RELATION_LABELS, REVIEW_TABS, reviewTab, TYPE_LABELS, waited, type ReviewItem, type ReviewTab } from "@/lib/admin-review";
+import { itemsFor, PROOF_LABELS, RELATION_LABELS, REVIEW_TABS, reviewTab, SHOW_FIELD_LABELS, TYPE_LABELS, waited, type ReviewItem, type ReviewTab } from "@/lib/admin-review";
 import { formatShowDate } from "@/lib/dates";
 import { claimDocumentUrl, getReviewQueue } from "@/lib/data/admin";
 import { SuccessNote } from "@/components/status-note";
@@ -320,6 +320,67 @@ function NameDetail({ item, tab }: { item: ReviewItem; tab: ReviewTab }) {
   );
 }
 
+/** A value from the activity log, short and readable. */
+function shown(field: string, v: unknown): string {
+  if (v === null || v === undefined || v === "") return "empty";
+  if (field === "starts_at" || field === "doors_at" || field === "ends_at") return formatShowDate(new Date(String(v)));
+  if (Array.isArray(v)) return v.join(" · ") || "empty";
+  if (typeof v === "boolean") return v ? "Yes" : "No";
+  const t = String(v);
+  return t.length > 140 ? `${t.slice(0, 140)}…` : t;
+}
+
+function EditDetail({ item, tab }: { item: ReviewItem; tab: ReviewTab }) {
+  const d = item.detail as {
+    status: string;
+    venue: string | null;
+    city: string | null;
+    starts_at: string;
+    edited_by: string | null;
+    edited_at: string;
+    fields: string[];
+    changes: { at: string; changes: Record<string, { from: unknown; to: unknown }> }[];
+  };
+  const rows = d.changes.flatMap((c) =>
+    Object.entries(c.changes ?? {})
+      .filter(([k]) => !k.startsWith("edit_flag") && !["updated_at", "updated_by"].includes(k))
+      .map(([k, v]) => ({ at: c.at, field: k, from: v.from, to: v.to })),
+  );
+  return (
+    <>
+      <dl className="flex flex-col gap-2">
+        <Row label="Where">{[d.venue, d.city].filter(Boolean).join(", ")}</Row>
+        <Row label="When">{d.starts_at ? formatShowDate(new Date(d.starts_at)) : ""}</Row>
+        <Row label="Status now">{d.status}</Row>
+        <Row label="Changed by">{d.edited_by ?? ""}</Row>
+        <Row label="Last change">{d.edited_at ? formatShowDate(new Date(d.edited_at)) : ""}</Row>
+      </dl>
+      <p className="text-[15px]">These changes are already live. Check them, fix anything if needed from Shows and tours, then mark the show as checked.</p>
+      {rows.length > 0 ? (
+        <ul className="flex flex-col divide-y divide-radar-purple/10 rounded-button border border-radar-purple/10">
+          {rows.map((r, i) => (
+            <li key={i} className="flex flex-col gap-0.5 px-3 py-2 text-[15px]">
+              <span className="font-extrabold">
+                {SHOW_FIELD_LABELS[r.field] ?? r.field}
+                <span className="ml-2 text-xs font-bold text-radar-purple/70">{formatShowDate(new Date(r.at))}</span>
+              </span>
+              <span className="break-words">
+                <span className="text-radar-purple/70 line-through">{shown(r.field, r.from)}</span> → <strong>{shown(r.field, r.to)}</strong>
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-[15px]">Changed: {d.fields.map((f) => SHOW_FIELD_LABELS[f] ?? f).join(", ")}</p>
+      )}
+      <form action={clearShowFlag} className="flex flex-col gap-3 rounded-button bg-lavender p-4">
+        <Hidden item={item} tab={tab} />
+        <SubmitButton className={`${yellowBtn} self-start px-6`}>Mark as checked</SubmitButton>
+      </form>
+    </>
+  );
+}
+
 function Detail({ item, tab, next }: { item: ReviewItem; tab: ReviewTab; next: string | null }) {
   return (
     <article aria-labelledby="detail" className={`${card} flex min-w-0 flex-col gap-5`}>
@@ -337,7 +398,7 @@ function Detail({ item, tab, next }: { item: ReviewItem; tab: ReviewTab; next: s
           </p>
         </div>
         <div className="flex items-center gap-1">
-          {item.type === "shows" && !!item.detail.slug && (
+          {(item.type === "shows" || item.type === "edits") && !!item.detail.slug && (
             <a href={`/shows/${s(item.detail.slug)}`} target="_blank" rel="noreferrer" className={iconBtn} aria-label="Open the show page" title="Open the show page">
               <ExternalIcon />
             </a>
@@ -354,6 +415,7 @@ function Detail({ item, tab, next }: { item: ReviewItem; tab: ReviewTab; next: s
       {item.type === "shows" && <ShowDetail item={item} tab={tab} />}
       {item.type === "venues" && <VenueDetail item={item} tab={tab} />}
       {item.type === "names" && <NameDetail item={item} tab={tab} />}
+      {item.type === "edits" && <EditDetail item={item} tab={tab} />}
     </article>
   );
 }

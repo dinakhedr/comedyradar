@@ -168,6 +168,7 @@ export type ManagedVenue = {
   id: string;
   name: string;
   slug: string;
+  city_id: string;
   city: string;
   area: string | null;
   address: string | null;
@@ -185,7 +186,7 @@ export const getMyVenues = cache(async (): Promise<ManagedVenue[]> => {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("profile_access")
-    .select("venues(id, name, slug, area, address, website, map_url, instagram_url, facebook_url, logo_url, status, cities(name))")
+    .select("venues(id, name, slug, city_id, area, address, website, map_url, instagram_url, facebook_url, logo_url, status, cities(name))")
     .eq("account_id", account.id)
     .eq("status", "active")
     .eq("role", "manager")

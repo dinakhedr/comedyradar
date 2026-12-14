@@ -20,7 +20,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/dashboard/s
       <ErrorNote stay>This account is suspended. Please contact comedyradarnetwork@gmail.com.</ErrorNote>
     );
   }
-  if (!options.profiles.length) {
+  if (!options.profiles.length && !options.myVenues?.length) {
     return (
       <div className={`${card} flex flex-col items-start gap-3`}>
         <p className="text-base">To add a show, first create or claim the comedian or group page that performs it.</p>

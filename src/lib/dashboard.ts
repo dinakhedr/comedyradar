@@ -39,6 +39,7 @@ export const SHOW_STATUS_LABELS: Record<string, string> = {
   published: "Live",
   sold_out: "Sold out",
   cancelled: "Cancelled",
+  archived: "Archived",
 };
 
 export const ROLE_LABELS = { manager: "Manager", moderator: "Moderator" } as const;

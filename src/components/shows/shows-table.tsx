@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { updateShowStatus } from "@/app/actions/shows";
 import { setShowsTour } from "@/app/actions/tours";
-import { CopyIcon, EditIcon, ExternalIcon, SoldOutIcon, TicketIcon } from "@/components/icons";
+import { ArchiveIcon, CopyIcon, EditIcon, ExternalIcon, EyeOffIcon, SoldOutIcon, TicketIcon } from "@/components/icons";
 import { outlineBtn } from "@/components/dashboard/ui";
 import { SHOW_STATUS_LABELS } from "@/lib/dashboard";
 import type { ListedShow } from "@/lib/data/my-shows";
@@ -36,7 +36,8 @@ export function ShowsTable({ shows, past, tours }: { shows: ListedShow[]; past: 
       else next.add(id);
       return next;
     });
-  const canBulk = !past && shows.some((s) => s.status !== "cancelled");
+  // Past shows can still be moved to draft or archived (Dina, 8 Dec 2026).
+  const canBulk = shows.length > 0;
 
   return (
     <div className="flex flex-col gap-3">
@@ -55,10 +56,18 @@ export function ShowsTable({ shows, past, tours }: { shows: ListedShow[]; past: 
           {[...picked].map((id) => (
             <input key={id} type="hidden" name="show_ids" value={id} />
           ))}
+          {!past && (
           <SubmitButton name="action" value="sold_out" disabled={!picked.size} className={`${outlineBtn} bg-white`}>
             Mark sold out
           </SubmitButton>
-          {tours.length > 0 && (
+          )}
+          <SubmitButton name="action" value="draft" disabled={!picked.size} className={`${outlineBtn} bg-white`}>
+            Move to draft
+          </SubmitButton>
+          <SubmitButton name="action" value="archive" disabled={!picked.size} className={`${outlineBtn} bg-white`}>
+            Archive
+          </SubmitButton>
+          {!past && tours.length > 0 && (
             <span className="flex flex-wrap items-center gap-2">
               <label htmlFor="bulk-tour" className="sr-only">
                 Tour
@@ -84,6 +93,8 @@ export function ShowsTable({ shows, past, tours }: { shows: ListedShow[]; past: 
               </SubmitButton>
             </span>
           )}
+          {!past && (
+          <>
           <label className="flex min-h-11 items-center gap-2 text-sm font-bold">
             <input type="checkbox" name="confirm_cancel" value="yes" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} className="h-5 w-5 accent-radar-purple" />
             Yes, cancel them
@@ -91,6 +102,8 @@ export function ShowsTable({ shows, past, tours }: { shows: ListedShow[]; past: 
           <SubmitButton name="action" value="cancel" disabled={!picked.size || !confirm} className={`${outlineBtn} bg-white`}>
             Cancel shows
           </SubmitButton>
+          </>
+          )}
         </form>
       )}
 
@@ -104,7 +117,7 @@ export function ShowsTable({ shows, past, tours }: { shows: ListedShow[]; past: 
                     type="checkbox"
                     aria-label="Select all shows"
                     checked={all}
-                    onChange={() => setPicked(all ? new Set() : new Set(shows.filter((s) => s.status !== "cancelled").map((s) => s.id)))}
+                    onChange={() => setPicked(all ? new Set() : new Set(shows.map((s) => s.id)))}
                     className="h-5 w-5 accent-radar-purple"
                   />
                 </th>
@@ -126,7 +139,6 @@ export function ShowsTable({ shows, past, tours }: { shows: ListedShow[]; past: 
                 <tr key={s.id} className="border-b border-radar-purple/10 align-top last:border-0">
                   {canBulk && (
                     <td className="py-3 pr-2">
-                      {s.status !== "cancelled" && (
                         <input
                           type="checkbox"
                           aria-label={`Select ${s.title}`}
@@ -134,7 +146,6 @@ export function ShowsTable({ shows, past, tours }: { shows: ListedShow[]; past: 
                           onChange={() => toggle(s.id)}
                           className="h-5 w-5 accent-radar-purple"
                         />
-                      )}
                     </td>
                   )}
                   <td className="py-3 pr-3 font-bold whitespace-nowrap">{formatShowDate(new Date(s.starts_at))}</td>
@@ -174,6 +185,19 @@ export function ShowsTable({ shows, past, tours }: { shows: ListedShow[]; past: 
                           )}
                         </form>
                       )}
+                      <form action={updateShowStatus} className="contents">
+                        <input type="hidden" name="show_ids" value={s.id} />
+                        {s.status !== "draft" && (
+                          <SubmitButton name="action" value="draft" className={iconBtn} aria-label={`Move ${s.title} to draft`} title="Move to draft (hidden from the site)">
+                            <EyeOffIcon />
+                          </SubmitButton>
+                        )}
+                        {s.status !== "archived" && (
+                          <SubmitButton name="action" value="archive" className={iconBtn} aria-label={`Archive ${s.title}`} title="Archive (hidden from the site)">
+                            <ArchiveIcon />
+                          </SubmitButton>
+                        )}
+                      </form>
                       {live && (
                         <Link href={`/shows/${s.slug}`} className={iconBtn} aria-label={`View the public page of ${s.title}`} title="View page">
                           <ExternalIcon />

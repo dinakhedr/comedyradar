@@ -20,6 +20,7 @@ export const SHOW_STATUSES = [
   { value: "pending", label: "In review" },
   { value: "draft", label: "Draft" },
   { value: "cancelled", label: "Cancelled" },
+  { value: "archived", label: "Archived" },
   { value: "asked", label: "Signal change asked" },
 ] as const;
 
