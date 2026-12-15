@@ -1577,4 +1577,19 @@ exception when check_violation then
   raise notice 'ok - a bad booking number is refused';
 end $$;
 
+-- Editable show links (Dina, 2026-12-15): the old link is kept and points to the show.
+update public.shows set slug = 'renamed-show-link' where id = '40000000-0000-0000-0000-00000000ca11';
+select pg_temp.check((select count(*) = 1 from public.show_old_slugs where show_id = '40000000-0000-0000-0000-00000000ca11'),
+  'changing a show link keeps the old link');
+update public.shows set title = title where id = '40000000-0000-0000-0000-00000000ca11';
+select pg_temp.check((select count(*) = 1 from public.show_old_slugs where show_id = '40000000-0000-0000-0000-00000000ca11'),
+  'saving a show without changing its link keeps the list as it is');
+update public.shows set slug = (select slug from public.show_old_slugs where show_id = '40000000-0000-0000-0000-00000000ca11')
+ where id = '40000000-0000-0000-0000-00000000ca11';
+select pg_temp.check((select count(*) = 1 from public.show_old_slugs where show_id = '40000000-0000-0000-0000-00000000ca11' and slug = 'renamed-show-link'),
+  'changing a show link back makes the first link live again');
+select pg_temp.check(has_table_privilege('anon', 'public.show_old_slugs', 'select') and not has_table_privilege('anon', 'public.show_old_slugs', 'insert')
+                     and not has_table_privilege('authenticated', 'public.show_old_slugs', 'delete'),
+  'old show links can be read but not changed by visitors');
+
 rollback;

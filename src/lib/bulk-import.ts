@@ -4,6 +4,7 @@
  * so the reading, matching and duplicate rules are tested.
  */
 import { checkProfile, slugify, SOCIAL_FIELDS, type ProfileValues } from "./profile-forms";
+import { suggestShowSlug } from "./show-slug";
 import { AGE_RATINGS, cairoToIso, cleanTicketUrl, CURRENCIES, MAX_GOOD_TO_KNOW, SHOW_LANGUAGES, showZone } from "./show-forms";
 
 export const MAX_IMPORT_ROWS = 500;
@@ -475,7 +476,7 @@ export function checkShows(text: string, ref: ShowRef, opts: { now: Date; create
       status: "ready",
       values: {
         title,
-        slug_base: `${slugify(title, "show")}-${date}`,
+        slug_base: suggestShowSlug(title, head.name, date),
         description: description || null,
         starts_at: starts,
         doors_at: doors,

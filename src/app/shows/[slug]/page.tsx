@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { contactHref } from "@/lib/contact";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
 import { CardPill } from "@/components/badge";
 import { Avatar, LineupCard, actRing } from "@/components/lineup-card";
@@ -18,7 +18,7 @@ import { withReferral } from "@/lib/ticket-links";
 import { bookingMessage, callHref, formatBookingPhone, whatsappHref } from "@/lib/booking-phone";
 import { PhoneIcon, WhatsAppIcon } from "@/components/icons";
 import { formatShowDate } from "@/lib/dates";
-import { getRelatedShows, getShow, type Person, type ShowDetail } from "@/lib/data/show";
+import { getRelatedShows, getRenamedShowSlug, getShow, type Person, type ShowDetail } from "@/lib/data/show";
 import type { ShowRow } from "@/lib/data/types";
 import { audienceLine, formatLongDate, formatPrice, paragraphs, showBadges, ticketSite, timeLine } from "@/lib/show-page";
 import { SITE_URL } from "@/lib/site";
@@ -31,7 +31,7 @@ const container = "mx-auto max-w-[1280px] px-[18px] md:px-8";
 const h2 = "font-display text-[24px] md:text-[32px]";
 
 export async function generateMetadata({ params }: PageProps<"/shows/[slug]">): Promise<Metadata> {
-  const show = await getShow((await params).slug);
+  const show = await showOrRedirect((await params).slug);
   if (!show) return { title: "Show not found" };
   const who = show.performers[0]?.name;
   const date = formatShowDate(new Date(show.starts_at)).split(" · ")[0];
@@ -44,6 +44,15 @@ export async function generateMetadata({ params }: PageProps<"/shows/[slug]">): 
     alternates: { canonical: `/shows/${show.slug}` },
     openGraph: detailOpenGraph(`/shows/${show.slug}`, title, description, posterOrBackup(show.poster_url, "show", show.slug, show.title)),
   };
+}
+
+/** The show, or a permanent redirect when `slug` is its link from before it was changed. */
+async function showOrRedirect(slug: string): Promise<ShowDetail | null> {
+  const show = await getShow(slug);
+  if (show) return show;
+  const now = await getRenamedShowSlug(slug);
+  if (now) permanentRedirect(`/shows/${now}`);
+  return null;
 }
 
 /** Show page (docs/website-spec.md, section 6.1). */
@@ -520,7 +529,7 @@ function eventJsonLd(show: ShowDetail) {
 
 async function ShowContent({ params }: { params: PageProps<"/shows/[slug]">["params"] }) {
   const { slug } = await params;
-  const show = await getShow(slug);
+  const show = await showOrRedirect(slug);
   if (!show) notFound();
 
   const now = new Date();

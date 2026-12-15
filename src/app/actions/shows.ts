@@ -7,14 +7,22 @@ import { findAnyPerformer } from "@/lib/data/admin-create";
 import { getMyProfiles, getMyVenues, requireAccount } from "@/lib/data/dashboard";
 import { photoError, text, UUID } from "@/lib/profile-server";
 import { checkShow, type ShowErrors, type ShowInput } from "@/lib/show-forms";
-import { insertShow, performerHome, placeShow, publishShow, savePerformers, savePosters } from "@/lib/show-server";
+import { checkShowSlug } from "@/lib/show-slug";
+import { insertShow, insertShowAt, performerHome, placeShow, publishShow, savePerformers, savePosters } from "@/lib/show-server";
 import { createClient } from "@/lib/supabase/server";
 
 /** Add, edit and update shows from the creator dashboard (spec 11.4 items 4 and 9). */
 
 const ADMIN_SHOW_STATUSES = ["published", "pending", "draft", "sold_out", "cancelled", "archived"] as const;
 
-export type ShowState = { message?: string; errors?: ShowErrors & { poster?: string; poster_tall?: string }; attempt?: number; input?: Partial<ShowInput> };
+export type ShowState = {
+  message?: string;
+  errors?: ShowErrors & { poster?: string; poster_tall?: string; slug?: string };
+  attempt?: number;
+  input?: Partial<ShowInput> & { slug?: string; slug_edited?: string };
+};
+
+const SLUG_TAKEN = "Another show already uses this link. Please change it.";
 
 const FIELDS: (keyof ShowInput)[] = [
   "performer",
@@ -64,14 +72,19 @@ async function storeShow(form: FormData, accountId: string, admin: boolean): Pro
   if (showId && !UUID.test(showId)) return { message: "We couldn't find this show." };
   const intent = text(form.get("intent")) === "draft" ? "draft" : "publish";
 
-  const input = Object.fromEntries(FIELDS.map((k) => [k, text(form.get(k))])) as ShowInput;
-  const { values, errors } = checkShow(input, { now: new Date(), allowPast: !!showId });
+  const fields = Object.fromEntries(FIELDS.map((k) => [k, text(form.get(k))])) as ShowInput;
+  const { values, errors } = checkShow(fields, { now: new Date(), allowPast: !!showId });
+  // The page link (Dina, 2026-12-15): suggested from the title (or the performer), and editable.
+  const slugEdited = text(form.get("slug_edited")) === "1";
+  const typedSlug = text(form.get("slug"));
+  const link = slugEdited ? checkShowSlug(typedSlug) : { slug: null };
+  const input = { ...fields, slug: typedSlug, slug_edited: slugEdited ? "1" : "" };
   // Two posters: wide (everywhere) and tall (the show page). Both optional.
   const { file, error: posterErr } = photoError(form, "poster");
   const { file: tallFile, error: tallErr } = photoError(form, "poster_tall");
-  if (!values || posterErr || tallErr) {
+  if (!values || posterErr || tallErr || link.error) {
     return {
-      errors: { ...errors, ...(posterErr ? { poster: posterErr } : {}), ...(tallErr ? { poster_tall: tallErr } : {}) },
+      errors: { ...errors, ...(posterErr ? { poster: posterErr } : {}), ...(tallErr ? { poster_tall: tallErr } : {}), ...(link.error ? { slug: link.error } : {}) },
       message: "Please check the highlighted fields.",
       attempt: Date.now(),
       input,
@@ -134,14 +147,23 @@ async function storeShow(form: FormData, accountId: string, admin: boolean): Pro
   let id = showId;
   let slug = "";
   if (showId) {
-    const { data, error } = await supabase.from("shows").update(row).eq("id", showId).select("slug, status").single();
+    // A new link: the database keeps the old one so it still opens the show.
+    const { data, error } = await supabase
+      .from("shows")
+      .update(link.slug ? { ...row, slug: link.slug } : row)
+      .eq("id", showId)
+      .select("slug, status")
+      .single();
+    if (error?.code === "23505" && link.slug) return { errors: { slug: SLUG_TAKEN }, message: "Please check the highlighted fields.", attempt: Date.now(), input };
     if (error || !data) {
       console.error("update show", error?.message);
       return { message: "We couldn't save the show. Please try again.", attempt: Date.now(), input };
     }
     slug = (data as { slug: string }).slug;
   } else {
-    const made = await insertShow(supabase, accountId, myVenue ? { ...row, added_by_venue_id: myVenue.id } : row);
+    const newRow = myVenue ? { ...row, added_by_venue_id: myVenue.id } : row;
+    const made = link.slug ? await insertShowAt(supabase, accountId, newRow, link.slug) : await insertShow(supabase, accountId, newRow, performer.name);
+    if (made === "taken") return { errors: { slug: SLUG_TAKEN }, message: "Please check the highlighted fields.", attempt: Date.now(), input };
     if (!made) return { message: "We couldn't save the show. Please try again.", attempt: Date.now(), input };
     ({ id, slug } = made);
   }

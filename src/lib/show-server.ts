@@ -1,5 +1,5 @@
 import "server-only";
-import { slugify } from "@/lib/profile-forms";
+import { suggestShowSlug } from "@/lib/show-slug";
 import { showZone } from "@/lib/show-forms";
 import { createClient } from "@/lib/supabase/server";
 import { UUID } from "./profile-server";
@@ -46,22 +46,35 @@ export async function placeShow(
   return { cityId: city.id, zone: showZone(cityInMarket, home.inMarket), market };
 }
 
-/** Inserts a show as a draft with a free slug ("title-2026-12-04"). */
-export async function insertShow(db: Db, accountId: string, row: Record<string, unknown> & { title: string; starts_at: string }): Promise<{ id: string; slug: string } | null> {
-  const base = `${slugify(row.title, "show")}-${row.starts_at.slice(0, 10)}`;
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const slug = attempt === 0 ? base : `${base}-${Math.random().toString(36).slice(2, 6)}`;
-    const { data, error } = await db
-      .from("shows")
-      .insert({ ...row, slug, status: "draft", created_by: accountId })
-      .select("id")
-      .single();
-    if (data) return { id: (data as { id: string }).id, slug };
-    if (error?.code !== "23505") {
-      console.error("insert show", error?.message);
-      return null;
-    }
+/**
+ * Inserts a show as a draft with a free slug: the suggested link ("title-2026-12-04", or the
+ * performer's name when the title is Arabic only), then "-2", "-3" … when it is taken.
+ */
+export async function insertShow(
+  db: Db,
+  accountId: string,
+  row: Record<string, unknown> & { title: string; starts_at: string },
+  performerName?: string | null,
+): Promise<{ id: string; slug: string } | null> {
+  const base = suggestShowSlug(row.title, performerName, row.starts_at.slice(0, 10));
+  for (let attempt = 1; attempt <= 6; attempt++) {
+    const slug = attempt === 1 ? base : attempt < 6 ? `${base}-${attempt}` : `${base}-${Math.random().toString(36).slice(2, 6)}`;
+    const made = await insertShowAt(db, accountId, row, slug);
+    if (made !== "taken") return made;
   }
+  return null;
+}
+
+/** Inserts a show as a draft with exactly this slug (the link typed in the form); "taken" when another show has it. */
+export async function insertShowAt(db: Db, accountId: string, row: Record<string, unknown>, slug: string): Promise<{ id: string; slug: string } | "taken" | null> {
+  const { data, error } = await db
+    .from("shows")
+    .insert({ ...row, slug, status: "draft", created_by: accountId })
+    .select("id")
+    .single();
+  if (data) return { id: (data as { id: string }).id, slug };
+  if (error?.code === "23505") return "taken";
+  console.error("insert show", error?.message);
   return null;
 }
 

@@ -12,7 +12,7 @@ export function claimKind(v: unknown): ClaimKind | null {
 }
 
 /** "Badr Nour" → "badr-nour". Arabic-only or empty names fall back to the kind. */
-export function slugify(name: string, fallback = "profile"): string {
+export function slugify(name: string, fallback = "profile", max = 60): string {
   const s = name
     .normalize("NFKD")
     .replace(/[̀-ͯ]/g, "")
@@ -20,7 +20,7 @@ export function slugify(name: string, fallback = "profile"): string {
     .replace(/&/g, " and ")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
-    .slice(0, 60)
+    .slice(0, max)
     .replace(/-+$/g, "");
   return s || fallback;
 }

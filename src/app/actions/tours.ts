@@ -173,7 +173,7 @@ async function storeTour(form: FormData, accountId: string, admin: boolean): Pro
       age_rating: v.age_rating,
       good_to_know: [],
       tour_id: id,
-    });
+    }, owner.name);
     if (!show) {
       failed.push(v.title);
       continue;

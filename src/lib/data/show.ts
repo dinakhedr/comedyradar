@@ -73,6 +73,24 @@ type Raw = Omit<ShowDetail, "city" | "venue" | "tour" | "performers"> & {
 
 const PERSON = "id, name, slug, photo_url, status";
 
+/** The show's current address when `slug` is an old one (its link was changed). */
+export async function getRenamedShowSlug(slug: string): Promise<string | null> {
+  "use cache";
+  cacheLife(LISTING_CACHE);
+  cacheTag("shows", `show:${slug}`);
+  const db = createPublicClient();
+  if (!db) return null;
+  const { data, error } = await db
+    .from("show_old_slugs")
+    .select("shows!inner(slug, status)")
+    .eq("slug", slug)
+    .in("shows.status", ["published", "sold_out", "cancelled"])
+    .maybeSingle();
+  if (error) console.error("getRenamedShowSlug", error.message);
+  const s = (data as unknown as { shows: { slug: string } } | null)?.shows;
+  return s && s.slug !== slug ? s.slug : null;
+}
+
 /** One public show (published, sold out or cancelled) with venue, tour and performers. */
 export async function getShow(slug: string): Promise<ShowDetail | null> {
   "use cache";

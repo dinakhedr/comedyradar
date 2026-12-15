@@ -17,6 +17,8 @@ import type { CityOption, EditableShow, MyVenueOption, TourOption, VenueOption }
 import { bookingMessage, phoneForInput } from "@/lib/booking-phone";
 import { AGE_RATINGS, cairoToIso, CURRENCIES, isoToCairo, MAX_GOOD_TO_KNOW, SHOW_LANGUAGES, SIGNAL_REQUESTS } from "@/lib/show-forms";
 import { SubmitButton } from "@/components/submit-button";
+import { SITE_URL } from "@/lib/site";
+import { cleanShowSlug, suggestShowSlug } from "@/lib/show-slug";
 
 const Optional = () => <span className="font-bold text-radar-purple/70"> (optional)</span>;
 
@@ -92,6 +94,8 @@ export function ShowForm({
   const choices = venueShow ? anyPerformers : profiles;
   const [performer, setPerformer] = useState(src?.performer ?? defaultPerformer ?? (profiles.length === 1 && !venueShowId ? `${profiles[0].kind === "group" ? "g" : "c"}:${profiles[0].id}` : ""));
   const [title, setTitle] = useState(src?.title ?? "");
+  const [linkEdited, setLinkEdited] = useState(back?.slug_edited === "1");
+  const [linkTyped, setLinkTyped] = useState(back?.slug_edited === "1" ? (back.slug ?? "") : (show?.slug ?? ""));
   const [date, setDate] = useState(when.date);
   const [time, setTime] = useState(when.time);
   const [cityId, setCityId] = useState(src?.city_id ?? "");
@@ -124,6 +128,14 @@ export function ShowForm({
   const picked = choices.find((p) => `${p.kind === "group" ? "g" : "c"}:${p.id}` === performer);
   const pickedTours = venueShow ? [] : tours.filter((t) => (picked?.kind === "group" ? t.group_id === picked.id : t.comedian_id === picked?.id));
   const city = cities.find((c) => c.id === (venueShow ? venueShow.city_id : cityId));
+
+  // Page link (Dina, 2026-12-15): follows the title (or the performer when the title is Arabic only)
+  // and the date until it is typed in. Editing a show keeps its link unless it is changed here.
+  const suggestedSlug = suggestShowSlug(title, picked?.name, date);
+  const linkShown = linkEdited ? linkTyped : (show?.slug ?? suggestedSlug);
+  const linkClean = cleanShowSlug(linkShown);
+  const linkChanged = linkEdited && (!show || linkClean !== show.slug);
+  const linkBase = `${SITE_URL.replace(/^https?:\/\//, "")}/shows/`;
 
   // The preview uses the public card, so it looks exactly like the listings.
   const startsIso = cairoToIso(date, time) ?? placeholderIso;
@@ -284,6 +296,65 @@ export function ShowForm({
           </h2>
           <Field label="Show title" error={e.title}>
             {(id, d) => <input id={id} name="title" maxLength={120} value={title} onChange={(ev) => setTitle(ev.target.value)} aria-describedby={d} aria-invalid={e.title ? true : undefined} className={inputCls} />}
+          </Field>
+          <Field
+            label="Page link"
+            error={e.slug}
+            hint={
+              show
+                ? "The web address of this show. If you change it, the old link keeps working and opens the new one."
+                : "The web address of this show. We suggest one from the title, or from the comedian when the title is in Arabic. You can change it before saving."
+            }
+          >
+            {(id, d) => (
+              <div className="flex flex-col gap-2">
+                <input type="hidden" name="slug_edited" value={linkChanged ? "1" : ""} />
+                <div
+                  className={`flex min-h-12 w-full min-w-0 items-stretch overflow-hidden rounded-button border-2 bg-white focus-within:border-radar-purple has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-spotlight-yellow has-[:focus-visible]:outline-solid ${e.slug ? "border-laugh-pink-deep" : "border-radar-purple/25"}`}
+                >
+                  <span aria-hidden="true" className="hidden shrink-0 items-center border-r-2 border-radar-purple/15 bg-lavender px-4 text-base text-radar-plum sm:flex">
+                    {linkBase}
+                  </span>
+                  <input
+                    id={id}
+                    name="slug"
+                    dir="ltr"
+                    maxLength={100}
+                    value={linkShown}
+                    onChange={(ev) => {
+                      setLinkEdited(true);
+                      setLinkTyped(ev.target.value);
+                    }}
+                    onBlur={() => linkEdited && setLinkTyped(cleanShowSlug(linkTyped))}
+                    spellCheck={false}
+                    autoCapitalize="none"
+                    aria-describedby={[d, `${id}-full`].filter(Boolean).join(" ")}
+                    aria-invalid={e.slug ? true : undefined}
+                    className="w-full min-w-0 flex-1 bg-transparent px-3 text-base font-bold text-radar-purple outline-none focus-visible:outline-none!"
+                  />
+                </div>
+                <p id={`${id}-full`} className="text-sm break-all text-radar-plum">
+                  <span className="font-extrabold">Preview: </span>
+                  {linkClean ? `${SITE_URL}/shows/${linkClean}` : "Type a link with English letters or numbers."}
+                </p>
+                {linkClean !== suggestedSlug && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (show) {
+                        setLinkEdited(true);
+                        setLinkTyped(suggestedSlug);
+                      } else {
+                        setLinkEdited(false);
+                      }
+                    }}
+                    className="self-start text-sm font-extrabold text-radar-purple underline"
+                  >
+                    Use the suggested link: {suggestedSlug}
+                  </button>
+                )}
+              </div>
+            )}
           </Field>
           <Field label="Description" error={e.description} optional>
             {(id, d) => <textarea id={id} name="description" rows={4} maxLength={2000} defaultValue={back?.description ?? src?.description ?? ""} aria-describedby={d} className={`${inputCls} py-3`} />}
