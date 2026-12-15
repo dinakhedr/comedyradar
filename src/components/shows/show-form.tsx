@@ -310,9 +310,9 @@ export function ShowForm({
               <div className="flex flex-col gap-2">
                 <input type="hidden" name="slug_edited" value={linkChanged ? "1" : ""} />
                 <div
-                  className={`flex min-h-12 w-full min-w-0 items-center overflow-hidden rounded-button border-2 bg-white focus-within:border-radar-purple ${e.slug ? "border-laugh-pink-deep" : "border-radar-purple/25"}`}
+                  className={`flex min-h-12 w-full min-w-0 items-stretch overflow-hidden rounded-button border-2 bg-white focus-within:border-radar-purple has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-spotlight-yellow has-[:focus-visible]:outline-solid ${e.slug ? "border-laugh-pink-deep" : "border-radar-purple/25"}`}
                 >
-                  <span aria-hidden="true" className="hidden h-full shrink-0 items-center self-stretch bg-lavender px-3 text-sm font-bold text-radar-plum sm:flex">
+                  <span aria-hidden="true" className="hidden shrink-0 items-center border-r-2 border-radar-purple/15 bg-lavender px-4 text-base text-radar-plum sm:flex">
                     {linkBase}
                   </span>
                   <input
@@ -330,7 +330,7 @@ export function ShowForm({
                     autoCapitalize="none"
                     aria-describedby={[d, `${id}-full`].filter(Boolean).join(" ")}
                     aria-invalid={e.slug ? true : undefined}
-                    className="min-h-11 w-full min-w-0 flex-1 bg-transparent px-3 text-base text-radar-purple outline-none"
+                    className="w-full min-w-0 flex-1 bg-transparent px-3 text-base font-bold text-radar-purple outline-none focus-visible:outline-none!"
                   />
                 </div>
                 <p id={`${id}-full`} className="text-sm break-all text-radar-plum">
