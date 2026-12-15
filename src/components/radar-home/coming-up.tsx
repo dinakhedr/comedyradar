@@ -5,7 +5,7 @@ import { getWeekShows } from "@/lib/data/radar-home";
 import type { ShowRow } from "@/lib/data/types";
 import { cairoMidnight, cairoParts, formatTime } from "@/lib/dates";
 import { hasArabic } from "@/lib/seo";
-import { joinNames, lineupRest, showHref } from "@/lib/show-display";
+import { joinNames, lineupRest, showCountry, showHref } from "@/lib/show-display";
 import { WeekScan, type ScanCard, type ScanDay } from "./week-scan";
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -61,6 +61,7 @@ function toCard(show: ShowRow, todayKey: string): ScanCard {
     dayLabel: tonight ? "TONIGHT" : `${p.day} ${MONTHS[p.month - 1].toUpperCase()}`,
     time: formatTime(starts),
     tonight,
+    country: showCountry(show),
   };
 }
 

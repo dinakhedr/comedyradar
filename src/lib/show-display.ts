@@ -18,7 +18,16 @@ export function countryLabel(code: string): string {
   }
 }
 
-/** Shows outside Egypt: the country, in place of the signal (Dina, 2026-11-27). */
+/**
+ * The country of a show's city, as a label (Egypt included), for the flag on show cards
+ * (Dina, 2026-12-15: every country is listed).
+ */
+export function showCountry(show: Pick<ShowRow, "country_code">): { code: string; label: string } | null {
+  if (!/^[A-Za-z]{2}$/.test(show.country_code ?? "")) return null;
+  return { code: show.country_code.toLowerCase(), label: countryLabel(show.country_code) };
+}
+
+/** Shows outside Egypt: the country as a pill (Dina, 2026-11-27). No longer on cards (2026-12-15). */
 export function placeBadge(show: Pick<ShowRow, "country_code">): BadgeInfo | null {
   if (!show.country_code || show.country_code.toUpperCase() === "EG") return null;
   return { label: countryLabel(show.country_code), tone: "white", icon: "place" };
@@ -35,10 +44,12 @@ export function groupShowBadge(show: { headliner_is_club?: boolean | null; headl
   return show.headliner_is_club ? { label: "Club show", tone: "teal", icon: "group" } : { label: "Group show", tone: "yellow", icon: "group" };
 }
 
-/** The one badge on a Coming up card (sold out, signal, group show or visiting). */
+/**
+ * The one badge on a Coming up card (sold out, signal, group show or visiting).
+ * The country is no longer a badge: every card shows its flag + country in the date
+ * strip (Dina, 2026-12-15), so shows abroad get their signal back.
+ */
 export function cardBadge(show: ShowRow): BadgeInfo | null {
-  const place = placeBadge(show);
-  if (place) return place;
   if (show.status === "sold_out") return { label: "Sold out", tone: "purple", icon: "soldout" };
   if (show.display_signal === "strong") return { label: "Strong", tone: "pink", icon: "strong" };
   if (show.display_signal === "fading") return { label: "Fading", tone: "pink", icon: "fading" };
@@ -53,8 +64,6 @@ export function cardBadge(show: ShowRow): BadgeInfo | null {
  * group, club, organiser or visiting), never sold out or a signal.
  */
 export function pastBadge(show: ShowRow): BadgeInfo | null {
-  const place = placeBadge(show);
-  if (place) return place;
   if (show.headliner_type === "group") return groupShowBadge(show);
   if (show.zone === "inbound") return { label: "Visiting", tone: "pink", icon: "visiting" };
   return null;

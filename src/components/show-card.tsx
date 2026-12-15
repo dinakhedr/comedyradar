@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { ShowRow } from "@/lib/data/types";
 import { showCardDate } from "@/lib/dates";
-import { cardBadge, isPastShow, lineupRest, pastBadge, performerHref, showHref, type BadgeInfo } from "@/lib/show-display";
+import { cardBadge, isPastShow, lineupRest, pastBadge, performerHref, showCountry, showHref, type BadgeInfo } from "@/lib/show-display";
+import { CountryFlag } from "./country-flag";
 import { CardPill } from "./badge";
 import { InfoIcon } from "./icons";
 import { PosterImage } from "./placeholder-image";
@@ -15,12 +16,15 @@ import { langOf } from "@/lib/seo";
  * Title and venue stay on one line so cards keep the same height.
  * A show that has started is a past show (Dina, 2026-12-09, option A): grey poster,
  * purple-grey date strip, black ENDED tag, no ticket button ("More details" stays).
+ * Country (Dina, 2026-12-15, every country listed): computer = flag + country on the right
+ * of the date strip (option C); phone = flag before "City, Country" (option D).
  */
 export function ShowCard({ show, now, badge: override }: { show: ShowRow; now: Date; badge?: BadgeInfo | null }) {
   const past = isPastShow(show, now);
   const badge = past ? pastBadge(show) : override !== undefined ? override : cardBadge(show);
   const date = showCardDate(new Date(show.starts_at), now);
-  const dateProps = { day: date.day, month: date.month, time: date.time, tonight: !past && date.tonight, year: date.year, past };
+  const country = showCountry(show);
+  const dateProps = { day: date.day, month: date.month, time: date.time, tonight: !past && date.tonight, year: date.year, past, country };
   const performer = performerHref(show);
   const place = [show.venue_name, show.city_name].filter(Boolean).join(", ");
   // Whole lineup on one line, main act first (Dina, 2026-12-01, option A), only when
@@ -84,7 +88,8 @@ export function ShowCard({ show, now, badge: override }: { show: ShowRow; now: D
           {rest.length > 0 && `${lead ? ", " : ""}${rest.join(", ")}`}
           <span className="md:hidden">
             {names ? " · " : ""}
-            {show.city_name}
+            {country && <CountryFlag code={country.code} className="mr-1 h-[11px] w-[15px] align-[-1px]" />}
+            {country ? `${show.city_name}, ${country.label}` : show.city_name}
           </span>
         </p>
         <p className="hidden truncate text-small text-lavender-text md:block" title={place}>
@@ -130,6 +135,7 @@ function DateStrip({
   tonight,
   year,
   past,
+  country,
   small = false,
 }: {
   day: number;
@@ -138,6 +144,7 @@ function DateStrip({
   tonight: boolean;
   year: number | null;
   past: boolean;
+  country: { code: string; label: string } | null;
   small?: boolean;
 }) {
   const colors = past ? "bg-plum-line text-lavender" : tonight ? "bg-laugh-pink text-white" : "bg-spotlight-yellow text-radar-purple";
@@ -158,6 +165,12 @@ function DateStrip({
       <span className="pt-[3px] font-display text-[22px] leading-none">{label}</span>
       <span aria-hidden="true" className={`h-[18px] w-0.5 ${tonight || past ? "bg-white/40" : "bg-radar-purple/30"}`} />
       <span className="text-base leading-none">{time}</span>
+      {country && (
+        <span className="ml-auto flex min-w-0 items-center gap-1.5 text-[13px] leading-none tracking-[0.8px]">
+          <CountryFlag code={country.code} className="h-[15px] w-5 shrink-0" />
+          <span className="truncate pt-px">{country.label.toUpperCase()}</span>
+        </span>
+      )}
     </p>
   );
 }
