@@ -161,10 +161,10 @@ function DateStrip({
     );
   }
   return (
-    <p className={`hidden items-center gap-2.5 px-[18px] py-2.5 font-extrabold md:flex ${colors}`}>
-      <span className="pt-[3px] font-display text-[22px] leading-none">{label}</span>
+    <p className={`hidden items-center gap-2.5 whitespace-nowrap px-[18px] py-2.5 font-extrabold md:flex ${colors}`}>
+      <span className="shrink-0 pt-[3px] font-display text-[22px] leading-none">{label}</span>
       <span aria-hidden="true" className={`h-[18px] w-0.5 ${tonight || past ? "bg-white/40" : "bg-radar-purple/30"}`} />
-      <span className="text-base leading-none">{time}</span>
+      <span className="shrink-0 text-base leading-none">{time}</span>
       {country && (
         <span className="ml-auto flex min-w-0 items-center gap-1.5 text-[13px] leading-none tracking-[0.8px]">
           <CountryFlag code={country.code} className="h-[15px] w-5 shrink-0" />

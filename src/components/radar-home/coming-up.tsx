@@ -58,7 +58,8 @@ function toCard(show: ShowRow, todayKey: string): ScanCard {
     who,
     sub: [show.venue_name, show.city_name].filter(Boolean).join(" – "),
     poster: show.poster_url,
-    dayLabel: tonight ? "TONIGHT" : `${p.day} ${MONTHS[p.month - 1].toUpperCase()}`,
+    // Short month ("17 DEC") so long country names fit on the strip (Dina, 2026-12-17, option B).
+    dayLabel: tonight ? "TONIGHT" : `${p.day} ${MONTHS[p.month - 1].slice(0, 3).toUpperCase()}`,
     time: formatTime(starts),
     tonight,
     country: showCountry(show),

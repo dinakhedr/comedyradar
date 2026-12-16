@@ -7,7 +7,7 @@ export type PillIcon = "new" | "strong" | "fading" | "soldout" | "group" | "visi
 export type BadgeInfo = { label: string; tone: BadgeTone; icon?: PillIcon };
 
 /** Short English country names for card pills ("AE" → "UAE"). */
-const SHORT_COUNTRY: Record<string, string> = { AE: "UAE", GB: "UK", US: "USA" };
+const SHORT_COUNTRY: Record<string, string> = { AE: "UAE", GB: "UK", US: "USA", PS: "Palestine" };
 export function countryLabel(code: string): string {
   const c = code.toUpperCase();
   if (SHORT_COUNTRY[c]) return SHORT_COUNTRY[c];
