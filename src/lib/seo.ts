@@ -159,6 +159,14 @@ export const ROBOTS_DISALLOW = [
   "/shows/calendar?",
 ];
 
+/**
+ * AI training robots kept off the whole site (Dina, 2026-12-16): GPTBot and
+ * meta-externalagent made ~74K requests in one day and pushed the Vercel team over
+ * its CPU limit. Search and assistant robots (Googlebot, OAI-SearchBot,
+ * ChatGPT-User) are not on this list. The Vercel firewall also denies AI crawlers.
+ */
+export const BLOCKED_AI_BOTS = ["GPTBot", "meta-externalagent", "CCBot", "Bytespider"];
+
 /** Fixed public pages in the sitemap: path, how often it changes and its weight. */
 export const STATIC_SITEMAP: { path: string; changeFrequency: "daily" | "weekly" | "monthly" | "yearly"; priority: number }[] = [
   { path: "/", changeFrequency: "daily", priority: 1 },

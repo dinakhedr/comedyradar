@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   PAST_SHOW_DAYS,
+  BLOCKED_AI_BOTS,
   ROBOTS_DISALLOW,
   SHARE_PAGES,
   STATIC_SITEMAP,
@@ -91,5 +92,9 @@ describe("sitemap and robots", () => {
     const blocked = (path: string) => ROBOTS_DISALLOW.some((d) => path.startsWith(d));
     for (const path of ["/shows?in=eg", "/shows/calendar?month=2027-01&day=2027-01-05"]) expect(blocked(path)).toBe(true);
     for (const path of ["/shows", "/shows/calendar", "/shows/city/cairo", "/shows/some-show"]) expect(blocked(path)).toBe(false);
+  });
+  it("keeps AI training robots out but never Google or ChatGPT search", () => {
+    expect(BLOCKED_AI_BOTS).toEqual(expect.arrayContaining(["GPTBot", "meta-externalagent"]));
+    for (const ok of ["Googlebot", "OAI-SearchBot", "ChatGPT-User"]) expect(BLOCKED_AI_BOTS).not.toContain(ok);
   });
 });
