@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { connection } from "next/server";
+import { cacheLife, cacheTag } from "next/cache";
+import { clockCacheLife } from "@/lib/page-cache-life";
 import { ChevronLeft, ChevronRight, InfoIcon } from "../icons";
 import { CardPill } from "../badge";
 import { PosterImage } from "../placeholder-image";
@@ -65,10 +66,29 @@ function Title({ show }: { show: ShowRow }) {
  */
 export async function ShowsCalendar({ searchParams }: { searchParams: SP }) {
   const raw = await searchParams;
-  // Render only for a real request: without this, every visit also tried to prerender the
-  // page, failed on `new Date()` and logged an error (CPU spike, 2026-12-16).
-  await connection();
+  // Only the calendar's own keys, in a fixed order, so the saved copy is shared.
+  const keys: Record<string, string> = {};
+  for (const k of Object.keys(raw).filter((k) => CALENDAR_KEYS.has(k)).sort()) {
+    const v = raw[k];
+    const one = Array.isArray(v) ? v[0] : v;
+    if (one !== undefined) keys[k] = one;
+  }
+  return <CalendarBody raw={keys} />;
+}
+
+/** The query keys the calendar reads; anything else is ignored. */
+const CALENDAR_KEYS = new Set(["month", "day", "when", "from", "to", "comedian", "group", "city", "in", "q", "zone", "type", "lang", "soldout"]);
+
+/**
+ * The whole calendar for one set of filters, saved and reused (Dina, 2026-12-16): an hour at
+ * most and never past midnight in Cairo, so TONIGHT and past days switch right after 12:00 AM.
+ * Admin changes clear it at once (tag "shows").
+ */
+async function CalendarBody({ raw }: { raw: Record<string, string> }) {
+  "use cache";
   const now = new Date();
+  cacheLife(clockCacheLife(now));
+  cacheTag("shows");
   // The ‹ arrow goes back to the month of the first show on the site (Dina, 2026-12-09).
   const first = firstMonth(now, await getFirstShowAt());
   const f = parseCalendarFilters(raw, now, first);

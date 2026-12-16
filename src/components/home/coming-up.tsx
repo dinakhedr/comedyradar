@@ -6,6 +6,7 @@ import { HomeSearch } from "./hero";
 import { homeFilters } from "./params";
 import { PhoneShowCard } from "./phone-show-card";
 import { VIEW_SCRIPT, ViewSwitch } from "./view-switch";
+import { pageNow } from "@/lib/page-clock";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
@@ -64,7 +65,7 @@ export async function ComingUp({ searchParams }: { searchParams: SP }) {
   const [{ when, country }, settings, cities] = await Promise.all([homeFilters(searchParams), getHomeSettings(), getCities()]);
   const code = country ?? "EG";
   const shows = await getComingUp(when, null, settings.comingUpCount, code);
-  const now = new Date();
+  const now = await pageNow();
   const past = when === "past";
   const allHref = past ? `/shows?in=${code.toLowerCase()}&past=1` : `/shows?in=${code.toLowerCase()}`;
 

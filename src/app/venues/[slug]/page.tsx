@@ -17,6 +17,7 @@ import { getPastShows, type PastFor } from "@/lib/data/past-shows";
 import { PastShowsSection } from "@/components/past-shows-section";
 import { SITE_URL } from "@/lib/site";
 import { backupImage, detailOpenGraph } from "@/lib/seo";
+import { pageNow } from "@/lib/page-clock";
 
 const container = "mx-auto max-w-[1280px] px-[18px] md:px-8";
 const h2 = "font-display text-[26px] md:text-[36px]";
@@ -97,7 +98,7 @@ async function VenueContent({
   if (!v) notFound();
   const pastOf: PastFor = { kind: "venue", slug: v.slug };
   const past = await getPastShows(pastOf, false);
-  const now = new Date();
+  const now = await pageNow();
   const directions = web(v.map_url);
   const links = [
     { label: "Website", href: web(v.website), Icon: GlobeIcon },

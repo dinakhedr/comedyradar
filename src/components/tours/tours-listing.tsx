@@ -21,6 +21,7 @@ import {
 } from "@/lib/tours-filters";
 import { langOf } from "@/lib/seo";
 import { GROUP_TAG, GROUP_TONE, groupKind } from "@/lib/group-kind";
+import { pageNow } from "@/lib/page-clock";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
@@ -189,7 +190,7 @@ function SearchForm({ f }: { f: ToursFilters }) {
 export async function ToursListing({ searchParams }: { searchParams: SP }) {
   const f = parseToursFilters(await searchParams);
   const { tours, countries } = await getToursListing();
-  const now = new Date();
+  const now = await pageNow();
   const matches = filterTours(tours, f, now);
   const visible = matches.slice(0, f.show);
   const performers = new Set(tours.map((t) => `${t.owner_type}:${t.owner_slug}`)).size;

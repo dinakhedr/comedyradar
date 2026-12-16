@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { connection } from "next/server";
 import { Pagination } from "../pagination";
 import { ShowCard } from "../show-card";
 import { getCities } from "@/lib/data/home";
@@ -20,6 +19,7 @@ import { FilterLink, FilterNav, FilterResults } from "./filter-nav";
 import { FilterPanel, PhoneFilters, type FilterCtx } from "./filter-panel";
 import { ViewSwitch } from "./view-switch";
 import { calendarHrefFromList } from "@/lib/shows-calendar";
+import { pageNow } from "@/lib/page-clock";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
@@ -102,8 +102,6 @@ function SortSelect({ c, id, mobile }: { c: Ctx; id: string; mobile?: boolean })
  */
 export async function ShowsListing({ searchParams, city }: { searchParams: SP; city?: City }) {
   const f = parseShowsFilters(await searchParams, city ? { city: city.slug } : {});
-  // Request time only: `new Date()` below made each visit fail a prerender first (2026-12-16).
-  await connection();
   const base = city ? `/shows/city/${city.slug}` : "/shows";
   const [{ shows, total }, cities, performers] = await Promise.all([getShowsPage(f), getCities(), getPerformerOptions()]);
   const c: Ctx = { f, base };
@@ -119,7 +117,7 @@ export async function ShowsListing({ searchParams, city }: { searchParams: SP; c
     clearHref: clearAllHref(c, lockedCity),
     pastDates: false,
   };
-  const now = new Date();
+  const now = await pageNow();
   const pages = Math.max(1, Math.ceil(total / SHOWS_PER_PAGE));
   const page = Math.min(f.page, pages);
 
