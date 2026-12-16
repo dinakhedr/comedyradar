@@ -1,11 +1,15 @@
 import type { MetadataRoute } from "next";
-import { ROBOTS_DISALLOW } from "@/lib/seo";
+import { BLOCKED_AI_BOTS, ROBOTS_DISALLOW } from "@/lib/seo";
 import { SITE_URL } from "@/lib/site";
 
-/** robots.txt: crawl the public site, skip private areas, and here is the sitemap. */
+/** robots.txt: crawl the public site, skip private areas, keep AI training robots out, and here is the sitemap. */
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: { userAgent: "*", allow: "/", disallow: ROBOTS_DISALLOW },
+    rules: [
+      { userAgent: "*", allow: "/", disallow: ROBOTS_DISALLOW },
+      // AI training robots: keep out entirely (CPU spike, 2026-12-16).
+      { userAgent: BLOCKED_AI_BOTS, disallow: "/" },
+    ],
     sitemap: `${SITE_URL}/sitemap.xml`,
   };
 }
