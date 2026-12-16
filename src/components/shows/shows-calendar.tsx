@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { ChevronLeft, ChevronRight, InfoIcon } from "../icons";
 import { CardPill } from "../badge";
 import { PosterImage } from "../placeholder-image";
@@ -64,6 +65,9 @@ function Title({ show }: { show: ShowRow }) {
  */
 export async function ShowsCalendar({ searchParams }: { searchParams: SP }) {
   const raw = await searchParams;
+  // Render only for a real request: without this, every visit also tried to prerender the
+  // page, failed on `new Date()` and logged an error (CPU spike, 2026-12-16).
+  await connection();
   const now = new Date();
   // The ‹ arrow goes back to the month of the first show on the site (Dina, 2026-12-09).
   const first = firstMonth(now, await getFirstShowAt());
@@ -167,6 +171,7 @@ export async function ShowsCalendar({ searchParams }: { searchParams: SP }) {
           {(!isThisMonth || (f.day && f.day !== today)) && (
             <Link
               href={href(c, { month: thisMonth, day: null })}
+              rel="nofollow"
               scroll={false}
               className="inline-flex min-h-11 items-center rounded-button border-2 border-spotlight-yellow px-4 text-sm font-extrabold text-spotlight-yellow hover:bg-spotlight-yellow hover:text-radar-purple"
             >
@@ -289,13 +294,14 @@ export async function ShowsCalendar({ searchParams }: { searchParams: SP }) {
           <div className="flex flex-col items-start gap-3 rounded-card bg-radar-plum p-5 md:flex-row md:items-center md:justify-between md:px-6 md:py-4">
             <p className="font-display text-[20px] md:text-[24px]">{pastMonth ? "No shows this month" : "Nothing on the radar this month"}</p>
             {filtered ? (
-              <Link href={clearHref(c)} scroll={false} className="inline-flex min-h-11 items-center rounded-button bg-spotlight-yellow px-5 py-2.5 font-extrabold text-radar-purple hover:bg-white">
+              <Link href={clearHref(c)} rel="nofollow" scroll={false} className="inline-flex min-h-11 items-center rounded-button bg-spotlight-yellow px-5 py-2.5 font-extrabold text-radar-purple hover:bg-white">
                 Clear all
               </Link>
             ) : (
               canNext && (
                 <Link
                   href={href(c, { month: addMonths(f.month, 1) })}
+                  rel="nofollow"
                   scroll={false}
                   className="inline-flex min-h-11 items-center rounded-button bg-spotlight-yellow px-5 py-2.5 font-extrabold text-radar-purple hover:bg-white"
                 >
@@ -333,7 +339,7 @@ function dayPanel(c: Ctx, day: string, shows: ShowRow[], placeName: string, dayH
         {children}
       </DayLink>
     ) : (
-      <Link href={href(c, { month: monthOfDay(iso), day: iso })} scroll={false} className={stepLink}>
+      <Link href={href(c, { month: monthOfDay(iso), day: iso })} rel="nofollow" scroll={false} className={stepLink}>
         {children}
       </Link>
     );

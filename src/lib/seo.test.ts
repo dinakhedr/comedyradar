@@ -87,4 +87,9 @@ describe("sitemap and robots", () => {
     expect(ROBOTS_DISALLOW).toEqual(expect.arrayContaining(["/admin", "/dashboard", "/api/"]));
     for (const open of ["/search", "/signin", "/og/"]) expect(ROBOTS_DISALLOW.some((d) => open.startsWith(d))).toBe(false);
   });
+  it("keeps crawlers off filtered List and Calendar addresses but not the bare pages", () => {
+    const blocked = (path: string) => ROBOTS_DISALLOW.some((d) => path.startsWith(d));
+    for (const path of ["/shows?in=eg", "/shows/calendar?month=2027-01&day=2027-01-05"]) expect(blocked(path)).toBe(true);
+    for (const path of ["/shows", "/shows/calendar", "/shows/city/cairo", "/shows/some-show"]) expect(blocked(path)).toBe(false);
+  });
 });

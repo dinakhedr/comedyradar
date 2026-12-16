@@ -70,6 +70,8 @@ export function DayLink({
   return (
     <a
       href={href}
+      // One address per day of every month: crawlers should not walk them (2026-12-16).
+      rel="nofollow"
       aria-label={label}
       aria-current={picked ? "date" : undefined}
       data-picked={picked ? "" : undefined}
