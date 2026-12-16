@@ -146,6 +146,11 @@
 .rh-strip { display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 14px; background: #ffd60a; color: #2b0b4f; font-weight: 800; font-size: 14px; letter-spacing: 0.06em; }
 .rh-strip.tn { background: #ff4d8d; color: #fff; }
 .rh-strip i { display: block; width: 1.5px; height: 16px; background: currentColor; opacity: 0.5; }
+/* Flag + country on the right of the date strip (Dina, 2026-12-15, option C). */
+.rh-ctry { margin-left: auto; display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 13px; letter-spacing: 0.06em; }
+.rh-ctry span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Phones show the flag + country on the place line instead (option D). */
+.rh-sub-flag, .rh-sub-ctry { display: none; }
 .rh-card-body { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px 16px; }
 .rh-ttl { font-weight: 800; font-size: 18px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fff; }
 .rh-ttl.rh-ar { font-weight: 400; font-size: 21px; }
@@ -356,6 +361,8 @@
   .rh-ttl.rh-ar { font-size: 18px; }
   .rh-who { font-size: 14px; }
   .rh-sub { font-size: 13px; }
+  .rh-sub-flag { display: inline-block; }
+  .rh-sub-ctry { display: inline; }
   .rh-tk { align-self: flex-start; min-height: 36px; padding: 0 14px; font-size: 14px; border-radius: 10px; margin-top: 6px; }
   .rh-empty { min-height: 240px; gap: 10px; padding: 20px 12px; }
   .rh-empty b { font-size: 22px; }

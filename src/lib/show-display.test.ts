@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ShowRow } from "@/lib/data/types";
-import { cardBadge, countryLabel, joinNames, lineupRest, placeBadge, typeBadge } from "./show-display";
+import { cardBadge, countryLabel, showCountry, joinNames, lineupRest, placeBadge, typeBadge } from "./show-display";
 
 const show = (over: Partial<ShowRow> = {}): ShowRow => ({
   id: "1", slug: "s", title: "T", starts_at: "2026-12-01T18:00:00Z", status: "published", zone: "local",
@@ -15,10 +15,15 @@ describe("card pills", () => {
     expect(cardBadge(show({ display_signal: "strong" }))?.label).toBe("Strong");
     expect(cardBadge(show())).toBeNull();
   });
-  it("shows the country in place of the signal outside Egypt", () => {
-    expect(cardBadge(show({ country_code: "AE", display_signal: "new" }))).toEqual({ label: "UAE", tone: "white", icon: "place" });
-    expect(cardBadge(show({ country_code: "SA", status: "sold_out" }))?.label).toBe("Saudi Arabia");
+  it("keeps the signal outside Egypt (the country is in the date strip)", () => {
+    expect(cardBadge(show({ country_code: "AE", display_signal: "new" }))).toEqual({ label: "New", tone: "yellow", icon: "new" });
+    expect(cardBadge(show({ country_code: "SA", status: "sold_out" }))?.label).toBe("Sold out");
     expect(placeBadge(show())).toBeNull();
+  });
+  it("names every country for the card flag, Egypt included", () => {
+    expect(showCountry(show())).toEqual({ code: "eg", label: "Egypt" });
+    expect(showCountry(show({ country_code: "AE" }))).toEqual({ code: "ae", label: "UAE" });
+    expect(showCountry(show({ country_code: "" }))).toBeNull();
   });
   it("uses short country names", () => {
     expect(countryLabel("gb")).toBe("UK");

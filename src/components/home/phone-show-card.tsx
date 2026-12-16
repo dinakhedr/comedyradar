@@ -2,7 +2,8 @@ import Link from "next/link";
 import type { ShowRow } from "@/lib/data/types";
 import { showCardDate } from "@/lib/dates";
 import { langOf } from "@/lib/seo";
-import { cardBadge, isPastShow, lineupRest, pastBadge, performerHref, showHref } from "@/lib/show-display";
+import { cardBadge, isPastShow, lineupRest, pastBadge, performerHref, showCountry, showHref } from "@/lib/show-display";
+import { CountryFlag } from "../country-flag";
 import { CardPill } from "../badge";
 import { TicketIcon } from "../icons";
 import { PosterImage } from "../placeholder-image";
@@ -31,6 +32,8 @@ export function PhoneShowCard({ show, now }: { show: ShowRow; now: Date }) {
   // Same names as the computer card: the whole lineup only with "Show all comedians equally".
   const rest = lineupRest(show);
   const lead = show.headliner_is_organiser && rest.length > 0 ? null : show.headliner_name;
+  // Every country listed with its flag (Dina, 2026-12-15, option D): "[flag] Hama, Syria".
+  const country = showCountry(show);
 
   return (
     <article
@@ -102,7 +105,10 @@ export function PhoneShowCard({ show, now }: { show: ShowRow; now: Date }) {
             {rest.length > 0 && `${lead ? ", " : ""}${rest.join(", ")}`}
           </p>
         )}
-        <p className={`truncate text-[13px] text-lavender-text group-data-[view=grid]/cu:text-xs`}>{show.city_name}</p>
+        <p className={`truncate text-[13px] text-lavender-text group-data-[view=grid]/cu:text-xs`}>
+          {country && <CountryFlag code={country.code} className="mr-1 h-[11px] w-[15px] align-[-1px]" />}
+          {country ? `${show.city_name}, ${country.label}` : show.city_name}
+        </p>
       </div>
 
       {past ? (

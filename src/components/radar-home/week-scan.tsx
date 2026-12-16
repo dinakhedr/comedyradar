@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { CountryFlag } from "../country-flag";
 
 export type ScanCard = {
   id: string;
@@ -15,6 +16,8 @@ export type ScanCard = {
   dayLabel: string;
   time: string;
   tonight: boolean;
+  /** Flag + country of the show (Dina, 2026-12-15, every country listed). */
+  country: { code: string; label: string } | null;
 };
 
 export type ScanDay = {
@@ -54,6 +57,12 @@ function Card({ c }: { c: ScanCard }) {
         {c.dayLabel}
         <i aria-hidden="true" />
         {c.time}
+        {c.country && (
+          <span className="rh-ctry">
+            <CountryFlag code={c.country.code} className="h-[15px] w-5 shrink-0" />
+            <span>{c.country.label.toUpperCase()}</span>
+          </span>
+        )}
       </span>
       <span className="rh-card-body">
         <span className={`rh-when${c.tonight ? " tn" : ""}`}>
@@ -64,7 +73,14 @@ function Card({ c }: { c: ScanCard }) {
           {c.title}
         </span>
         {c.who && <span className="rh-who">{c.who}</span>}
-        {c.sub && <span className="rh-sub">{c.sub}</span>}
+        {c.sub && (
+          <span className="rh-sub">
+            {/* Phone (option D): flag before the place, country at the end. */}
+            {c.country && <CountryFlag code={c.country.code} className="rh-sub-flag mr-1.5 h-[11px] w-[15px] align-[-1px]" />}
+            {c.sub}
+            {c.country && <span className="rh-sub-ctry">, {c.country.label}</span>}
+          </span>
+        )}
         <span className="rh-tk">
           {TICKET}
           Get tickets
