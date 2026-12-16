@@ -28,6 +28,7 @@ describe("card pills", () => {
   it("uses short country names", () => {
     expect(countryLabel("gb")).toBe("UK");
     expect(countryLabel("JO")).toBe("Jordan");
+    expect(countryLabel("ps")).toBe("Palestine");
   });
 });
 
