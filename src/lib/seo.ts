@@ -152,6 +152,11 @@ export const ROBOTS_DISALLOW = [
   "/auth/",
   "/claim/",
   "/team/",
+  // Filtered List and Calendar addresses (?month=, ?day=, ?in=, ?city=…): endless
+  // combinations a crawler can walk, each a full server render. Their canonical is
+  // the bare page, which stays open (CPU spike, 2026-12-16).
+  "/shows?",
+  "/shows/calendar?",
 ];
 
 /** Fixed public pages in the sitemap: path, how often it changes and its weight. */

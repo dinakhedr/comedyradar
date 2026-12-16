@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { Pagination } from "../pagination";
 import { ShowCard } from "../show-card";
 import { getCities } from "@/lib/data/home";
@@ -101,6 +102,8 @@ function SortSelect({ c, id, mobile }: { c: Ctx; id: string; mobile?: boolean })
  */
 export async function ShowsListing({ searchParams, city }: { searchParams: SP; city?: City }) {
   const f = parseShowsFilters(await searchParams, city ? { city: city.slug } : {});
+  // Request time only: `new Date()` below made each visit fail a prerender first (2026-12-16).
+  await connection();
   const base = city ? `/shows/city/${city.slug}` : "/shows";
   const [{ shows, total }, cities, performers] = await Promise.all([getShowsPage(f), getCities(), getPerformerOptions()]);
   const c: Ctx = { f, base };

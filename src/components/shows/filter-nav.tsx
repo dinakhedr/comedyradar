@@ -80,6 +80,8 @@ export function FilterChip({
       href={href}
       scroll={false}
       prefetch={false}
+      // Filter combinations are endless: keep crawlers on the bare page (2026-12-16).
+      rel="nofollow"
       aria-current={shownOn ? "true" : undefined}
       onPointerEnter={() => nav?.prefetch(href)}
       onFocus={() => nav?.prefetch(href)}
@@ -107,6 +109,8 @@ export function FilterLink({ href, className, children, ...rest }: { href: strin
       href={href}
       scroll={false}
       prefetch={false}
+      // Filter combinations are endless: keep crawlers on the bare page (2026-12-16).
+      rel="nofollow"
       onPointerEnter={() => nav?.prefetch(href)}
       onClick={(e) => {
         if (!nav || !plainClick(e)) return;
