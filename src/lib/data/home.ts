@@ -5,9 +5,12 @@ import { MAX_SPOTLIGHT_SLIDES } from "@/lib/admin-spotlight";
 import { homeWindow, type HomeWhen } from "@/lib/home-filters";
 import { buildSpotlight, type SpotlightSlide } from "@/lib/spotlight";
 import type { City, ShowRow, TourRow, TrackItem } from "./types";
+import { PAGE_CACHE } from "@/lib/page-cache-life";
 
-// Listing data revalidates every 10 minutes (spec section 12).
-export const LISTING_CACHE = { stale: 60, revalidate: 600, expire: 3600 };
+// Public data refreshes every hour (Dina, 2026-12-16: was 10 minutes, raised to cut
+// Vercel CPU). Admin saves clear the cache at once (updateTag), so edits still show
+// straight away. Pages that show the time also end at Cairo midnight (page-clock.ts).
+export const LISTING_CACHE = PAGE_CACHE;
 
 export const SHOW_COLUMNS =
   "id, slug, title, starts_at, status, zone, display_signal, ticket_url, poster_url, tour_id, " +

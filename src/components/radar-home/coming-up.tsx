@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { connection } from "next/server";
 import { getHomeSettings } from "@/lib/data/home";
 import { getWeekShows } from "@/lib/data/radar-home";
 import type { ShowRow } from "@/lib/data/types";
@@ -7,6 +6,7 @@ import { cairoMidnight, cairoParts, formatTime } from "@/lib/dates";
 import { hasArabic } from "@/lib/seo";
 import { joinNames, lineupRest, showCountry, showHref } from "@/lib/show-display";
 import { WeekScan, type ScanCard, type ScanDay } from "./week-scan";
+import { pageNow } from "@/lib/page-clock";
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -67,8 +67,7 @@ function toCard(show: ShowRow, todayKey: string): ScanCard {
 
 /** Coming up this week: today and the six days after it, in Cairo time. */
 export async function RadarComingUp() {
-  await connection();
-  const now = new Date();
+  const now = await pageNow();
   const t = cairoParts(now);
   const midnights = Array.from({ length: 8 }, (_, i) => cairoMidnight(t.year, t.month, t.day + i));
   const [settings, shows] = await Promise.all([

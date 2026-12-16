@@ -27,6 +27,7 @@ import { SITE_URL } from "@/lib/site";
 import { backupImage, detailOpenGraph, langOf } from "@/lib/seo";
 import { TrackView } from "@/components/page-tracker";
 import { GROUP_BORDER, GROUP_LABEL, GROUP_TONE, groupKind } from "@/lib/group-kind";
+import { pageNow } from "@/lib/page-clock";
 
 const container = "mx-auto max-w-[1280px] px-[18px] md:px-8";
 const h2 = "font-display text-[26px] md:text-[36px]";
@@ -95,7 +96,7 @@ async function GroupContent({
   const pastOf: PastFor = { kind: "group", id: g.id };
   const past = await getPastShows(pastOf, false);
 
-  const now = new Date();
+  const now = await pageNow();
   const bio = paragraphs(g.bio);
   const links = [
     { href: "#g-members", label: `Members (${g.members.length})`, show: g.members.length > 0 },

@@ -18,6 +18,7 @@ import { detailOpenGraph, langOf, posterOrBackup } from "@/lib/seo";
 import { shortDate, splitDates, tourStats, tourZoneLabel } from "@/lib/tour-page";
 import { TrackView } from "@/components/page-tracker";
 import { GROUP_LABEL, GROUP_TAG, GROUP_TONE, groupKind } from "@/lib/group-kind";
+import { pageNow } from "@/lib/page-clock";
 
 const container = "mx-auto max-w-[1280px] px-[18px] md:px-8";
 const h2 = "font-display text-[24px] md:text-[40px]";
@@ -101,7 +102,7 @@ async function TourContent({ params }: { params: PageProps<"/tours/[slug]">["par
   const tour = await getTour(slug);
   if (!tour) notFound();
 
-  const now = new Date();
+  const now = await pageNow();
   const { upcoming, past } = splitDates(tour.dates, now);
   const stats = tourStats(tour.dates);
   const zone = tourZoneLabel(upcoming.length ? upcoming : tour.dates);

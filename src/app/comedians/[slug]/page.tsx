@@ -26,6 +26,7 @@ import { paragraphs } from "@/lib/show-page";
 import { SITE_URL } from "@/lib/site";
 import { backupImage, detailOpenGraph } from "@/lib/seo";
 import { TrackView } from "@/components/page-tracker";
+import { pageNow } from "@/lib/page-clock";
 
 const container = "mx-auto max-w-[1280px] px-[18px] md:px-8";
 const h2 = "font-display text-[26px] md:text-[36px]";
@@ -181,7 +182,7 @@ async function ComedianContent({
   const pastOf: PastFor = { kind: "comedian", id: c.id, groupIds: c.groups.map((g) => g.id) };
   const past = await getPastShows(pastOf, false);
 
-  const now = new Date();
+  const now = await pageNow();
   const month = whenRange("month", now);
   const thisMonth = hasShowBetween(c.shows, month.from, month.to);
   const bio = paragraphs(c.bio);

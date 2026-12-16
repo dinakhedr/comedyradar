@@ -26,6 +26,7 @@ import { joinNames } from "@/lib/show-display";
 import { detailOpenGraph, langOf, posterOrBackup, sharePath } from "@/lib/seo";
 import { TrackView } from "@/components/page-tracker";
 import { GROUP_LABEL, groupKind } from "@/lib/group-kind";
+import { pageNow } from "@/lib/page-clock";
 
 const container = "mx-auto max-w-[1280px] px-[18px] md:px-8";
 const h2 = "font-display text-[24px] md:text-[32px]";
@@ -446,9 +447,8 @@ function Venue({ show }: { show: ShowDetail }) {
   );
 }
 
-function ShowRowSection({ id, title, accent, href, shows }: { id: string; title: string; accent: React.ReactNode; href: string; shows: ShowRow[] }) {
+function ShowRowSection({ id, title, accent, href, shows, now }: { id: string; title: string; accent: React.ReactNode; href: string; shows: ShowRow[]; now: Date }) {
   if (shows.length === 0) return null;
-  const now = new Date();
   return (
     <section aria-labelledby={id} className={`${container} flex flex-col gap-3 pb-8 md:gap-5 md:pb-14`}>
       <div className="flex items-end justify-between gap-3">
@@ -532,7 +532,7 @@ async function ShowContent({ params }: { params: PageProps<"/shows/[slug]">["par
   const show = await showOrRedirect(slug);
   if (!show) notFound();
 
-  const now = new Date();
+  const now = await pageNow();
   const cancelled = show.status === "cancelled";
   const badges = showBadges(show, show.performers, now);
   const comedianIds = show.performers.flatMap((p) => (p.kind === "group" ? p.members.map((m) => m.id) : [p.id]));
@@ -667,6 +667,7 @@ async function ShowContent({ params }: { params: PageProps<"/shows/[slug]">["par
 
       {main && (
         <ShowRowSection
+          now={now}
           id="more-from"
           title="More from"
           accent={<span className="text-spotlight-yellow">{main.name}</span>}
@@ -675,6 +676,7 @@ async function ShowContent({ params }: { params: PageProps<"/shows/[slug]">["par
         />
       )}
       <ShowRowSection
+        now={now}
         id="more-in"
         title="More in"
         accent={<span className="text-laugh-pink">{show.city.name}</span>}
