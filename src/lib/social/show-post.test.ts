@@ -92,6 +92,22 @@ describe("toShowPost", () => {
     // No guests: no Special guest line.
     expect(showPostCaption(toShowPost(raw({ show_performers: rows([]) }))!)).not.toContain("Special guest");
   });
+  it("puts the opening act on its own line after the special guests, out of the Lineup line", () => {
+    const hakeem = { ...comedian, id: "c2", name: "Hakeem Diab", instagram_url: "https://instagram.com/hakeem.diab1" };
+    const fatma = { ...comedian, id: "c3", name: "Fatma Maarouf", instagram_url: "https://instagram.com/fatmamarouf" };
+    const ali = { ...comedian, id: "c4", name: "Ali Quandil", instagram_url: "https://instagram.com/aliquandil" };
+    const rows = raw().show_performers!.concat(
+      { comedian_id: "c2", group_id: null, link_status: "accepted", billing_order: 2, is_special_guest: true, comedians: hakeem },
+      { comedian_id: "c3", group_id: null, link_status: "accepted", billing_order: 3, is_opening_act: true, comedians: fatma },
+      { comedian_id: "c4", group_id: null, link_status: "accepted", billing_order: 4, comedians: ali },
+    );
+    const s = toShowPost(raw({ show_performers: rows }))!;
+    expect(s.lineup.map((c) => c.opening_act)).toEqual([false, true, false]);
+    const expected = "📸 Follow @tahadesouky\n🌟 Special guest: @hakeem.diab1\n🎙️ Opening act: @fatmamarouf\n🎤 Lineup: @aliquandil\n";
+    expect(showPostCaption(s)).toContain(expected);
+    expect(showPostCaption(s, "save")).toContain(expected);
+    expect(showPostCaption(toShowPost(raw({ show_performers: rows.slice(0, 1) }))!)).not.toContain("Opening act");
+  });
   it("lists everyone in the lineup, with no Follow line, when the show lists all comedians equally", () => {
     const fekry = { ...comedian, id: "c2", name: "Fekry Tarek", instagram_url: "https://instagram.com/fekrytarekfekry" };
     const reem = { ...comedian, id: "c3", name: "Reem Nabil", instagram_url: "https://instagram.com/reem.naabil" };

@@ -93,7 +93,7 @@ export type EditableShow = {
   signal_request: string | null;
   tour_id: string | null;
   performer: string | null;
-  lineup: { id: string; name: string; link_status: string; special_guest: boolean }[];
+  lineup: { id: string; name: string; link_status: string; special_guest: boolean; opening_act: boolean }[];
   equal_lineup: boolean;
   /** Set when a venue Manager added the show at their venue. */
   added_by_venue_id: string | null;
@@ -109,14 +109,14 @@ export async function getEditableShow(id: string): Promise<EditableShow | null> 
       "id, slug, title, description, starts_at, doors_at, city_id, venue_id, ticket_url, price_min, price_max, currency, language, " +
         "age_rating, good_to_know, poster_url, poster_tall_url, status, signal, signal_request, tour_id, equal_lineup, free_entry, added_by_venue_id, " +
         "booking_phone, booking_whatsapp, booking_calls, " +
-        "show_performers(comedian_id, group_id, billing_order, link_status, is_special_guest, comedians(name), comedy_groups(name))",
+        "show_performers(comedian_id, group_id, billing_order, link_status, is_special_guest, is_opening_act, comedians(name), comedy_groups(name))",
     )
     .eq("id", id)
     .maybeSingle();
   if (error) console.error("getEditableShow", error.message);
   if (!data) return null;
   type Raw = Omit<EditableShow, "performer" | "lineup"> & {
-    show_performers: { comedian_id: string | null; group_id: string | null; billing_order: number; link_status: string; is_special_guest: boolean | null; comedians: { name: string } | null; comedy_groups: { name: string } | null }[];
+    show_performers: { comedian_id: string | null; group_id: string | null; billing_order: number; link_status: string; is_special_guest: boolean | null; is_opening_act: boolean | null; comedians: { name: string } | null; comedy_groups: { name: string } | null }[];
   };
   const { show_performers, ...s } = data as unknown as Raw;
   const sorted = [...(show_performers ?? [])].sort((a, b) => a.billing_order - b.billing_order);
@@ -133,7 +133,7 @@ export async function getEditableShow(id: string): Promise<EditableShow | null> 
     lineup: sorted
       .slice(1)
       .filter((p) => p.comedian_id)
-      .map((p) => ({ id: p.comedian_id!, name: p.comedians?.name ?? "A comedian", link_status: p.link_status, special_guest: p.is_special_guest === true })),
+      .map((p) => ({ id: p.comedian_id!, name: p.comedians?.name ?? "A comedian", link_status: p.link_status, special_guest: p.is_special_guest === true, opening_act: p.is_opening_act === true })),
   };
 }
 

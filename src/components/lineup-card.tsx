@@ -33,7 +33,7 @@ export function LineupCard({
   comedians,
 }: {
   group: (Person & { is_club?: boolean; is_organiser?: boolean }) | null;
-  comedians: (Person & { special_guest?: boolean })[];
+  comedians: (Person & { special_guest?: boolean; opening_act?: boolean })[];
 }) {
   return (
     <div
@@ -65,12 +65,17 @@ export function LineupCard({
           {comedians.map((c, i) => (
             <li key={c.id}>
               <Link href={`/comedians/${c.slug}`} className="group flex flex-col items-center gap-1.5 text-center">
-                {c.special_guest ? (
+                {c.special_guest || c.opening_act ? (
                   // Special guest (Dina, 2026-12-01): yellow ring and a yellow label on the bottom of the photo.
+                  // Opening act (Dina, 2026-12-17): the same, in teal.
                   <span className="relative mb-1.5 block">
-                    <Avatar person={c} ring="yellow" size="h-[72px] w-[72px] md:h-[88px] md:w-[88px]" />
-                    <span className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 rounded-md bg-spotlight-yellow px-1.5 py-[2px] text-[9px] font-extrabold tracking-wider whitespace-nowrap text-radar-purple uppercase md:px-2 md:text-[10px]">
-                      Special guest
+                    <Avatar person={c} ring={c.special_guest ? "yellow" : "teal"} size="h-[72px] w-[72px] md:h-[88px] md:w-[88px]" />
+                    <span
+                      className={`absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 rounded-md px-1.5 py-[2px] text-[9px] font-extrabold tracking-wider whitespace-nowrap text-radar-purple uppercase md:px-2 md:text-[10px] ${
+                        c.special_guest ? "bg-spotlight-yellow" : "bg-club-teal"
+                      }`}
+                    >
+                      {c.special_guest ? "Special guest" : "Opening act"}
                     </span>
                   </span>
                 ) : (

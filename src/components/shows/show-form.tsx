@@ -9,7 +9,7 @@ import { MemberPicker } from "@/components/profiles/create-form";
 import { PerformerPicker } from "@/components/shows/performer-picker";
 import { CityPicker } from "@/components/shows/city-picker";
 import { ShowCard } from "@/components/show-card";
-import { StarIcon } from "@/components/icons";
+import { MicLineIcon, StarIcon } from "@/components/icons";
 import { PosterFields } from "./poster-fields";
 import type { ShowRow } from "@/lib/data/types";
 import type { ManagedProfile } from "@/lib/dashboard";
@@ -116,16 +116,36 @@ export function ShowForm({
   const [tagged, setTagged] = useState(lineupStart);
   // Newly tagged comedians starred as special guests before the first save (Dina, 2026-12-17).
   const [newGuests, setNewGuests] = useState<Set<string>>(() => new Set());
-  const toggleNewGuest = useCallback(
-    (cid: string) =>
-      setNewGuests((s) => {
-        const n = new Set(s);
-        if (n.has(cid)) n.delete(cid);
-        else n.add(cid);
-        return n;
-      }),
-    [],
-  );
+  // Newly tagged comedians marked as opening act before the first save (Dina, 2026-12-17).
+  const [newOpeners, setNewOpeners] = useState<Set<string>>(() => new Set());
+  const toggleNewGuest = useCallback((cid: string) => {
+    setNewGuests((s) => {
+      const n = new Set(s);
+      if (n.has(cid)) n.delete(cid);
+      else n.add(cid);
+      return n;
+    });
+    setNewOpeners((s) => {
+      if (!s.has(cid)) return s;
+      const n = new Set(s);
+      n.delete(cid);
+      return n;
+    });
+  }, []);
+  const toggleNewOpener = useCallback((cid: string) => {
+    setNewOpeners((s) => {
+      const n = new Set(s);
+      if (n.has(cid)) n.delete(cid);
+      else n.add(cid);
+      return n;
+    });
+    setNewGuests((s) => {
+      if (!s.has(cid)) return s;
+      const n = new Set(s);
+      n.delete(cid);
+      return n;
+    });
+  }, []);
   // "Show all comedians equally" (Dina, 2026-12-01): the show page lists the lineup like the main act.
   const [equal, setEqual] = useState(src?.equal_lineup ?? false);
   // A week from now, for the preview until a date is picked.
@@ -251,26 +271,42 @@ export function ShowForm({
               <p className={labelCls}>Also in the lineup</p>
               <ul className="flex flex-wrap gap-2">
                 {lineup.map((m) => (
-                  <li key={m.id} className={`flex items-center gap-1 rounded-full py-1 pr-1 pl-3 text-sm font-bold ${m.special_guest ? "bg-spotlight-yellow" : "bg-lavender"}`}>
+                  <li
+                    key={m.id}
+                    className={`flex items-center gap-1 rounded-full py-1 pr-1 pl-3 text-sm font-bold ${m.special_guest ? "bg-spotlight-yellow" : m.opening_act ? "bg-club-teal" : "bg-lavender"}`}
+                  >
                     {m.name}
                     {m.link_status === "pending" && " · waiting"}
-                    {m.special_guest && (
-                      <span className="ml-1 rounded-md bg-radar-purple px-1.5 py-[2px] text-[10px] font-extrabold tracking-wider text-white uppercase">Special guest</span>
+                    {(m.special_guest || m.opening_act) && (
+                      <span className="ml-1 rounded-md bg-radar-purple px-1.5 py-[2px] text-[10px] font-extrabold tracking-wider text-white uppercase">
+                        {m.special_guest ? "Special guest" : "Opening act"}
+                      </span>
                     )}
                     <input type="hidden" name="keep_lineup" value={m.id} />
-                    {/* Special guest star: super admin only (Dina, 2026-12-01). */}
+                    {/* Special guest star (Dina, 2026-12-01) and opening act mic (2026-12-17): super admin only, one or the other. */}
                     {admin && (
                       <>
                         {m.special_guest && <input type="hidden" name="special_guest" value={m.id} />}
+                        {m.opening_act && <input type="hidden" name="opening_act" value={m.id} />}
                         <button
                           type="button"
                           aria-pressed={!!m.special_guest}
                           title={m.special_guest ? "Remove special guest" : "Mark as special guest"}
-                          onClick={() => setLineup((l) => l.map((x) => (x.id === m.id ? { ...x, special_guest: !x.special_guest } : x)))}
-                          className={`flex h-8 w-8 items-center justify-center rounded-full hover:bg-white ${m.special_guest ? "text-radar-purple" : "text-radar-purple/50"}`}
+                          onClick={() => setLineup((l) => l.map((x) => (x.id === m.id ? { ...x, special_guest: !x.special_guest, opening_act: false } : x)))}
+                          className={`flex h-8 w-8 items-center justify-center rounded-full hover:bg-white ${m.special_guest || m.opening_act ? "text-radar-purple" : "text-radar-purple/50"}`}
                         >
                           <StarIcon size={18} className={m.special_guest ? "fill-current" : ""} />
                           <span className="sr-only">{m.special_guest ? `Remove ${m.name} as special guest` : `Mark ${m.name} as special guest`}</span>
+                        </button>
+                        <button
+                          type="button"
+                          aria-pressed={!!m.opening_act}
+                          title={m.opening_act ? "Remove opening act" : "Mark as opening act"}
+                          onClick={() => setLineup((l) => l.map((x) => (x.id === m.id ? { ...x, opening_act: !x.opening_act, special_guest: false } : x)))}
+                          className={`flex h-8 w-8 items-center justify-center rounded-full hover:bg-white ${m.special_guest || m.opening_act ? "text-radar-purple" : "text-radar-purple/50"}`}
+                        >
+                          <MicLineIcon size={18} filled={!!m.opening_act} />
+                          <span className="sr-only">{m.opening_act ? `Remove ${m.name} as opening act` : `Mark ${m.name} as opening act`}</span>
                         </button>
                       </>
                     )}
@@ -290,9 +326,10 @@ export function ShowForm({
             hint="Tag other comedians on the bill. Those who manage their own page are asked first, and show once they accept."
             listLabel="Comedians to tag"
             special={admin ? { ids: newGuests, toggle: toggleNewGuest } : undefined}
+            opening={admin ? { ids: newOpeners, toggle: toggleNewOpener } : undefined}
           />
           {admin && lineup.length + tagged.length > 0 && (
-            <p className="text-sm text-radar-plum">Click the star to mark a special guest. It shows on the public show page after you save.</p>
+            <p className="text-sm text-radar-plum">Click the star to mark a special guest, or the mic to mark an opening act. It shows on the public show page after you save.</p>
           )}
           {admin && lineup.length + tagged.length > 0 && (
             <label className="flex items-start gap-3">

@@ -81,10 +81,12 @@ export async function insertShowAt(db: Db, accountId: string, row: Record<string
 /**
  * Main performer (billing 1) and lineup tags. Lineup tags not in `keep` are
  * removed; tagged comedians who are managed by others get a request.
- * `special` (super admin only) lists the kept lineup comedians billed as special guests;
+ * `special` (super admin only) lists the kept lineup comedians billed as special guests and
+ * `opening` those billed as the opening act (Dina, 2026-12-17; special guest wins if both);
  * left out, the flags stay as they are.
  */
-export async function savePerformers(db: Db, accountId: string, showId: string, main: Performer, lineupIds: string[], keep: Set<string>, special?: Set<string>) {
+export async function savePerformers(db: Db, accountId: string, showId: string, main: Performer, lineupIds: string[], keep: Set<string>, special?: Set<string>, opening?: Set<string>) {
+  const opener = (cid: string) => !!opening?.has(cid) && !special?.has(cid);
   const lineup = [...new Set(lineupIds)].filter((v) => UUID.test(v) && !(main.kind === "comedian" && v === main.id)).slice(0, 15);
   const { data: existing } = await db.from("show_performers").select("id, comedian_id, group_id, billing_order").eq("show_id", showId);
   const rows = (existing ?? []) as { id: string; comedian_id: string | null; group_id: string | null; billing_order: number }[];
@@ -117,8 +119,17 @@ export async function savePerformers(db: Db, accountId: string, showId: string, 
     const lineupRows = rows.filter((r) => !remove.includes(r) && r !== mainRow && r.comedian_id);
     const on = lineupRows.filter((r) => special.has(r.comedian_id!)).map((r) => r.id);
     const off = lineupRows.filter((r) => !special.has(r.comedian_id!)).map((r) => r.id);
-    if (on.length) await db.from("show_performers").update({ is_special_guest: true }).in("id", on);
+    // Clear first, then set, so the "not both" rule never trips in between.
     if (off.length) await db.from("show_performers").update({ is_special_guest: false }).in("id", off);
+    if (opening) {
+      const openOff = lineupRows.filter((r) => !opener(r.comedian_id!)).map((r) => r.id);
+      if (openOff.length) await db.from("show_performers").update({ is_opening_act: false }).in("id", openOff);
+    }
+    if (on.length) await db.from("show_performers").update({ is_special_guest: true }).in("id", on);
+    if (opening) {
+      const openOn = lineupRows.filter((r) => opener(r.comedian_id!)).map((r) => r.id);
+      if (openOn.length) await db.from("show_performers").update({ is_opening_act: true }).in("id", openOn);
+    }
   }
 
   const already = new Set(rows.filter((r) => !remove.includes(r)).map((r) => r.comedian_id));
@@ -127,7 +138,7 @@ export async function savePerformers(db: Db, accountId: string, showId: string, 
   const start = Math.max(1, ...rows.filter((r) => !remove.includes(r)).map((r) => r.billing_order)) + 1;
   const { data: inserted, error } = await db
     .from("show_performers")
-    .insert(add.map((comedian_id, i) => ({ show_id: showId, comedian_id, billing_order: start + i, ...(special ? { is_special_guest: special.has(comedian_id) } : {}) })))
+    .insert(add.map((comedian_id, i) => ({ show_id: showId, comedian_id, billing_order: start + i, ...(special ? { is_special_guest: special.has(comedian_id) } : {}), ...(opening ? { is_opening_act: opener(comedian_id) } : {}) })))
     .select("comedian_id, link_status");
   if (error) {
     console.error("lineup", error.message);
