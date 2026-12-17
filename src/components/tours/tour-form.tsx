@@ -76,9 +76,10 @@ export function TourForm({
   // The card preview shows the wide poster, or the tall one if that is all there is.
   const [poster, setPoster] = useState<string | null>(tour?.poster_url ?? tour?.poster_tall_url ?? null);
   const nextKey = useRef(1);
-  // Opened from "+ Add a date": one date is ready, set up like the last date on the tour (only the day is empty).
+  // Opened from "+ Add a date": section 4 (price, language, age, doors) starts like the last date on the tour.
   const [prefill] = useState(() => (focusDates && tour ? nextDateDefaults(tour.dates) : { row: {}, same: {} }));
-  const [rows, setRows] = useState<Row[]>(() => [blank(0, prefill.row)]);
+  // The new date itself starts empty (Dina, 2026-12-18): no time, city, venue or ticket link from the last date.
+  const [rows, setRows] = useState<Row[]>(() => [blank(0)]);
   const [paste, setPaste] = useState("");
   const [pasteNote, setPasteNote] = useState<string | null>(null);
   const [imports, setImports] = useState<Set<string>>(new Set());
