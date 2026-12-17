@@ -160,15 +160,17 @@ function DateStrip({
       </p>
     );
   }
+  // Same look as the homepage day cards (Dina, 2026-12-17): Nunito 14px, "17 DEC | 8:00 PM".
   return (
-    <p className={`hidden items-center gap-2.5 whitespace-nowrap px-[18px] py-2.5 font-extrabold md:flex ${colors}`}>
-      <span className="shrink-0 pt-[3px] font-display text-[22px] leading-none">{label}</span>
-      <span aria-hidden="true" className={`h-[18px] w-0.5 ${tonight || past ? "bg-white/40" : "bg-radar-purple/30"}`} />
-      <span className="shrink-0 text-base leading-none">{time}</span>
+    <p className={`hidden h-[34px] items-center gap-2.5 whitespace-nowrap px-3.5 text-sm leading-none font-extrabold tracking-[0.06em] md:flex ${colors}`}>
+      {tonight && <span aria-hidden="true" className="size-2 shrink-0 animate-pulse rounded-full bg-white" />}
+      <span className="shrink-0">{label}</span>
+      <span aria-hidden="true" className="h-4 w-[1.5px] shrink-0 bg-current opacity-50" />
+      <span className="shrink-0">{time}</span>
       {country && (
-        <span className="ml-auto flex min-w-0 items-center gap-1.5 text-[13px] leading-none tracking-[0.8px]">
+        <span className="ml-auto flex min-w-0 items-center gap-1.5 text-[13px]">
           <CountryFlag code={country.code} className="h-[15px] w-5 shrink-0" />
-          <span className="truncate pt-px">{country.label.toUpperCase()}</span>
+          <span className="truncate">{country.label.toUpperCase()}</span>
         </span>
       )}
     </p>
