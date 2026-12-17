@@ -97,8 +97,8 @@ export function TourForm({
   const picked = profiles.find((p) => pkey(p) === performer);
   const myImportable = importable.filter((s) => s.performer === performer);
 
-  // Each date's show title starts as the tour name, or the last date's title on "+ Add a date" (Dina, 2026-12-17).
-  const defaultTitle = prefill.row.title || name.trim().replace(/\s+/g, " ");
+  // Each date's show title starts as the tour name (Dina, 2026-12-17: not the last date's title).
+  const defaultTitle = name.trim().replace(/\s+/g, " ");
   const titleOf = (r: Row) => (r.titleEdited ? (r.title ?? "") : defaultTitle);
   const update = (key: number, patch: Partial<Row>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   const addRow = () => setRows((rs) => (rs.length >= MAX_TOUR_DATES ? rs : [...rs, blank(nextKey.current++, { time: rs.at(-1)?.time })]));
@@ -463,7 +463,7 @@ function DateRow({
   const f = (k: string) => `${id}-${k}`;
   const small = "text-xs font-extrabold text-radar-purple/80";
   return (
-    <li className={`flex flex-col gap-2 rounded-button border p-3 ${messages.length || err.slug ? "border-laugh-pink" : "border-radar-purple/15"}`}>
+    <li className={`flex flex-col gap-2 rounded-button border bg-neutral-100 p-3 ${messages.length || err.slug ? "border-laugh-pink" : "border-radar-purple/15"}`}>
       <div className="flex items-center justify-between">
         <p className="font-extrabold">Date {n}</p>
         <button type="button" onClick={onRemove} aria-label={`Remove date ${n}`} title="Remove date" className="inline-flex h-11 w-11 items-center justify-center rounded-button hover:bg-lavender">
@@ -507,7 +507,7 @@ function DateRow({
         </div>
       </div>
       <input type="hidden" name="d_venue_name" value="" />
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="flex flex-col gap-2">
         <div className="flex flex-col gap-1">
           <label htmlFor={f("title")} className={small}>
             Show title
@@ -531,7 +531,7 @@ function DateRow({
           <div
             className={`flex min-h-12 w-full min-w-0 items-stretch overflow-hidden rounded-button border-2 bg-white focus-within:border-radar-purple has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-spotlight-yellow has-[:focus-visible]:outline-solid ${err.slug ? "border-laugh-pink-deep" : "border-radar-purple/25"}`}
           >
-            <span aria-hidden="true" className="hidden shrink-0 items-center border-r-2 border-radar-purple/15 bg-lavender px-3 text-sm text-radar-plum 2xl:flex">
+            <span aria-hidden="true" className="hidden shrink-0 items-center border-r-2 border-radar-purple/15 bg-lavender px-3 text-sm text-radar-plum sm:flex">
               {linkBase}
             </span>
             <input

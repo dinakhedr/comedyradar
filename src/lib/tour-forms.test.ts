@@ -129,8 +129,8 @@ describe("each date's own title and page link (2026-12-17)", () => {
     expect(twice.values).toBeUndefined();
     expect(twice.dateErrors[1].slug).toMatch(/Two dates/);
   });
-  it("starts a new date with the last date's title", () => {
+  it("does not copy the last date's title (it starts as the tour name)", () => {
     const d = nextDateDefaults([{ title: "Plus One Dubai", starts_at: "2027-01-10T16:30:00Z", doors_at: null, status: "published", city_id: null, venue_id: null, ticket_url: null, price_min: null, price_max: null, currency: null, language: null, age_rating: null }]);
-    expect(d.row.title).toBe("Plus One Dubai");
+    expect(d.row.title).toBeUndefined();
   });
 });
