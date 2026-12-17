@@ -127,7 +127,7 @@ export async function savePerformers(db: Db, accountId: string, showId: string, 
   const start = Math.max(1, ...rows.filter((r) => !remove.includes(r)).map((r) => r.billing_order)) + 1;
   const { data: inserted, error } = await db
     .from("show_performers")
-    .insert(add.map((comedian_id, i) => ({ show_id: showId, comedian_id, billing_order: start + i })))
+    .insert(add.map((comedian_id, i) => ({ show_id: showId, comedian_id, billing_order: start + i, ...(special ? { is_special_guest: special.has(comedian_id) } : {}) })))
     .select("comedian_id, link_status");
   if (error) {
     console.error("lineup", error.message);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useId, useMemo, useState } from "react";
+import { useActionState, useCallback, useId, useMemo, useState } from "react";
 import { adminSaveShow, saveShow, type ShowState } from "@/app/actions/shows";
 import { AdminSaveRow } from "@/components/admin/admin-save-row";
 import { errorCls, FormMessage, inputCls, labelCls } from "@/components/auth/fields";
@@ -114,6 +114,18 @@ export function ShowForm({
   const lineupStart = admin && !show && copy ? copy.lineup.map((m) => ({ id: m.id, name: m.name })) : [];
   // Comedians tagged with "Add comedians to the lineup", for the live preview.
   const [tagged, setTagged] = useState(lineupStart);
+  // Newly tagged comedians starred as special guests before the first save (Dina, 2026-12-17).
+  const [newGuests, setNewGuests] = useState<Set<string>>(() => new Set());
+  const toggleNewGuest = useCallback(
+    (cid: string) =>
+      setNewGuests((s) => {
+        const n = new Set(s);
+        if (n.has(cid)) n.delete(cid);
+        else n.add(cid);
+        return n;
+      }),
+    [],
+  );
   // "Show all comedians equally" (Dina, 2026-12-01): the show page lists the lineup like the main act.
   const [equal, setEqual] = useState(src?.equal_lineup ?? false);
   // A week from now, for the preview until a date is picked.
@@ -269,7 +281,6 @@ export function ShowForm({
                   </li>
                 ))}
               </ul>
-              {admin && <p className="text-sm text-radar-plum">Click the star to mark a special guest. It shows on the public show page after you save.</p>}
             </div>
           )}
           <MemberPicker
@@ -278,7 +289,11 @@ export function ShowForm({
             label="Add comedians to the lineup"
             hint="Tag other comedians on the bill. Those who manage their own page are asked first, and show once they accept."
             listLabel="Comedians to tag"
+            special={admin ? { ids: newGuests, toggle: toggleNewGuest } : undefined}
           />
+          {admin && lineup.length + tagged.length > 0 && (
+            <p className="text-sm text-radar-plum">Click the star to mark a special guest. It shows on the public show page after you save.</p>
+          )}
           {admin && lineup.length + tagged.length > 0 && (
             <label className="flex items-start gap-3">
               <input type="checkbox" name="equal_lineup" checked={equal} onChange={(ev) => setEqual(ev.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-radar-purple" />
