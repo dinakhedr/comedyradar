@@ -227,11 +227,11 @@ function LineupRow({ performers }: { performers: ShowDetail["performers"] }) {
 function PerformerRow({ show }: { show: ShowDetail }) {
   const main = show.performers[0];
   if (!main) return null;
-  // A show organiser (Dina, 2026-12-08) stands on its own line; with "Show all comedians equally"
-  // ticked, the comedians follow side by side on the line below.
-  const organiser = main.kind === "group" && main.is_organiser;
+  // A group, club or show organiser (Dina, 2026-12-08 / 2026-12-17) stands on its own line;
+  // with "Show all comedians equally" ticked, the comedians follow side by side on the line below.
+  const isGroup = main.kind === "group";
   // "Show all comedians equally" (Dina, 2026-12-01, option B): everyone side by side, like the main act.
-  if (show.equal_lineup && show.performers.length > 1 && !organiser) return <LineupRow performers={show.performers} />;
+  if (show.equal_lineup && show.performers.length > 1 && !isGroup) return <LineupRow performers={show.performers} />;
   const href = performerPageHref(main);
   const sub =
     main.kind === "group"
@@ -250,7 +250,7 @@ function PerformerRow({ show }: { show: ShowDetail }) {
       </div>
     </div>
   );
-  if (!(organiser && show.equal_lineup && show.performers.length > 1)) return lead;
+  if (!(isGroup && show.equal_lineup && show.performers.length > 1)) return lead;
   return (
     <div className="flex flex-col gap-4">
       {lead}
@@ -370,33 +370,23 @@ function DetailsPanel({ show }: { show: ShowDetail }) {
   );
 }
 
+/**
+ * "On stage" (Dina, 2026-12-17): only the comedians, never the group card. The show's own
+ * lineup; a plain group show with no comedians tagged lists the group's members instead.
+ */
 function OnStage({ show }: { show: ShowDetail }) {
-  if (show.performers.length === 0) return null;
-  const found = show.performers.find((p) => p.kind === "group") ?? null;
-  // A show organiser (Dina, 2026-12-08) is not on stage: it is shown at the top of the page only.
-  const group = found && found.kind === "group" && found.is_organiser ? null : found;
-  const comedians: (Person & { special_guest?: boolean })[] = [
-    ...(group && group.kind === "group" ? group.members : []),
-    ...show.performers.filter((p) => p.kind === "comedian"),
-  ].filter((p, i, all) => all.findIndex((x) => x.id === p.id) === i);
-  if (!group && comedians.length === 0) return null;
-  const isClub = group !== null && groupKind(group) === "club";
+  const lineup: (Person & { special_guest?: boolean })[] = show.performers.filter((p) => p.kind === "comedian");
+  const main = show.performers[0];
+  const comedians =
+    lineup.length === 0 && main?.kind === "group" && groupKind(main) === "group" ? main.members : lineup;
+  if (comedians.length === 0) return null;
 
   return (
     <section aria-labelledby="on-stage" className={`${container} flex flex-col gap-3 pb-8 md:gap-5 md:pb-14`}>
       <h2 id="on-stage" className={h2}>
-        {isClub ? (
-          // A club show's lineup is the club's members (Dina, 2026-12-12).
-          <>
-            Club <span className="text-spotlight-yellow">Members</span>
-          </>
-        ) : (
-          <>
-            On <span className="text-spotlight-yellow">stage</span>
-          </>
-        )}
+        On <span className="text-spotlight-yellow">stage</span>
       </h2>
-      <LineupCard group={group} comedians={comedians} />
+      <LineupCard group={null} comedians={comedians} />
     </section>
   );
 }
@@ -535,9 +525,15 @@ async function ShowContent({ params }: { params: PageProps<"/shows/[slug]">["par
   const now = await pageNow();
   const cancelled = show.status === "cancelled";
   const badges = showBadges(show, show.performers, now);
-  const comedianIds = show.performers.flatMap((p) => (p.kind === "group" ? p.members.map((m) => m.id) : [p.id]));
-  const groupIds = show.performers.filter((p) => p.kind === "group").map((p) => p.id);
-  const related = await getRelatedShows(show.id, show.city.slug, comedianIds, groupIds);
+  // "More from" = only the main act's own other shows (Dina, 2026-12-17), not shows that
+  // happen to share a lineup comedian or group member.
+  const lead = show.performers[0];
+  const related = await getRelatedShows(
+    show.id,
+    show.city.slug,
+    lead?.kind === "comedian" ? [lead.id] : [],
+    lead?.kind === "group" ? [lead.id] : [],
+  );
   const about = paragraphs(show.description);
   const goodToKnow = (show.good_to_know ?? []).map((x) => x.trim()).filter(Boolean);
   const main = show.performers[0];
