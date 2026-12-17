@@ -130,7 +130,8 @@ export function showCardDate(
     day: s.day,
     time: formatTime(starts),
     tonight: s.year === n.year && s.month === n.month && s.day === n.day,
-    // A show in another year (an old past show) also shows its year: "5 DEC 2025".
-    year: s.year === n.year ? null : s.year,
+    // Only a show from an earlier year (an old past show) shows its year: "5 DEC 2025".
+    // Next year's shows don't (Dina, 2026-12-17: "9 JAN", not "9 JAN 2027").
+    year: s.year < n.year ? s.year : null,
   };
 }

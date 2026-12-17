@@ -80,6 +80,9 @@ describe("showCardDate", () => {
   it("adds the year for a show in another year", () => {
     expect(showCardDate(new Date("2025-12-05T18:30:00Z"), now)).toMatchObject({ day: 5, month: "DEC", year: 2025 });
   });
+  it("leaves out the year for next year's shows", () => {
+    expect(showCardDate(new Date("2027-01-09T19:00:00Z"), now)).toMatchObject({ day: 9, month: "JAN", year: null });
+  });
   it("uses the Cairo day, not the UTC day", () => {
     // 23:30 UTC on 30 Nov is 1:30 AM on 1 Dec in Cairo
     expect(showCardDate(new Date("2026-11-30T23:30:00Z"), now)).toMatchObject({
