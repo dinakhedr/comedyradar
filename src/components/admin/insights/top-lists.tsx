@@ -68,6 +68,54 @@ function PageList({ id, title, rows, kind, empty, period }: { id: string; title:
   );
 }
 
+/** Narrow version for a third of the row: date and people go under the show name. */
+function CompactShowTable({ id, title, rows, note, period, empty }: { id: string; title: string; rows: TopShow[]; note: string; period: Period; empty: string }) {
+  return (
+    <section aria-labelledby={id} className={`${card} flex min-w-0 flex-col gap-3`}>
+      <h2 id={id} className={heading}>
+        {title}
+      </h2>
+      {rows.length === 0 ? (
+        <p className="text-sm text-radar-purple/75">{empty}</p>
+      ) : (
+        <table className="w-full table-fixed text-sm">
+          <thead>
+            <tr className="border-b-2 border-lavender text-left align-bottom text-xs font-extrabold text-radar-plum">
+              <th scope="col" className="w-6 py-1.5">#</th>
+              <th scope="col" className="py-1.5">Show</th>
+              <th scope="col" className="w-11 py-1.5 text-right">Views</th>
+              <th scope="col" className="w-12 py-1.5 text-right" title="Ticket clicks">Clicks</th>
+              <th scope="col" className="w-11 py-1.5 text-right" title="Click rate: ticket clicks per show page view">Rate</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((s, i) => {
+              const rate = showRate(s);
+              return (
+                <tr key={s.slug} className="border-b border-lavender last:border-0">
+                  <td className="py-2 align-top font-bold text-radar-purple/60">{i + 1}</td>
+                  <td className="py-2 pr-2">
+                    <span className="flex min-w-0 items-start gap-1.5">
+                      <ItemLink kind="show" slug={s.slug} name={s.title} period={period} />
+                    </span>
+                    <span className="block text-xs text-radar-purple/65">
+                      {date(s.starts_at)} · {n(s.people)} {s.people === 1 ? "person" : "people"}
+                    </span>
+                  </td>
+                  <td className="py-2 text-right align-top font-extrabold">{n(s.views)}</td>
+                  <td className="py-2 text-right align-top font-extrabold">{n(s.clicks)}</td>
+                  <td className="py-2 text-right align-top">{rate === null ? "–" : `${rate}%`}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
+      <p className="text-sm text-radar-purple/75">{note}</p>
+    </section>
+  );
+}
+
 export function ShowTable({ id, title, rows, note, period, empty = "No show views in this period." }: { id: string; title: string; rows: TopShow[]; note: string; period: Period; empty?: string }) {
   return (
     <section aria-labelledby={id} className={`${card} flex flex-col gap-3`}>
@@ -145,7 +193,7 @@ export function TicketSites({ data }: { data: TicketSitesRange | null }) {
           ))}
           {data.unrecorded > 0 && (
             <li className="flex min-h-10 items-center gap-3 py-1.5" title="These clicks came before Comedy Radar started noting the ticket site (27 Nov 2026).">
-              <span className="min-w-0 flex-1 font-bold text-radar-purple/70">Site not recorded</span>
+              <span className="min-w-0 flex-1 font-bold text-radar-purple/70">Early clicks, site not noted</span>
               <span className="min-w-9 rounded-full bg-lavender px-2 text-center font-extrabold">{n(data.unrecorded)}</span>
             </li>
           )}
@@ -165,12 +213,12 @@ export function TopListsSection({ top, period, sites }: { top: TopLists | null; 
   if (!top) return <p className={card}>The top lists could not be loaded. Please reload the page.</p>;
   return (
     <>
-      <ShowTable id="top-shows" title="Most viewed shows" period={period} rows={top.shows} note="People are counted since 6 Dec 2026." />
-      <div className="grid gap-6 xl:grid-cols-3">
-        <div className="min-w-0 xl:col-span-2">
-          <ShowTable id="top-clicks" title="Most ticket clicks" period={period} rows={top.clicks} note="Click rate = ticket clicks per show page view." />
+      <div className="grid items-start gap-6 lg:grid-cols-2 xl:grid-cols-3">
+        <CompactShowTable id="top-shows" title="Most viewed shows" period={period} rows={top.shows} empty="No show views in this period." note="People are counted since 6 Dec 2026." />
+        <CompactShowTable id="top-clicks" title="Most ticket clicks" period={period} rows={top.clicks} empty="No ticket clicks in this period." note="Rate = ticket clicks per show page view." />
+        <div className="min-w-0 lg:col-span-2 xl:col-span-1">
+          <TicketSites data={sites} />
         </div>
-        <TicketSites data={sites} />
       </div>
       <div className="grid gap-6 lg:grid-cols-3">
         <PageList id="top-comedians" title="Most viewed comedians" period={period} rows={top.comedians} kind="comedian" empty="No comedian page views in this period." />
