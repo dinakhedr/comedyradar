@@ -38,6 +38,8 @@ export type TourDateInput = {
   /** The page link typed for this date, used only when slug_edited is "1"; else the suggestion. */
   slug?: string;
   slug_edited?: string;
+  /** Duplicate of a tour show (admin): the show this date copies its other details from. */
+  copy_from?: string;
 };
 
 export type TourSame = {
@@ -52,7 +54,7 @@ export type TourSame = {
 
 export type TourInput = { performer: string; name: string; description: string };
 export type TourErrors = Partial<Record<"performer" | "name" | "description" | "dates" | "title_pattern" | "price" | "currency" | "language" | "age_rating", string>>;
-export type TourDateValues = ShowValues & { sold_out: boolean; slug: string | null };
+export type TourDateValues = ShowValues & { sold_out: boolean; slug: string | null; copy_from: string | null };
 export type TourDateErrors = ShowErrors & { slug?: string };
 
 /** "[Tour]" → "Gulf Tour"; "[Tour] — [City]" → "Gulf Tour — Dubai". */
@@ -146,7 +148,7 @@ export function checkTour(
     if (language) errors.language = language;
     if (age_rating) errors.age_rating = age_rating;
     dateErrors.push(mine);
-    if (r.values && !mine.slug) values.push({ ...r.values, sold_out: status === "sold_out", slug: link.slug });
+    if (r.values && !mine.slug) values.push({ ...r.values, sold_out: status === "sold_out", slug: link.slug, copy_from: d.copy_from || null });
   }
 
   const failed = Object.keys(errors).length > 0 || dateErrors.some((e) => Object.keys(e).length > 0);
@@ -256,6 +258,7 @@ export function nextDateDefaults(dates: PastTourDate[]): { row: Partial<TourDate
   if (last.city_id && last.venue_id) row.venue_id = last.venue_id;
   if (last.ticket_url) row.ticket_url = last.ticket_url;
   else row.ticket_status = "no_link";
+  if (last.status === "sold_out") row.ticket_status = "sold_out";
 
   const same: Partial<TourSame> = {};
   if (last.price_min != null) same.price_min = String(last.price_min);

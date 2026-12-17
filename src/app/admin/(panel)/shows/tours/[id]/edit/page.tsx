@@ -8,6 +8,7 @@ import { TourForm } from "@/components/tours/tour-form";
 import { requireSuperAdmin } from "@/lib/data/admin";
 import { getAdminTourFormOptions } from "@/lib/data/admin-create";
 import { getEditableTour } from "@/lib/data/my-tours";
+import { getEditableShow } from "@/lib/data/my-shows";
 import { deleteTour } from "@/app/actions/admin-delete";
 import { ErrorNote } from "@/components/status-note";
 import { SubmitButton } from "@/components/submit-button";
@@ -63,8 +64,11 @@ async function Content({ params, searchParams }: PageProps<"/admin/shows/tours/[
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   if (!UUID.test(id)) notFound();
   await requireSuperAdmin();
-  const [tour, options] = await Promise.all([getEditableTour(id, { anyOwner: true }), getAdminTourFormOptions()]);
+  // Duplicate of a tour show (?add=1&from=<show>): the new date copies that show (Dina, 2026-12-18).
+  const from = typeof sp.from === "string" && UUID.test(sp.from) ? sp.from : null;
+  const [tour, options, source] = await Promise.all([getEditableTour(id, { anyOwner: true }), getAdminTourFormOptions(), from ? getEditableShow(from) : null]);
   if (!tour) notFound();
+  const copy = source?.tour_id === tour.id ? source : null;
   return (
     <>
       <div className="flex flex-wrap items-center gap-3">
@@ -76,7 +80,7 @@ async function Content({ params, searchParams }: PageProps<"/admin/shows/tours/[
           </a>
         )}
       </div>
-      <TourForm {...options} tour={tour} admin focusDates={sp.add === "1"} />
+      <TourForm {...options} tour={tour} admin focusDates={sp.add === "1" || !!copy} copy={copy} />
       <DeleteTour id={tour.id} name={tour.name} msg={typeof sp.msg === "string" ? sp.msg : ""} />
     </>
   );

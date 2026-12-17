@@ -660,7 +660,7 @@ function DatesTable({
                       <LinkPending><EditIcon /></LinkPending>
                     </Link>
                     <Link
-                      href={`/admin/shows/new?from=${r.id}`}
+                      href={r.tour_id ? `/admin/shows/tours/${r.tour_id}/edit?add=1&from=${r.id}` : `/admin/shows/new?from=${r.id}`}
                       className={iconBtn}
                       aria-label={`Duplicate ${r.title}`}
                       title="Duplicate: a new show with the same details"

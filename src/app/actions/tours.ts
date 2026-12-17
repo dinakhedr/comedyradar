@@ -23,7 +23,7 @@ export type TourState = {
   input?: { name: string; description: string } & TourSame;
 };
 
-const DATE_FIELDS = { date: "d_date", time: "d_time", city_id: "d_city", venue_id: "d_venue", venue_name: "d_venue_name", ticket_url: "d_ticket", ticket_status: "d_status", title: "d_title", slug: "d_slug", slug_edited: "d_slug_edited" } as const;
+const DATE_FIELDS = { date: "d_date", time: "d_time", city_id: "d_city", venue_id: "d_venue", venue_name: "d_venue_name", ticket_url: "d_ticket", ticket_status: "d_status", title: "d_title", slug: "d_slug", slug_edited: "d_slug_edited", copy_from: "d_copy" } as const;
 
 function readDates(form: FormData): TourDateInput[] {
   const cols = Object.fromEntries(Object.entries(DATE_FIELDS).map(([k, f]) => [k, form.getAll(f).map(String)])) as Record<keyof TourDateInput, string[]>;
@@ -164,6 +164,8 @@ async function storeTour(form: FormData, accountId: string, admin: boolean): Pro
   // 2. Each new date is its own show on the tour (spec 11.4 item 8).
   const home = await performerHome(supabase, performer);
   const guests = form.getAll("member_ids").map(String);
+  const special = admin ? new Set(form.getAll("special_guest").map(String)) : undefined;
+  const opening = admin ? new Set(form.getAll("opening_act").map(String)) : undefined;
   const failed: string[] = [];
   const made: { id: string; soldOut: boolean }[] = [];
   for (const v of checked.values) {
@@ -199,7 +201,19 @@ async function storeTour(form: FormData, accountId: string, admin: boolean): Pro
       failed.push(v.title);
       continue;
     }
-    await savePerformers(supabase, accountId, show.id, performer, guests, new Set());
+    // Duplicate (admin, Dina 2026-12-18): everything else comes from the copied show.
+    if (admin && v.copy_from && UUID.test(v.copy_from)) {
+      const { data: orig } = await supabase
+        .from("shows")
+        .select("description, free_entry, booking_phone, booking_whatsapp, booking_calls, good_to_know, poster_url, poster_tall_url, equal_lineup, signal_request")
+        .eq("id", v.copy_from)
+        .maybeSingle();
+      if (orig) {
+        const { error } = await supabase.from("shows").update(orig).eq("id", show.id);
+        if (error) console.error("copy show details", error.message);
+      }
+    }
+    await savePerformers(supabase, accountId, show.id, performer, guests, new Set(), special, opening);
     made.push({ id: show.id, soldOut: v.sold_out });
   }
 
