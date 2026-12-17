@@ -110,3 +110,27 @@ describe("nextDateDefaults", () => {
     expect(r.same).toEqual({ currency: "EGP" });
   });
 });
+
+describe("each date's own title and page link (2026-12-17)", () => {
+  const tour = { performer: `c:${"a".repeat(8)}-aaaa-aaaa-aaaa-${"a".repeat(12)}`, name: "Plus One World Tour", description: "" };
+  const opts = { now: new Date("2026-12-17T12:00:00Z"), cityName: () => "Dubai", needDates: true };
+  it("uses the date's own title, else the tour name", () => {
+    const r = checkTour(tour, [row({ title: "Plus One London" }), row({ date: "2027-01-11" })], same, opts);
+    expect(r.values!.map((v) => v.title)).toEqual(["Plus One London", "Plus One World Tour"]);
+  });
+  it("keeps a typed link, cleaned, and ignores it when not edited", () => {
+    const r = checkTour(tour, [row({ slug: "Plus One London!", slug_edited: "1" }), row({ slug: "x", slug_edited: "" })], same, opts);
+    expect(r.values!.map((v) => v.slug)).toEqual(["plus-one-london", null]);
+  });
+  it("flags a bad link and the same link on two dates", () => {
+    const bad = checkTour(tour, [row({ slug: "ab", slug_edited: "1" })], same, opts);
+    expect(bad.dateErrors[0].slug).toBeTruthy();
+    const twice = checkTour(tour, [row({ slug: "helmy-live", slug_edited: "1" }), row({ slug: "helmy-live", slug_edited: "1" })], same, opts);
+    expect(twice.values).toBeUndefined();
+    expect(twice.dateErrors[1].slug).toMatch(/Two dates/);
+  });
+  it("starts a new date with the last date's title", () => {
+    const d = nextDateDefaults([{ title: "Plus One Dubai", starts_at: "2027-01-10T16:30:00Z", doors_at: null, status: "published", city_id: null, venue_id: null, ticket_url: null, price_min: null, price_max: null, currency: null, language: null, age_rating: null }]);
+    expect(d.row.title).toBe("Plus One Dubai");
+  });
+});

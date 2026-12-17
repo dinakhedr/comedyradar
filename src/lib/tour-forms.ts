@@ -4,6 +4,7 @@
  * saved as its own show, so dates are checked with the show rules.
  */
 import { checkShow, isoToCairo, type ShowErrors, type ShowInput, type ShowValues } from "./show-forms";
+import { checkShowSlug } from "./show-slug";
 
 export const MAX_TOUR_DATES = 40;
 export const DEFAULT_TITLE_PATTERN = "[Tour]";
@@ -32,6 +33,11 @@ export type TourDateInput = {
   venue_name: string;
   ticket_url: string;
   ticket_status: string;
+  /** The date's own show title (Dina, 2026-12-17); empty = the title pattern (the tour name). */
+  title?: string;
+  /** The page link typed for this date, used only when slug_edited is "1"; else the suggestion. */
+  slug?: string;
+  slug_edited?: string;
 };
 
 export type TourSame = {
@@ -46,7 +52,8 @@ export type TourSame = {
 
 export type TourInput = { performer: string; name: string; description: string };
 export type TourErrors = Partial<Record<"performer" | "name" | "description" | "dates" | "title_pattern" | "price" | "currency" | "language" | "age_rating", string>>;
-export type TourDateValues = ShowValues & { sold_out: boolean };
+export type TourDateValues = ShowValues & { sold_out: boolean; slug: string | null };
+export type TourDateErrors = ShowErrors & { slug?: string };
 
 /** "[Tour]" → "Gulf Tour"; "[Tour] — [City]" → "Gulf Tour — Dubai". */
 export function applyTitle(pattern: string, tour: string, city: string): string {
@@ -76,7 +83,7 @@ export function checkTour(
   dates: TourDateInput[],
   same: TourSame,
   opts: { now: Date; cityName: (id: string) => string | null; needDates: boolean },
-): { performer?: { kind: "comedian" | "group"; id: string }; values?: TourDateValues[]; errors: TourErrors; dateErrors: ShowErrors[] } {
+): { performer?: { kind: "comedian" | "group"; id: string }; values?: TourDateValues[]; errors: TourErrors; dateErrors: TourDateErrors[] } {
   const errors: TourErrors = {};
   const m = /^(c|g):([0-9a-f-]{36})$/i.exec(t.performer.trim());
   if (!m) errors.performer = "Please choose who is touring.";
@@ -90,8 +97,9 @@ export function checkTour(
   if (rows.length > MAX_TOUR_DATES) errors.dates = `Please add at most ${MAX_TOUR_DATES} dates at a time.`;
   else if (opts.needDates && rows.length === 0) errors.dates = "Please add at least one date.";
 
-  const dateErrors: ShowErrors[] = [];
+  const dateErrors: TourDateErrors[] = [];
   const values: TourDateValues[] = [];
+  const typedSlugs = new Set<string>();
   for (const d of dates) {
     if (isBlankDate(d)) {
       dateErrors.push({});
@@ -99,9 +107,10 @@ export function checkTour(
     }
     const city = opts.cityName(d.city_id) ?? "";
     const status = TICKET_STATUSES.find((s) => s.value === d.ticket_status)?.value ?? "on_sale";
+    const ownTitle = (d.title ?? "").trim().replace(/\s+/g, " ");
     const input: ShowInput = {
       performer: t.performer,
-      title: applyTitle(same.title_pattern, name || "Tour", city || "City"),
+      title: ownTitle || applyTitle(same.title_pattern, name || "Tour", city || "City"),
       description: "",
       date: d.date,
       time: d.time,
@@ -124,13 +133,20 @@ export function checkTour(
     // Errors that belong to the whole tour are shown once, above the dates.
     const { performer: _p, title, price, currency, language, age_rating, ...own } = r.errors;
     void _p;
-    if (title) errors.title_pattern = "The show title is too long. Please use a shorter pattern or tour name.";
+    const mine: TourDateErrors = own;
+    if (title && ownTitle) mine.title = title;
+    else if (title) errors.title_pattern = "The show title is too long. Please use a shorter pattern or tour name.";
+    // The page link, like on a single show: empty or untouched = the suggestion.
+    const link = d.slug_edited === "1" ? checkShowSlug(d.slug ?? "") : { slug: null };
+    if (link.error) mine.slug = link.error;
+    else if (link.slug && typedSlugs.has(link.slug)) mine.slug = "Two dates have this link. Please change one.";
+    if (link.slug) typedSlugs.add(link.slug);
     if (price) errors.price = price;
     if (currency) errors.currency = currency;
     if (language) errors.language = language;
     if (age_rating) errors.age_rating = age_rating;
-    dateErrors.push(own);
-    if (r.values) values.push({ ...r.values, sold_out: status === "sold_out" });
+    dateErrors.push(mine);
+    if (r.values && !mine.slug) values.push({ ...r.values, sold_out: status === "sold_out", slug: link.slug });
   }
 
   const failed = Object.keys(errors).length > 0 || dateErrors.some((e) => Object.keys(e).length > 0);
@@ -210,6 +226,7 @@ export function tourTabOf(t: { status: string; upcoming: number; total: number }
 
 /** What a date already on the tour tells the next one ("+ Add a date" on admin Tours). */
 export type PastTourDate = {
+  title?: string | null;
   starts_at: string;
   doors_at: string | null;
   status: string;
@@ -239,6 +256,7 @@ export function nextDateDefaults(dates: PastTourDate[]): { row: Partial<TourDate
   if (last.city_id && last.venue_id) row.venue_id = last.venue_id;
   if (last.ticket_url) row.ticket_url = last.ticket_url;
   else row.ticket_status = "no_link";
+  if (last.title?.trim()) row.title = last.title.trim();
 
   const same: Partial<TourSame> = {};
   if (last.price_min != null) same.price_min = String(last.price_min);

@@ -18,11 +18,14 @@ import type { CityOption, VenueOption } from "@/lib/data/my-shows";
 import type { EditableTour, ImportableShow } from "@/lib/data/my-tours";
 import { formatShowDate } from "@/lib/dates";
 import { AGE_RATINGS, cairoToIso, CURRENCIES, SHOW_LANGUAGES } from "@/lib/show-forms";
-import { DEFAULT_TITLE_PATTERN, DOORS_OPTIONS, isBlankDate, MAX_TOUR_DATES, nextDateDefaults, parsePastedDates, TICKET_STATUSES, type TourDateInput } from "@/lib/tour-forms";
+import { cleanShowSlug, suggestShowSlug } from "@/lib/show-slug";
+import { SITE_URL } from "@/lib/site";
+import { DOORS_OPTIONS, isBlankDate, MAX_TOUR_DATES, nextDateDefaults, parsePastedDates, TICKET_STATUSES, type TourDateInput } from "@/lib/tour-forms";
 import { SubmitButton } from "@/components/submit-button";
 import { LinkPending } from "@/components/link-pending";
 
-type Row = TourDateInput & { key: number };
+/** titleEdited: the date's title was typed, so it no longer follows the tour name. */
+type Row = TourDateInput & { key: number; titleEdited?: boolean };
 
 const blank = (key: number, from?: Partial<TourDateInput>): Row => ({
   key,
@@ -34,6 +37,9 @@ const blank = (key: number, from?: Partial<TourDateInput>): Row => ({
   ticket_url: "",
   ticket_status: "on_sale",
   ...from,
+  title: "",
+  slug: "",
+  slug_edited: "",
 });
 
 const pkey = (p: ManagedProfile) => `${p.kind === "group" ? "g" : "c"}:${p.id}`;
@@ -91,7 +97,10 @@ export function TourForm({
   const picked = profiles.find((p) => pkey(p) === performer);
   const myImportable = importable.filter((s) => s.performer === performer);
 
-  const update = (key: number, patch: Partial<TourDateInput>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+  // Each date's show title starts as the tour name, or the last date's title on "+ Add a date" (Dina, 2026-12-17).
+  const defaultTitle = prefill.row.title || name.trim().replace(/\s+/g, " ");
+  const titleOf = (r: Row) => (r.titleEdited ? (r.title ?? "") : defaultTitle);
+  const update = (key: number, patch: Partial<Row>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   const addRow = () => setRows((rs) => (rs.length >= MAX_TOUR_DATES ? rs : [...rs, blank(nextKey.current++, { time: rs.at(-1)?.time })]));
   const removeRow = (key: number) => setRows((rs) => (rs.length === 1 ? [blank(nextKey.current++)] : rs.filter((r) => r.key !== key)));
 
@@ -234,6 +243,8 @@ export function TourForm({
                 row={r}
                 errors={state.dateErrors?.[i]}
                 byCountry={byCountry}
+                title={titleOf(r)}
+                suggested={suggestShowSlug(titleOf(r), picked?.name, r.date)}
                 venues={venues.filter((v) => v.city_id === r.city_id)}
                 onChange={(patch) => update(r.key, patch)}
                 onRemove={() => removeRow(r.key)}
@@ -297,9 +308,7 @@ export function TourForm({
           <h2 id="same" className="text-heading font-extrabold">
             4. Same for every {tour ? "new " : ""}date
           </h2>
-          <Field label="Show title" error={e.title_pattern} hint="[Tour] is filled in with the tour name. The city already shows on each card, so you don't need to add it.">
-            {(id, d) => <input id={id} name="title_pattern" maxLength={120} defaultValue={back?.title_pattern ?? DEFAULT_TITLE_PATTERN} aria-describedby={d} className={inputCls} />}
-          </Field>
+          {e.title_pattern && <p className={errorCls}>{e.title_pattern}</p>}
           <div className="grid gap-4 sm:grid-cols-3">
             <Field label="Price from" optional error={e.price}>
               {(id, d) => <input id={id} name="price_min" inputMode="decimal" maxLength={10} defaultValue={back?.price_min ?? prefill.same.price_min ?? ""} aria-describedby={d} className={inputCls} />}
@@ -426,6 +435,8 @@ function DateRow({
   row,
   errors,
   byCountry,
+  title,
+  suggested,
   venues,
   onChange,
   onRemove,
@@ -434,17 +445,25 @@ function DateRow({
   row: Row;
   errors?: Record<string, string | undefined>;
   byCountry: [string, CityOption[]][];
+  /** The title shown in the box: typed, or the tour name. */
+  title: string;
+  /** The suggested page link: title (or performer) + date. */
+  suggested: string;
   venues: VenueOption[];
-  onChange: (patch: Partial<TourDateInput>) => void;
+  onChange: (patch: Partial<Row>) => void;
   onRemove: () => void;
 }) {
   const id = useId();
   const err = errors ?? {};
-  const messages = [err.date, err.time, err.doors, err.city_id, err.venue, err.ticket_url].filter(Boolean);
+  const messages = [err.date, err.time, err.doors, err.city_id, err.venue, err.title, err.ticket_url].filter(Boolean);
+  const linkEdited = row.slug_edited === "1";
+  const linkShown = linkEdited ? (row.slug ?? "") : suggested;
+  const linkClean = cleanShowSlug(linkShown);
+  const linkBase = `${SITE_URL.replace(/^https?:\/\//, "")}/shows/`;
   const f = (k: string) => `${id}-${k}`;
   const small = "text-xs font-extrabold text-radar-purple/80";
   return (
-    <li className={`flex flex-col gap-2 rounded-button border p-3 ${messages.length ? "border-laugh-pink" : "border-radar-purple/15"}`}>
+    <li className={`flex flex-col gap-2 rounded-button border p-3 ${messages.length || err.slug ? "border-laugh-pink" : "border-radar-purple/15"}`}>
       <div className="flex items-center justify-between">
         <p className="font-extrabold">Date {n}</p>
         <button type="button" onClick={onRemove} aria-label={`Remove date ${n}`} title="Remove date" className="inline-flex h-11 w-11 items-center justify-center rounded-button hover:bg-lavender">
@@ -488,6 +507,64 @@ function DateRow({
         </div>
       </div>
       <input type="hidden" name="d_venue_name" value="" />
+      <div className="grid gap-2 sm:grid-cols-2">
+        <div className="flex flex-col gap-1">
+          <label htmlFor={f("title")} className={small}>
+            Show title
+          </label>
+          <input
+            id={f("title")}
+            name="d_title"
+            maxLength={120}
+            value={title}
+            placeholder="The tour name"
+            onChange={(ev) => onChange({ title: ev.target.value, titleEdited: true })}
+            aria-invalid={err.title ? true : undefined}
+            className={inputCls}
+          />
+        </div>
+        <div className="flex min-w-0 flex-col gap-1">
+          <label htmlFor={f("slug")} className={small}>
+            Page link
+          </label>
+          <input type="hidden" name="d_slug_edited" value={linkEdited && linkClean !== suggested ? "1" : ""} />
+          <div
+            className={`flex min-h-12 w-full min-w-0 items-stretch overflow-hidden rounded-button border-2 bg-white focus-within:border-radar-purple has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-spotlight-yellow has-[:focus-visible]:outline-solid ${err.slug ? "border-laugh-pink-deep" : "border-radar-purple/25"}`}
+          >
+            <span aria-hidden="true" className="hidden shrink-0 items-center border-r-2 border-radar-purple/15 bg-lavender px-3 text-sm text-radar-plum 2xl:flex">
+              {linkBase}
+            </span>
+            <input
+              id={f("slug")}
+              name="d_slug"
+              dir="ltr"
+              maxLength={100}
+              value={linkShown}
+              onChange={(ev) => onChange({ slug: ev.target.value, slug_edited: "1" })}
+              onBlur={() => linkEdited && onChange({ slug: cleanShowSlug(row.slug ?? "") })}
+              spellCheck={false}
+              autoCapitalize="none"
+              aria-describedby={`${f("slug")}-full${err.slug ? ` ${f("slug")}-err` : ""}`}
+              aria-invalid={err.slug ? true : undefined}
+              className="w-full min-w-0 flex-1 bg-transparent px-3 text-base font-bold text-radar-purple outline-none focus-visible:outline-none!"
+            />
+          </div>
+          {err.slug && (
+            <p id={`${f("slug")}-err`} className={errorCls}>
+              {err.slug}
+            </p>
+          )}
+          <p id={`${f("slug")}-full`} className="text-sm break-all text-radar-plum">
+            <span className="font-extrabold">Preview: </span>
+            {linkClean ? `${SITE_URL}/shows/${linkClean}` : "Type a link with English letters or numbers."}
+          </p>
+          {linkClean !== suggested && (
+            <button type="button" onClick={() => onChange({ slug: "", slug_edited: "" })} className="self-start text-sm font-extrabold text-radar-purple underline">
+              Use the suggested link: {suggested}
+            </button>
+          )}
+        </div>
+      </div>
       <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_180px]">
         <div className="flex flex-col gap-1">
           <label htmlFor={f("ticket")} className={small}>
