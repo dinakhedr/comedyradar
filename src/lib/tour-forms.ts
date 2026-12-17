@@ -256,7 +256,6 @@ export function nextDateDefaults(dates: PastTourDate[]): { row: Partial<TourDate
   if (last.city_id && last.venue_id) row.venue_id = last.venue_id;
   if (last.ticket_url) row.ticket_url = last.ticket_url;
   else row.ticket_status = "no_link";
-  if (last.title?.trim()) row.title = last.title.trim();
 
   const same: Partial<TourSame> = {};
   if (last.price_min != null) same.price_min = String(last.price_min);

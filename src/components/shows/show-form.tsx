@@ -115,9 +115,10 @@ export function ShowForm({
   // Comedians tagged with "Add comedians to the lineup", for the live preview.
   const [tagged, setTagged] = useState(lineupStart);
   // Newly tagged comedians starred as special guests before the first save (Dina, 2026-12-17).
-  const [newGuests, setNewGuests] = useState<Set<string>>(() => new Set());
+  // Duplicate keeps the copied show's special guests and opening acts (Dina, 2026-12-18).
+  const [newGuests, setNewGuests] = useState<Set<string>>(() => new Set(admin && !show && copy ? copy.lineup.filter((m) => m.special_guest).map((m) => m.id) : []));
   // Newly tagged comedians marked as opening act before the first save (Dina, 2026-12-17).
-  const [newOpeners, setNewOpeners] = useState<Set<string>>(() => new Set());
+  const [newOpeners, setNewOpeners] = useState<Set<string>>(() => new Set(admin && !show && copy ? copy.lineup.filter((m) => m.opening_act && !m.special_guest).map((m) => m.id) : []));
   const toggleNewGuest = useCallback((cid: string) => {
     setNewGuests((s) => {
       const n = new Set(s);
