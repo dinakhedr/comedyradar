@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasPoster, pickPosters, posterFits, shrinkTo } from "./posters";
+import { hasPoster, pickPosters, posterFits, tallPosterFits, shrinkTo } from "./posters";
 
 describe("pickPosters", () => {
   it("uses each poster in its place when both are there", () => {
@@ -50,5 +50,17 @@ describe("posterFits", () => {
     expect(posterFits(1080, 1350)).toBe(false);
     expect(posterFits(1080, 1080)).toBe(false);
     expect(posterFits(100, 0)).toBe(false);
+  });
+});
+
+describe("tallPosterFits", () => {
+  it("fills a tall phone thumbnail with a tall poster (3:4 and 4:5)", () => {
+    expect(tallPosterFits(896, 1200)).toBe(true);
+    expect(tallPosterFits(1080, 1350)).toBe(true);
+  });
+  it("shows wide and square posters whole", () => {
+    expect(tallPosterFits(1376, 768)).toBe(false);
+    expect(tallPosterFits(1000, 1000)).toBe(false);
+    expect(tallPosterFits(100, 0)).toBe(false);
   });
 });

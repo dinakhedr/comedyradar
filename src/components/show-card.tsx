@@ -41,13 +41,24 @@ export function ShowCard({ show, now, badge: override }: { show: ShowRow; now: D
       }`}
     >
       <div className="relative shrink-0">
-        <PosterImage
-          src={show.poster_url}
-          alt=""
-          iconSize={40}
-          phoneCrop
-          className={`h-[72px] w-[72px] rounded-xl md:aspect-[1376/768] md:h-auto md:w-full md:rounded-none ${past ? "brightness-[0.7] grayscale-[0.85]" : ""}`}
-        />
+        {/* Phones: the tall poster (3:4), shown whole (Dina, 2026-12-17). Computer: the wide one. */}
+        <div className="md:hidden">
+          <PosterImage
+            src={show.poster_tall_url ?? show.poster_url}
+            alt=""
+            iconSize={32}
+            tall
+            className={`h-[96px] w-[72px] rounded-xl ${past ? "brightness-[0.7] grayscale-[0.85]" : ""}`}
+          />
+        </div>
+        <div className="hidden md:block">
+          <PosterImage
+            src={show.poster_url}
+            alt=""
+            iconSize={40}
+            className={`aspect-[1376/768] w-full ${past ? "brightness-[0.7] grayscale-[0.85]" : ""}`}
+          />
+        </div>
         {past && (
           <span className="absolute top-2.5 right-2.5 hidden rounded-full bg-stage-black px-2.5 py-1 text-xs leading-none font-extrabold tracking-[0.8px] text-white md:block">
             ENDED

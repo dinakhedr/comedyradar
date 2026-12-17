@@ -40,13 +40,24 @@ export function PhoneShowCard({ show, now }: { show: ShowRow; now: Date }) {
       className={`relative flex items-center gap-2.5 rounded-2xl p-3 ${past ? "bg-plum-deep" : "bg-radar-plum"} group-data-[view=grid]/cu:flex-col group-data-[view=grid]/cu:items-stretch group-data-[view=grid]/cu:gap-0 group-data-[view=grid]/cu:overflow-hidden group-data-[view=grid]/cu:p-0`}
     >
       <div className="relative shrink-0">
-        <PosterImage
-          src={show.poster_url}
-          alt=""
-          iconSize={32}
-          phoneCrop
-          className={`h-[84px] w-[60px] rounded-xl group-data-[view=grid]/cu:aspect-[1376/768] group-data-[view=grid]/cu:h-auto group-data-[view=grid]/cu:w-full group-data-[view=grid]/cu:rounded-none ${past ? "brightness-[0.7] grayscale-[0.85]" : ""}`}
-        />
+        {/* List: the tall poster (3:4), shown whole (Dina, 2026-12-17). Grid: the wide one. */}
+        <div className="group-data-[view=grid]/cu:hidden">
+          <PosterImage
+            src={show.poster_tall_url ?? show.poster_url}
+            alt=""
+            iconSize={32}
+            tall
+            className={`h-[84px] w-[63px] rounded-xl ${past ? "brightness-[0.7] grayscale-[0.85]" : ""}`}
+          />
+        </div>
+        <div className="hidden group-data-[view=grid]/cu:block">
+          <PosterImage
+            src={show.poster_url}
+            alt=""
+            iconSize={32}
+            className={`aspect-[1376/768] w-full ${past ? "brightness-[0.7] grayscale-[0.85]" : ""}`}
+          />
+        </div>
         {badge && (
           <span className={`absolute bottom-1 left-1 max-w-[52px] group-data-[view=grid]/cu:top-1.5 group-data-[view=grid]/cu:bottom-auto group-data-[view=grid]/cu:left-1.5 group-data-[view=grid]/cu:max-w-[calc(100%-12px)]`}>
             <CardPill tone={badge.tone} icon={badge.icon} tiny>

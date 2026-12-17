@@ -8,6 +8,8 @@ export type ShowRow = {
   display_signal: "none" | "new" | "strong" | "fading";
   ticket_url: string | null;
   poster_url: string | null;
+  /** Tall poster (3:4) for phone list rows: own or tour's, the wide one when there is no tall one. */
+  poster_tall_url?: string | null;
   tour_id: string | null;
   city_name: string;
   city_slug: string;

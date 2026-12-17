@@ -425,15 +425,27 @@ function PanelShow({ show, now }: { show: ShowRow; now: Date }) {
   return (
     <article className={`flex gap-3.5 rounded-[18px] p-3 ${past ? "bg-plum-deep" : "bg-radar-plum"}`}>
       <div className="relative shrink-0">
-        <PosterImage
-          src={show.poster_url}
-          alt=""
-          iconSize={32}
-          phoneCrop
-          className={`h-[84px] w-[84px] rounded-xl md:h-[96px] md:w-[96px] ${past ? "brightness-[0.7] grayscale-[0.85]" : ""}`}
-        />
+        {/* Phones: the tall poster (3:4), shown whole (Dina, 2026-12-17). Computer: small square. */}
+        <div className="md:hidden">
+          <PosterImage
+            src={show.poster_tall_url ?? show.poster_url}
+            alt=""
+            iconSize={32}
+            tall
+            className={`h-[120px] w-[90px] rounded-xl ${past ? "brightness-[0.7] grayscale-[0.85]" : ""}`}
+          />
+        </div>
+        <div className="hidden md:block">
+          <PosterImage
+            src={show.poster_url}
+            alt=""
+            iconSize={32}
+            phoneCrop
+            className={`h-[96px] w-[96px] rounded-xl ${past ? "brightness-[0.7] grayscale-[0.85]" : ""}`}
+          />
+        </div>
         {badge && (
-          <span className="absolute bottom-1 left-1 max-w-[76px] md:max-w-[88px]">
+          <span className="absolute bottom-1 left-1 max-w-[82px] md:max-w-[88px]">
             <CardPill tone={badge.tone} icon={badge.icon} tiny>
               {badge.label}
             </CardPill>
