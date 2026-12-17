@@ -45,26 +45,25 @@ export function groupShowBadge(show: { headliner_is_club?: boolean | null; headl
 }
 
 /**
- * The one badge on a Coming up card (sold out, signal, group show or visiting).
+ * The one badge on a Coming up card (sold out, signal or visiting).
  * The country is no longer a badge: every card shows its flag + country in the date
  * strip (Dina, 2026-12-15), so shows abroad get their signal back.
+ * No GROUP / CLUB / ORGANISER SHOW pill on any card (Dina, 2026-12-17).
  */
 export function cardBadge(show: ShowRow): BadgeInfo | null {
   if (show.status === "sold_out") return { label: "Sold out", tone: "purple", icon: "soldout" };
   if (show.display_signal === "strong") return { label: "Strong", tone: "pink", icon: "strong" };
   if (show.display_signal === "fading") return { label: "Fading", tone: "pink", icon: "fading" };
   if (show.display_signal === "new") return { label: "New", tone: "yellow", icon: "new" };
-  if (show.headliner_type === "group") return groupShowBadge(show);
   if (show.zone === "inbound") return { label: "Visiting", tone: "pink", icon: "visiting" };
   return null;
 }
 
 /**
- * The badge on a past show's card (Dina, 2026-12-09): only what the show was (abroad,
- * group, club, organiser or visiting), never sold out or a signal.
+ * The badge on a past show's card (Dina, 2026-12-09): only visiting, never sold out or a
+ * signal, and no GROUP / CLUB / ORGANISER SHOW pill (Dina, 2026-12-17).
  */
 export function pastBadge(show: ShowRow): BadgeInfo | null {
-  if (show.headliner_type === "group") return groupShowBadge(show);
   if (show.zone === "inbound") return { label: "Visiting", tone: "pink", icon: "visiting" };
   return null;
 }
