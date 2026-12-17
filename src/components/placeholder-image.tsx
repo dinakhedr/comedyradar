@@ -53,6 +53,8 @@ export function CoverImage({
  * a wide poster fills the box; a tall one is shown whole in the middle with a
  * soft blurred copy of itself around it, so its title and date are never cut.
  * `phoneCrop` always fills small square phone thumbnails (from md up the rule above applies).
+ * `tall` is for tall (3:4) phone list thumbnails showing the tall poster (Dina, 2026-12-17):
+ * a tall poster fills the box, a wide one is shown whole with the blurred fill.
  * With no poster it shows `fallback` (for example the owner's photo) or the placeholder.
  */
 export function PosterImage({
@@ -64,6 +66,7 @@ export function PosterImage({
   fallback = null,
   phoneCrop = false,
   eager = false,
+  tall = false,
 }: {
   src: string | null;
   alt: string;
@@ -73,7 +76,8 @@ export function PosterImage({
   fallback?: string | null;
   phoneCrop?: boolean;
   eager?: boolean;
+  tall?: boolean;
 }) {
   if (!src) return <CoverImage src={fallback} alt={alt} className={className} iconSize={iconSize} tone={tone} />;
-  return <PosterFill src={src} alt={alt} className={className} phoneCrop={phoneCrop} eager={eager} />;
+  return <PosterFill src={src} alt={alt} className={className} phoneCrop={phoneCrop && !tall} eager={eager} tall={tall} />;
 }

@@ -1,7 +1,8 @@
 /**
  * Two posters per show and tour (Dina, 2026-11-27):
  *   wide (poster_url, 1376 × 768)  used everywhere: Spotlight, cards, lists, search, tour banners.
- *   tall (poster_tall_url, 896 × 1200, 3:4)  used only on the single show page and single tour page.
+ *   tall (poster_tall_url, 896 × 1200, 3:4)  used on the single show and tour pages, and in phone list
+ *   rows (calendar day list, homepage Coming up list, Shows list; Dina, 2026-12-17).
  * If only one is there, it is used for both. A tour date with any poster of its
  * own uses its own; otherwise it uses the tour's. (The database views do the same.)
  */
@@ -36,6 +37,15 @@ export function shrinkTo(width: number, height: number, bytes: number, max = POS
  */
 export function posterFits(width: number, height: number): boolean {
   return height > 0 && width / height >= 1.2;
+}
+
+/**
+ * True when a poster is tall enough to fill a tall phone thumbnail (3:4) without
+ * losing much (tall 3:4 and 4:5 posters). Wide and square posters are shown whole
+ * with a blurred fill instead.
+ */
+export function tallPosterFits(width: number, height: number): boolean {
+  return height > 0 && width / height <= 0.85;
 }
 
 const clean = (v: string | null | undefined) => (v && v.trim() ? v : null);

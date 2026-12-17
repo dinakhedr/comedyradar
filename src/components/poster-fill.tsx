@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { posterFits } from "@/lib/posters";
+import { posterFits, tallPosterFits } from "@/lib/posters";
 
 /**
  * The picture part of PosterImage. Starts filling the box (most posters are wide);
@@ -14,17 +14,20 @@ export function PosterFill({
   className,
   phoneCrop,
   eager,
+  tall = false,
 }: {
   src: string;
   alt: string;
   className: string;
   phoneCrop: boolean;
   eager: boolean;
+  /** The box is a tall (3:4) phone thumbnail: a tall poster fills it, a wide one is shown whole. */
+  tall?: boolean;
 }) {
   const img = useRef<HTMLImageElement>(null);
   const [whole, setWhole] = useState(false);
   const check = (el: HTMLImageElement | null) => {
-    if (el && el.naturalWidth > 0) setWhole(!posterFits(el.naturalWidth, el.naturalHeight));
+    if (el && el.naturalWidth > 0) setWhole(!(tall ? tallPosterFits : posterFits)(el.naturalWidth, el.naturalHeight));
   };
   // The poster may have loaded before this page became interactive.
   useEffect(() => {
