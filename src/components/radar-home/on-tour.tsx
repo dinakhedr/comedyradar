@@ -5,6 +5,7 @@ import { cairoParts } from "@/lib/dates";
 import { cityGeo, radarPoint } from "@/lib/radar-geo";
 import { hasArabic } from "@/lib/seo";
 import { countryLabel } from "@/lib/show-display";
+import { resized } from "@/lib/image-url";
 
 const SWEEP_S = 8;
 const SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -90,7 +91,7 @@ export async function RadarOnTour() {
                   >
                     {thumb ? (
                       // eslint-disable-next-line @next/next/no-img-element -- posters come from Supabase Storage
-                      <img src={thumb} alt="" loading="lazy" />
+                      <img src={resized(thumb, 384)} alt="" loading="lazy" />
                     ) : (
                       initials(t.owner_name)
                     )}

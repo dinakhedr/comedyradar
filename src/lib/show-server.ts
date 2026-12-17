@@ -157,7 +157,7 @@ export async function savePerformers(db: Db, accountId: string, showId: string, 
 /** Uploads a poster for a show or tour and returns its public address. */
 export async function uploadPoster(db: Db, performer: PosterOwner, name: string, file: File): Promise<string | null> {
   const path = `${performer.kind}/${performer.id}/${name}-${Date.now()}.${POSTER_TYPES[file.type]}`;
-  const { error } = await db.storage.from("posters").upload(path, file, { contentType: file.type });
+  const { error } = await db.storage.from("posters").upload(path, file, { contentType: file.type, cacheControl: "31536000" });
   if (error) {
     console.error("poster", error.message);
     return null;

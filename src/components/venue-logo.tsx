@@ -1,4 +1,5 @@
 import { PinIcon } from "./icons";
+import { resized } from "@/lib/image-url";
 
 /**
  * A venue's square logo, "Clean" style: rounded corners and a soft shadow, no
@@ -15,7 +16,7 @@ export function VenueLogo({ src, name, className = "", pinSize = 40, eager = fal
   }
   return (
     // eslint-disable-next-line @next/next/no-img-element -- logos come from Supabase Storage
-    <img src={src} alt={`${name} logo`} loading={eager ? "eager" : "lazy"} className={`${box} bg-white object-cover`} />
+    <img src={resized(src, 256)} alt={`${name} logo`} loading={eager ? "eager" : "lazy"} className={`${box} bg-white object-cover`} />
   );
 }
 

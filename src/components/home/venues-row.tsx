@@ -3,6 +3,7 @@ import { getHomeSettings } from "@/lib/data/home";
 import { getVenuesListing } from "@/lib/data/venues";
 import { PinIcon } from "../icons";
 import { venuePlace } from "../venue-logo";
+import { resized } from "@/lib/image-url";
 
 /** Homepage venues (after Comedians to track): the venues with the most upcoming shows (how many is set in Admin > Settings > Homepage, default 6), square logos in a yellow frame.
  * Venues the super admin took off the homepage (house icon in Admin > Venues) are skipped. */
@@ -31,7 +32,7 @@ export async function VenuesRow() {
               <span className="flex h-[92px] w-[92px] items-center justify-center overflow-hidden rounded-[18px] border-[3px] border-spotlight-yellow bg-radar-purple text-lavender-text md:h-28 md:w-28">
                 {v.logo_url ? (
                   // eslint-disable-next-line @next/next/no-img-element -- logos come from Supabase Storage
-                  <img src={v.logo_url} alt="" loading="lazy" className="h-full w-full bg-white object-cover" />
+                  <img src={resized(v.logo_url, 256)} alt="" loading="lazy" className="h-full w-full bg-white object-cover" />
                 ) : (
                   <PinIcon size={40} />
                 )}

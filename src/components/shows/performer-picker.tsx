@@ -4,6 +4,7 @@ import { useId, useMemo, useRef, useState } from "react";
 import { inputCls } from "@/components/auth/field-classes";
 import type { ManagedProfile } from "@/lib/dashboard";
 import { filterPerformers } from "@/lib/performer-search";
+import { resized } from "@/lib/image-url";
 
 const keyOf = (p: Pick<ManagedProfile, "kind" | "id">) => `${p.kind === "group" ? "g" : "c"}:${p.id}`;
 const kindLabel = (p: Pick<ManagedProfile, "kind">) => (p.kind === "group" ? "group" : "comedian");
@@ -131,7 +132,7 @@ export function PerformerPicker({
               >
                 {p.photo_url ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={p.photo_url} alt="" className="h-8 w-8 shrink-0 rounded-full object-cover" />
+                  <img src={resized(p.photo_url, 96)} alt="" className="h-8 w-8 shrink-0 rounded-full object-cover" />
                 ) : (
                   <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-radar-purple text-sm font-extrabold text-white">
                     {p.name.charAt(0).toUpperCase()}

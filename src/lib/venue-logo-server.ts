@@ -21,7 +21,7 @@ export async function applyVenueLogo(
   let keep = "";
   if (change.kind === "upload") {
     keep = `logo-${Date.now()}.${LOGO_TYPES[change.file.type]}`;
-    const { error } = await db.storage.from("venues").upload(`${venueId}/${keep}`, change.file, { contentType: change.file.type, upsert: false });
+    const { error } = await db.storage.from("venues").upload(`${venueId}/${keep}`, change.file, { contentType: change.file.type, upsert: false, cacheControl: "31536000" });
     if (error) {
       console.error("venue logo upload", error.message);
       return "logo_failed";

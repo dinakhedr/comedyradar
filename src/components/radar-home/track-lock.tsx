@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { trackTrackClick } from "@/lib/analytics";
 import type { TrackComedian } from "@/lib/data/radar-home";
+import { resized } from "@/lib/image-url";
 
 const GROUP = 6;
 
@@ -73,7 +74,7 @@ export function TrackLock({ people, seconds = 1.9 }: { people: TrackComedian[]; 
               </span>
               {p.photo_url ? (
                 // eslint-disable-next-line @next/next/no-img-element -- photos come from Supabase Storage
-                <img className="rh-ct-ph" src={p.photo_url} alt="" loading="lazy" />
+                <img className="rh-ct-ph" src={resized(p.photo_url, 256)} alt="" loading="lazy" />
               ) : (
                 <span className="rh-ct-ph none rh-disp" aria-hidden="true">
                   {p.name.slice(0, 1)}

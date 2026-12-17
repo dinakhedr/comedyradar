@@ -1,3 +1,5 @@
+import { resized } from "@/lib/image-url";
+
 /** First letter of the name, for the round avatar. */
 export function initialOf(name: string): string {
   return (name.trim()[0] ?? "?").toUpperCase();
@@ -9,7 +11,7 @@ export function AccountAvatar({ name, photo, size = 40 }: { name: string; photo:
   if (photo) {
     return (
       // eslint-disable-next-line @next/next/no-img-element -- account photos come from Supabase Storage
-      <img src={photo} alt="" aria-hidden="true" style={style} className="shrink-0 rounded-full bg-lavender object-cover" />
+      <img src={resized(photo, 96)} alt="" aria-hidden="true" style={style} className="shrink-0 rounded-full bg-lavender object-cover" />
     );
   }
   return (

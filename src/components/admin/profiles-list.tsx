@@ -16,6 +16,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { LinkPending } from "@/components/link-pending";
 import { AddNewLink } from "@/components/admin/add-new-link";
 import { LETTERS, nameLetter, usedLetters } from "@/lib/comedians-filters";
+import { resized } from "@/lib/image-url";
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
 const STATUSES = [
@@ -51,7 +52,7 @@ function ListPhoto({ url, kind }: { url: string | null; kind: Kind }) {
     <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-lavender text-radar-purple/45">
       {url ? (
         // eslint-disable-next-line @next/next/no-img-element -- photos come from Supabase Storage
-        <img src={url} alt="" loading="lazy" className="h-full w-full object-cover" />
+        <img src={resized(url, 96)} alt="" loading="lazy" className="h-full w-full object-cover" />
       ) : kind === "group" ? (
         <PeopleIcon size={18} />
       ) : (

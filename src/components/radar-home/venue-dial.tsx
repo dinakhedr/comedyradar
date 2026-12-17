@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { resized } from "@/lib/image-url";
 
 export type DialVenue = {
   id: string;
@@ -63,7 +64,7 @@ export function VenueDial({ venues, seconds = 3.5 }: { venues: DialVenue[]; seco
           <Link className="rh-vnlogo" href={v.href} tabIndex={-1} aria-hidden="true">
             {v.logo ? (
               // eslint-disable-next-line @next/next/no-img-element -- logos come from Supabase Storage
-              <img src={v.logo} alt="" />
+              <img src={resized(v.logo, 256)} alt="" />
             ) : (
               <span className="none rh-disp">{v.name.slice(0, 1)}</span>
             )}

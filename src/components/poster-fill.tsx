@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { posterFits, tallPosterFits } from "@/lib/posters";
+import { resized, responsive } from "@/lib/image-url";
 
 /**
  * The picture part of PosterImage. Starts filling the box (most posters are wide);
@@ -40,7 +41,7 @@ export function PosterFill({
       {whole && (
         // eslint-disable-next-line @next/next/no-img-element -- posters come from Supabase Storage
         <img
-          src={src}
+          src={resized(src, 384)}
           alt=""
           aria-hidden="true"
           className={`absolute inset-0 h-full w-full scale-110 object-cover blur-2xl brightness-75 ${phoneCrop ? "hidden md:block" : ""}`}
@@ -49,7 +50,7 @@ export function PosterFill({
       {/* eslint-disable-next-line @next/next/no-img-element -- posters come from Supabase Storage */}
       <img
         ref={img}
-        src={src}
+        {...responsive(src, "(min-width: 768px) 50vw, 100vw")}
         alt={alt}
         loading={eager ? undefined : "lazy"}
         fetchPriority={eager ? "high" : undefined}
