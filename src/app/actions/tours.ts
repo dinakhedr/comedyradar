@@ -7,10 +7,9 @@ import { findAnyPerformer } from "@/lib/data/admin-create";
 import { getMyProfiles, requireAccount } from "@/lib/data/dashboard";
 import { slugify } from "@/lib/profile-forms";
 import { photoError, text, UUID } from "@/lib/profile-server";
-import { insertShow, performerHome, placeShow, publishShow, savePerformers, savePosters, type Db, type Performer } from "@/lib/show-server";
-import type { ShowErrors } from "@/lib/show-forms";
+import { insertShow, insertShowAt, performerHome, placeShow, publishShow, savePerformers, savePosters, type Db, type Performer } from "@/lib/show-server";
 import { createClient } from "@/lib/supabase/server";
-import { checkTour, type TourDateInput, type TourErrors, type TourSame } from "@/lib/tour-forms";
+import { checkTour, isBlankDate, type TourDateErrors, type TourDateInput, type TourErrors, type TourSame } from "@/lib/tour-forms";
 
 /** Add and edit tours, and put shows on a tour (spec 11.4 items 8, 9 and 10). */
 
@@ -19,12 +18,12 @@ const ADMIN_TOUR_STATUSES = ["published", "pending", "draft", "archived"] as con
 export type TourState = {
   message?: string;
   errors?: TourErrors & { poster?: string; poster_tall?: string };
-  dateErrors?: ShowErrors[];
+  dateErrors?: TourDateErrors[];
   attempt?: number;
   input?: { name: string; description: string } & TourSame;
 };
 
-const DATE_FIELDS = { date: "d_date", time: "d_time", city_id: "d_city", venue_id: "d_venue", venue_name: "d_venue_name", ticket_url: "d_ticket", ticket_status: "d_status" } as const;
+const DATE_FIELDS = { date: "d_date", time: "d_time", city_id: "d_city", venue_id: "d_venue", venue_name: "d_venue_name", ticket_url: "d_ticket", ticket_status: "d_status", title: "d_title", slug: "d_slug", slug_edited: "d_slug_edited" } as const;
 
 function readDates(form: FormData): TourDateInput[] {
   const cols = Object.fromEntries(Object.entries(DATE_FIELDS).map(([k, f]) => [k, form.getAll(f).map(String)])) as Record<keyof TourDateInput, string[]>;
@@ -97,6 +96,25 @@ async function storeTour(form: FormData, accountId: string, admin: boolean): Pro
     });
   }
 
+  // Typed page links another show already has (like a single show's "Page link" box).
+  const typed = checked.values.map((v) => v.slug).filter((v): v is string => !!v);
+  if (typed.length) {
+    const { data: usedRows } = await supabase.from("shows").select("slug").in("slug", typed);
+    const used = new Set(((usedRows ?? []) as { slug: string }[]).map((r) => r.slug));
+    if (used.size) {
+      let k = 0;
+      const dateErrors = dates.map((d, i) => {
+        const own = { ...(checked.dateErrors[i] ?? {}) };
+        if (!isBlankDate(d)) {
+          const v = checked.values![k++];
+          if (v?.slug && used.has(v.slug)) own.slug = "Another show already uses this link. Please change it.";
+        }
+        return own;
+      });
+      return fail({ dateErrors });
+    }
+  }
+
   // The owner must be one of the profiles this account manages (spec 11.4 item 8); the super admin may pick any.
   const owner = admin
     ? await findAnyPerformer(checked.performer.kind, checked.performer.id)
@@ -156,7 +174,7 @@ async function storeTour(form: FormData, accountId: string, admin: boolean): Pro
     }
     // Only Comedy Radar adds venues (Dina, 2026-11-26): a typed new venue is left empty.
     const venueId = v.new_venue ? null : v.venue_id;
-    const show = await insertShow(supabase, accountId, {
+    const row = {
       title: v.title,
       description: details.description,
       starts_at: v.starts_at,
@@ -173,7 +191,10 @@ async function storeTour(form: FormData, accountId: string, admin: boolean): Pro
       age_rating: v.age_rating,
       good_to_know: [],
       tour_id: id,
-    }, owner.name);
+    };
+    // A typed link; if it was taken in the meantime, the suggested one instead.
+    const typedShow = v.slug ? await insertShowAt(supabase, accountId, row, v.slug) : null;
+    const show = typedShow && typedShow !== "taken" ? typedShow : await insertShow(supabase, accountId, row, owner.name);
     if (!show) {
       failed.push(v.title);
       continue;
