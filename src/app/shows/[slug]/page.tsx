@@ -27,6 +27,7 @@ import { detailOpenGraph, langOf, posterOrBackup, sharePath } from "@/lib/seo";
 import { TrackView } from "@/components/page-tracker";
 import { GROUP_LABEL, groupKind } from "@/lib/group-kind";
 import { pageNow } from "@/lib/page-clock";
+import { resized, responsive } from "@/lib/image-url";
 
 const container = "mx-auto max-w-[1280px] px-[18px] md:px-8";
 const h2 = "font-display text-[24px] md:text-[32px]";
@@ -95,10 +96,10 @@ function ShowPoster({ src, title, cancelled }: { src: string | null; title: stri
       {src ? (
         <>
           {/* eslint-disable-next-line @next/next/no-img-element -- posters come from Supabase Storage */}
-          <img src={src} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full scale-110 object-cover blur-2xl brightness-75" />
+          <img src={resized(src, 384)} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full scale-110 object-cover blur-2xl brightness-75" />
           {/* eslint-disable-next-line @next/next/no-img-element -- posters come from Supabase Storage */}
           <img
-            src={src}
+            {...responsive(src, "(min-width: 768px) 40vw, 100vw")}
             alt={`Poster for ${title}`}
             fetchPriority="high"
             className="relative block h-auto max-h-[133.34cqw] w-full object-contain"

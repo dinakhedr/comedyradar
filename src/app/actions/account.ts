@@ -81,7 +81,7 @@ export async function updateMyPhoto(_prev: PhotoState, form: FormData): Promise<
 
   const name = `photo-${Date.now()}.${EXT[file.type]}`;
   const bucket = supabase.storage.from("avatars");
-  const { error: upError } = await bucket.upload(`${id}/${name}`, file, { contentType: file.type, upsert: false });
+  const { error: upError } = await bucket.upload(`${id}/${name}`, file, { contentType: file.type, upsert: false, cacheControl: "31536000" });
   if (upError) {
     console.error("upload photo", upError.message);
     return { message: "We couldn't upload your photo. Please try again." };

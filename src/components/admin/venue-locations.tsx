@@ -17,6 +17,7 @@ import { StatusIcon } from "@/components/status";
 import { STATUS_LABELS } from "@/lib/status";
 import { LogoPicker } from "@/components/admin/logo-picker";
 import { PinIcon } from "@/components/icons";
+import { resized } from "@/lib/image-url";
 
 
 type Country = AdminSettings["countries"][number];
@@ -295,7 +296,7 @@ function VenueRow({
         <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-md border border-radar-purple/15 bg-white">
           {v.logo_url ? (
             // eslint-disable-next-line @next/next/no-img-element -- logos come from Supabase Storage
-            <img src={v.logo_url} alt="" loading="lazy" className="h-full w-full object-cover" />
+            <img src={resized(v.logo_url, 96)} alt="" loading="lazy" className="h-full w-full object-cover" />
           ) : (
             <PinIcon size={16} className="text-radar-purple/40" />
           )}

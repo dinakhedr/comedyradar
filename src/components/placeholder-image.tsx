@@ -1,5 +1,6 @@
 import { MicIcon } from "./icons";
 import { PosterFill } from "./poster-fill";
+import { responsive } from "@/lib/image-url";
 
 /** Purple placeholder with the mic icon, used until real photos exist. */
 export function PlaceholderImage({
@@ -44,7 +45,7 @@ export function CoverImage({
   if (!src) return <PlaceholderImage className={className} iconSize={iconSize} tone={tone} />;
   return (
     // eslint-disable-next-line @next/next/no-img-element -- posters come from Supabase Storage
-    <img src={src} alt={alt} loading="lazy" className={`object-cover ${className}`} />
+    <img {...responsive(src, "(min-width: 768px) 50vw, 100vw")} alt={alt} loading="lazy" className={`object-cover ${className}`} />
   );
 }
 

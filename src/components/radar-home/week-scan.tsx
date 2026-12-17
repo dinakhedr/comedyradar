@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { CountryFlag } from "../country-flag";
+import { resized } from "@/lib/image-url";
 
 export type ScanCard = {
   id: string;
@@ -45,7 +46,7 @@ function Card({ c }: { c: ScanCard }) {
       <span className="rh-card-img">
         {c.poster ? (
           // eslint-disable-next-line @next/next/no-img-element -- posters come from Supabase Storage
-          <img src={c.poster} alt="" loading="lazy" />
+          <img src={resized(c.poster, 640)} alt="" loading="lazy" />
         ) : (
           <span className={`rh-card-ph rh-disp${c.arabic ? " rh-ar" : ""}`} dir={c.arabic ? "rtl" : undefined}>
             {c.title}

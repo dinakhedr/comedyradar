@@ -6,6 +6,7 @@ import { ChevronDown } from "@/components/icons";
 import { citiesSummary, groupCities, type FilterCity } from "@/lib/admin-shows";
 import { flagOf } from "@/lib/countries";
 import type { AdminShowComedian } from "@/lib/data/admin";
+import { resized } from "@/lib/image-url";
 
 const MAX_SHOWN = 60;
 const menuCls =
@@ -138,7 +139,7 @@ export function ComedianFilter({
                 <>
                   {c.photo_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={c.photo_url} alt="" className="h-8 w-8 shrink-0 rounded-full object-cover" />
+                    <img src={resized(c.photo_url, 96)} alt="" className="h-8 w-8 shrink-0 rounded-full object-cover" />
                   ) : (
                     <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-radar-purple text-sm font-extrabold text-white">
                       {c.name.charAt(0).toUpperCase()}

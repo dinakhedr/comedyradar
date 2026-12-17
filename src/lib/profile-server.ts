@@ -55,7 +55,7 @@ export function photoError(form: FormData, field: string): { file: File | null; 
 /** Uploads an image to `<bucket>/<id>/<name>-<time>.<ext>` and returns its public address. */
 export async function uploadImage(db: Db, bucket: "comedians" | "groups" | "podcasts", id: string, name: string, file: File) {
   const path = `${id}/${name}-${Date.now()}.${IMAGE_TYPES[file.type]}`;
-  const { error } = await db.storage.from(bucket).upload(path, file, { contentType: file.type, upsert: false });
+  const { error } = await db.storage.from(bucket).upload(path, file, { contentType: file.type, upsert: false, cacheControl: "31536000" });
   if (error) {
     console.error("upload", bucket, error.message);
     return null;

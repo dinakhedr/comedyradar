@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { sendStat } from "@/components/page-tracker";
 import { trackSpotlightClick } from "@/lib/analytics";
+import { responsive } from "@/lib/image-url";
 
 export type StageSlide = { id: string; href: string; title: string; poster: string | null };
 
@@ -102,7 +103,7 @@ export function SpotlightStage({ slides, seconds }: { slides: StageSlide[]; seco
             >
               {s.poster ? (
                 // eslint-disable-next-line @next/next/no-img-element -- posters come from Supabase Storage
-                <img src={s.poster} alt="" loading={Math.abs(pos ?? 9) <= 1 ? "eager" : "lazy"} />
+                <img {...responsive(s.poster, "(min-width: 768px) 60vw, 100vw")} alt="" loading={Math.abs(pos ?? 9) <= 1 ? "eager" : "lazy"} />
               ) : (
                 <span className="rh-slide-none rh-disp">{s.title}</span>
               )}
