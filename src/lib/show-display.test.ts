@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ShowRow } from "@/lib/data/types";
-import { cardBadge, countryLabel, showCountry, joinNames, lineupRest, placeBadge, typeBadge } from "./show-display";
+import { cardBadge, countryLabel, pastBadge, showCountry, joinNames, lineupRest, placeBadge, typeBadge } from "./show-display";
 
 const show = (over: Partial<ShowRow> = {}): ShowRow => ({
   id: "1", slug: "s", title: "T", starts_at: "2026-12-01T18:00:00Z", status: "published", zone: "local",
@@ -33,9 +33,14 @@ describe("card pills", () => {
 });
 
 describe("club shows", () => {
-  it("say Club show in teal when the group is a comedy club", () => {
-    expect(cardBadge(show({ headliner_type: "group" }))).toEqual({ label: "Group show", tone: "yellow", icon: "group" });
-    expect(cardBadge(show({ headliner_type: "group", headliner_is_club: true }))).toEqual({ label: "Club show", tone: "teal", icon: "group" });
+  it("get no group, club or organiser pill on cards", () => {
+    expect(cardBadge(show({ headliner_type: "group" }))).toBeNull();
+    expect(cardBadge(show({ headliner_type: "group", headliner_is_club: true }))).toBeNull();
+    expect(cardBadge(show({ headliner_type: "group", headliner_is_organiser: true }))).toBeNull();
+    expect(pastBadge(show({ headliner_type: "group", headliner_is_club: true }))).toBeNull();
+    expect(cardBadge(show({ headliner_type: "group", display_signal: "new" }))?.label).toBe("New");
+  });
+  it("say Club show in teal on the Spotlight slide", () => {
     expect(typeBadge(show({ headliner_type: "group", headliner_is_club: true }))).toEqual({ label: "Club show", tone: "teal" });
   });
 });
