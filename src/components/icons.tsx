@@ -252,10 +252,10 @@ export function ClipboardCheckIcon({ className, size = 20 }: IconProps) {
 }
 
 /** A small line microphone, for Comedians. */
-export function MicLineIcon({ className, size = 20 }: IconProps) {
+export function MicLineIcon({ className, size = 20, filled = false }: IconProps & { filled?: boolean }) {
   return (
     <svg {...base(size)} strokeWidth={2} className={className}>
-      <rect x="9" y="3" width="6" height="11" rx="3" />
+      <rect x="9" y="3" width="6" height="11" rx="3" fill={filled ? "currentColor" : "none"} />
       <path d="M6 11 A6 6 0 0 0 18 11" />
       <path d="M12 17 V21" />
       <path d="M9 21 H15" />

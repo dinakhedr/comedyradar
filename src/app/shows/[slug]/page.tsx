@@ -375,7 +375,7 @@ function DetailsPanel({ show }: { show: ShowDetail }) {
  * lineup; a plain group show with no comedians tagged lists the group's members instead.
  */
 function OnStage({ show }: { show: ShowDetail }) {
-  const lineup: (Person & { special_guest?: boolean })[] = show.performers.filter((p) => p.kind === "comedian");
+  const lineup: (Person & { special_guest?: boolean; opening_act?: boolean })[] = show.performers.filter((p) => p.kind === "comedian");
   const main = show.performers[0];
   const comedians =
     lineup.length === 0 && main?.kind === "group" && groupKind(main) === "group" ? main.members : lineup;

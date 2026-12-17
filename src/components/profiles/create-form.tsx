@@ -13,7 +13,7 @@ import { SOCIAL_FIELDS, type ProfileKind } from "@/lib/profile-forms";
 import { SubmitButton } from "@/components/submit-button";
 import { AdminSaveRow } from "@/components/admin/admin-save-row";
 import type { GroupKind } from "@/lib/group-kind";
-import { StarIcon } from "@/components/icons";
+import { MicLineIcon, StarIcon } from "@/components/icons";
 
 type Country = { id: string; name: string };
 
@@ -83,6 +83,7 @@ export function MemberPicker({
   listLabel = "Members added",
   onChange,
   special,
+  opening,
 }: {
   initial: { id: string; name: string }[];
   label?: string;
@@ -95,6 +96,8 @@ export function MemberPicker({
    * lets a comedian be starred as soon as they are added, before the show is saved.
    */
   special?: { ids: Set<string>; toggle: (id: string) => void };
+  /** Opening act mic on each chip, same as `special` (Dina, 2026-12-17). */
+  opening?: { ids: Set<string>; toggle: (id: string) => void };
 }) {
   const id = useId();
   const [members, setMembers] = useState(initial);
@@ -171,10 +174,19 @@ export function MemberPicker({
         <ul aria-label={listLabel} className="flex flex-wrap gap-2">
           {members.map((m) => {
             const star = special?.ids.has(m.id) ?? false;
+            const mic = !star && (opening?.ids.has(m.id) ?? false);
+            const marked = star || mic;
             return (
-              <li key={m.id} className={`flex items-center gap-1 rounded-full py-1 pr-1 pl-3 text-sm font-bold ${star ? "bg-spotlight-yellow text-radar-purple" : "bg-radar-purple text-white"}`}>
+              <li
+                key={m.id}
+                className={`flex items-center gap-1 rounded-full py-1 pr-1 pl-3 text-sm font-bold ${star ? "bg-spotlight-yellow text-radar-purple" : mic ? "bg-club-teal text-radar-purple" : "bg-radar-purple text-white"}`}
+              >
                 {m.name}
-                {star && <span className="ml-1 rounded-md bg-radar-purple px-1.5 py-[2px] text-[10px] font-extrabold tracking-wider text-white uppercase">Special guest</span>}
+                {marked && (
+                  <span className="ml-1 rounded-md bg-radar-purple px-1.5 py-[2px] text-[10px] font-extrabold tracking-wider text-white uppercase">
+                    {star ? "Special guest" : "Opening act"}
+                  </span>
+                )}
                 <input type="hidden" name="member_ids" value={m.id} />
                 <input type="hidden" name="member_names" value={m.name} />
                 {special && (
@@ -185,17 +197,32 @@ export function MemberPicker({
                       aria-pressed={star}
                       title={star ? "Remove special guest" : "Mark as special guest"}
                       onClick={() => special.toggle(m.id)}
-                      className={`flex h-8 w-8 items-center justify-center rounded-full ${star ? "text-radar-purple hover:bg-white" : "text-white/70 hover:bg-radar-plum"}`}
+                      className={`flex h-8 w-8 items-center justify-center rounded-full ${marked ? "text-radar-purple hover:bg-white" : "text-white/70 hover:bg-radar-plum"}`}
                     >
                       <StarIcon size={18} className={star ? "fill-current" : ""} />
                       <span className="sr-only">{star ? `Remove ${m.name} as special guest` : `Mark ${m.name} as special guest`}</span>
                     </button>
                   </>
                 )}
+                {opening && (
+                  <>
+                    {mic && <input type="hidden" name="opening_act" value={m.id} />}
+                    <button
+                      type="button"
+                      aria-pressed={mic}
+                      title={mic ? "Remove opening act" : "Mark as opening act"}
+                      onClick={() => opening.toggle(m.id)}
+                      className={`flex h-8 w-8 items-center justify-center rounded-full ${marked ? "text-radar-purple hover:bg-white" : "text-white/70 hover:bg-radar-plum"}`}
+                    >
+                      <MicLineIcon size={18} filled={mic} />
+                      <span className="sr-only">{mic ? `Remove ${m.name} as opening act` : `Mark ${m.name} as opening act`}</span>
+                    </button>
+                  </>
+                )}
                 <button
                   type="button"
                   onClick={() => setMembers((list) => list.filter((x) => x.id !== m.id))}
-                  className={`flex h-8 w-8 items-center justify-center rounded-full ${star ? "hover:bg-white" : "hover:bg-radar-plum"}`}
+                  className={`flex h-8 w-8 items-center justify-center rounded-full ${marked ? "hover:bg-white" : "hover:bg-radar-plum"}`}
                 >
                   <span aria-hidden="true">×</span>
                   <span className="sr-only">Remove {m.name}</span>
