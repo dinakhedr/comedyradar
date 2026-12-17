@@ -16,6 +16,7 @@ import { TourCard } from "@/components/tour-card";
 import type { ManagedProfile } from "@/lib/dashboard";
 import type { CityOption, VenueOption } from "@/lib/data/my-shows";
 import type { EditableTour, ImportableShow } from "@/lib/data/my-tours";
+import type { EditableShow } from "@/lib/data/my-shows";
 import { formatShowDate } from "@/lib/dates";
 import { AGE_RATINGS, cairoToIso, CURRENCIES, SHOW_LANGUAGES } from "@/lib/show-forms";
 import { cleanShowSlug, suggestShowSlug } from "@/lib/show-slug";
@@ -40,6 +41,7 @@ const blank = (key: number, from?: Partial<TourDateInput>): Row => ({
   title: "",
   slug: "",
   slug_edited: "",
+  copy_from: "",
 });
 
 const pkey = (p: ManagedProfile) => `${p.kind === "group" ? "g" : "c"}:${p.id}`;
@@ -53,6 +55,7 @@ export function TourForm({
   tour,
   defaultPerformer,
   focusDates,
+  copy,
   admin = false,
 }: {
   profiles: ManagedProfile[];
@@ -63,6 +66,8 @@ export function TourForm({
   defaultPerformer?: string;
   /** Opened from "+ Add dates" / "+ Add a date": scroll to the dates, with one date set up like the last one. */
   focusDates?: boolean;
+  /** Duplicate of a show on this tour (admin): the new date starts with all its details but the day. */
+  copy?: EditableShow | null;
   /** Admin > Add new tour: any profile, and a status to pick. */
   admin?: boolean;
 }) {
@@ -77,9 +82,28 @@ export function TourForm({
   const [poster, setPoster] = useState<string | null>(tour?.poster_url ?? tour?.poster_tall_url ?? null);
   const nextKey = useRef(1);
   // Opened from "+ Add a date": section 4 (price, language, age, doors) starts like the last date on the tour.
-  const [prefill] = useState(() => (focusDates && tour ? nextDateDefaults(tour.dates) : { row: {}, same: {} }));
+  const [prefill] = useState(() => (copy ? nextDateDefaults([copy]) : focusDates && tour ? nextDateDefaults(tour.dates) : { row: {}, same: {} }));
   // The new date itself starts empty (Dina, 2026-12-18): no time, city, venue or ticket link from the last date.
-  const [rows, setRows] = useState<Row[]>(() => [blank(0)]);
+  // Duplicate (Dina, 2026-12-18): one date with everything from the copied show but the day.
+  const [rows, setRows] = useState<Row[]>(() => [copy ? { ...blank(0, prefill.row), title: copy.title, titleEdited: true, copy_from: copy.id } : blank(0)]);
+  const copyLineup = admin && copy ? copy.lineup.map((m) => ({ id: m.id, name: m.name })) : [];
+  const [guestIds, setGuestIds] = useState<Set<string>>(() => new Set(admin && copy ? copy.lineup.filter((m) => m.special_guest).map((m) => m.id) : []));
+  const [openerIds, setOpenerIds] = useState<Set<string>>(() => new Set(admin && copy ? copy.lineup.filter((m) => m.opening_act && !m.special_guest).map((m) => m.id) : []));
+  // Star (special guest) and mic (opening act) on the guest chips: one or the other.
+  const flip = (set: typeof setGuestIds, other: typeof setGuestIds) => (cid: string) => {
+    set((s) => {
+      const n = new Set(s);
+      if (n.has(cid)) n.delete(cid);
+      else n.add(cid);
+      return n;
+    });
+    other((s) => {
+      if (!s.has(cid)) return s;
+      const n = new Set(s);
+      n.delete(cid);
+      return n;
+    });
+  };
   const [paste, setPaste] = useState("");
   const [pasteNote, setPasteNote] = useState<string | null>(null);
   const [imports, setImports] = useState<Set<string>>(new Set());
@@ -235,6 +259,11 @@ export function TourForm({
             </div>
           )}
 
+          {copy && (
+            <p className="rounded-button bg-lavender px-3 py-2 text-sm font-bold">
+              A copy of &ldquo;{copy.title}&rdquo;: posters, lineup, venue, tickets, prices and the rest come from it. Pick the new date, change anything else, then save.
+            </p>
+          )}
           {e.dates && <p className={errorCls}>{e.dates}</p>}
           <ol className="flex flex-col gap-3">
             {rows.map((r, i) => (
@@ -360,7 +389,11 @@ export function TourForm({
               )}
             </Field>
           </div>
-          <MemberPicker initial={[]} label="Guests on every date" hint="Tag comedians who join the whole tour. Those who manage their own page are asked first." listLabel="Guests to tag" />
+          <MemberPicker
+            initial={copyLineup}
+            special={admin ? { ids: guestIds, toggle: flip(setGuestIds, setOpenerIds) } : undefined}
+            opening={admin ? { ids: openerIds, toggle: flip(setOpenerIds, setGuestIds) } : undefined}
+            label="Guests on every date" hint="Tag comedians who join the whole tour. Those who manage their own page are asked first." listLabel="Guests to tag" />
           <p className="text-sm text-radar-purple/75">Prices show only on the show pages, never on cards. You can change any single date later.</p>
         </section>
 
@@ -508,6 +541,7 @@ function DateRow({
         </div>
       </div>
       <input type="hidden" name="d_venue_name" value="" />
+      <input type="hidden" name="d_copy" value={row.copy_from ?? ""} />
       <div className="flex flex-col gap-2">
         <div className="flex flex-col gap-1">
           <label htmlFor={f("title")} className={small}>
