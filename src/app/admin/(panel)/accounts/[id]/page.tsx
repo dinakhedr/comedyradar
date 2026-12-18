@@ -251,15 +251,15 @@ async function Content({ params, searchParams }: { params: PageProps<"/admin/acc
                     </span>
                   </div>
                   {p.access_id ? (
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex shrink-0 items-center gap-1.5">
                       <form action={changeAccountAccess} className="flex items-center gap-1.5">
                         {hidden}
                         <input type="hidden" name="access" value={p.access_id} />
-                        <select name="role" defaultValue={p.role} aria-label={`Role on ${p.name}`} className={`${inputCls} min-h-11 w-36 bg-white`}>
+                        <select name="role" defaultValue={p.role} aria-label={`Role on ${p.name}`} className={`${inputCls} min-h-11 w-40! bg-white`}>
                           <option value="manager">{ROLE_LABELS.manager}</option>
                           <option value="moderator">{ROLE_LABELS.moderator}</option>
                         </select>
-                        <SubmitButton className={outlineBtn} aria-label={`Save role on ${p.name}`}>
+                        <SubmitButton className={`${outlineBtn} shrink-0 whitespace-nowrap`} aria-label={`Save role on ${p.name}`}>
                           Save role
                         </SubmitButton>
                       </form>
