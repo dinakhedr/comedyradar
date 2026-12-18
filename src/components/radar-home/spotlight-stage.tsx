@@ -103,7 +103,7 @@ export function SpotlightStage({ slides, seconds }: { slides: StageSlide[]; seco
             >
               {s.poster ? (
                 // eslint-disable-next-line @next/next/no-img-element -- posters come from Supabase Storage
-                <img {...responsive(s.poster, "(min-width: 768px) 60vw, 100vw")} alt="" loading={Math.abs(pos ?? 9) <= 1 ? "eager" : "lazy"} />
+                <img {...responsive(s.poster, "(min-width: 768px) 60vw, 100vw")} alt="" loading="lazy" decoding="async" />
               ) : (
                 <span className="rh-slide-none rh-disp">{s.title}</span>
               )}

@@ -260,8 +260,9 @@
 .rh-vnv.up { color: #ffd60a; }
 .rh-vnv.none { color: #cdbee6; }
 .rh-vnflag { display: block; flex-shrink: 0; width: 34px; height: 23px; object-fit: cover; border-radius: 3px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25); }
-.rh-vndots { display: flex; gap: 8px; width: 460px; justify-content: center; margin-top: 28px; }
-.rh-vndots button { display: flex; align-items: center; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; }
+/* Each dot button is a 24px-wide, 44px-high tap target (phone speed check flagged smaller ones). */
+.rh-vndots { display: flex; gap: 0; width: 460px; justify-content: center; margin-top: 18px; }
+.rh-vndots button { display: flex; align-items: center; height: 44px; padding: 0 7px; border: 0; background: none; cursor: pointer; }
 .rh-vndots i { display: block; height: 10px; width: 10px; border-radius: 999px; background: #5a2a86; transition: width 0.3s, background 0.3s; }
 .rh-vndots button[aria-current="true"] i { width: 26px; background: #ffd60a; }
 .rh-vnpause:hover *, .rh-vnpause:focus-within * { animation-play-state: paused !important; }
@@ -426,7 +427,7 @@
   .rh-vnr { grid-template-columns: 86px 1fr; gap: 10px; padding: 13px 16px; }
   .rh-vnl { font-size: 11px; }
   .rh-vnv { font-size: 18px; gap: 9px; }
-  .rh-vndots { margin-top: 6px; }
+  .rh-vndots { margin-top: 0; }
   .rh-vn .rh-btn { font-size: 16px; }
 
   .rh-nl { padding: 36px 18px 44px; }
