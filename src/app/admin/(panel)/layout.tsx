@@ -50,8 +50,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <Logo className="w-[140px]" />
             <span className="rounded-md bg-laugh-pink px-2 py-0.5 text-[11px] font-extrabold tracking-wider text-stage-black uppercase">Super admin</span>
           </div>
-          <Suspense fallback={<AdminNav />}>
-            <AdminNavWithCount />
+          <Suspense fallback={<div className="h-11" />}>
+            <Suspense fallback={<AdminNav />}>
+              <AdminNavWithCount />
+            </Suspense>
           </Suspense>
         </div>
       </aside>
