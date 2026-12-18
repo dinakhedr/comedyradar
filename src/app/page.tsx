@@ -6,7 +6,7 @@ import { jsonLdHtml, pageOpenGraph, siteJsonLd } from "@/lib/seo";
 // Brand first, then the words people search for (SEO task, 2026-12-18).
 const title = "Comedy Radar Egypt: stand-up comedy shows in Cairo, Giza and Alexandria";
 const description =
-  "Stand-up comedy shows in Egypt and abroad: dates, venues and tickets in Cairo, Giza and Alexandria, plus shows across the Gulf, the Levant and Europe.";
+  "Every stand-up comedy show in Egypt, the Middle East, Europe and the USA, in one place: dates, venues, comedians and ticket links.";
 
 export const metadata: Metadata = {
   title: { absolute: title },

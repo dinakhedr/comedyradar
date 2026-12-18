@@ -53,7 +53,7 @@ export const metadata: Metadata = {
     template: "%s | Comedy Radar",
   },
   description:
-    "If it's live and it's funny, it's on the radar. Every stand-up show in Egypt and abroad, from Cairo to the Gulf, the Levant and Europe, in one place.",
+    "If it's live and it's funny, it's on the radar. Every stand-up show in Egypt, the Middle East, Europe and the USA, in one place.",
   manifest: "/site.webmanifest",
   // Pages that set no openGraph of their own share the homepage image.
   openGraph: {
