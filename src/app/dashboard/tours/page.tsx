@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { inputCls, labelCls } from "@/components/auth/field-classes";
-import { card, outlineBtn, StatTile, Tag, yellowBtn } from "@/components/dashboard/ui";
-import { EditIcon, ExternalIcon } from "@/components/icons";
+import { card, NumberCard, outlineBtn, Tag } from "@/components/dashboard/ui";
+import { LinkTabs, ShowsToursHeader, ShowsToursTabs } from "@/components/dashboard/shows-tours";
+import { getMyShows } from "@/lib/data/my-shows";
+import { CalendarIcon, EditIcon, ExternalIcon, EyeIcon, LinkOffIcon, MapIcon } from "@/components/icons";
 import { CoverImage } from "@/components/placeholder-image";
 import { pickProfile, profileKey } from "@/lib/dashboard";
 import { getMyProfiles } from "@/lib/data/dashboard";
@@ -14,9 +16,10 @@ import { ErrorNote, SuccessNote } from "@/components/status-note";
 import { StatusPill } from "@/components/status";
 import { LinkPending } from "@/components/link-pending";
 
-export const metadata: Metadata = { title: "Tours" };
+export const metadata: Metadata = { title: "Shows and tours" };
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+const n = (v: number) => v.toLocaleString("en");
 const iconBtn = "inline-flex h-11 w-11 items-center justify-center rounded-button text-radar-purple hover:bg-lavender";
 const STATUS: Record<ListedTour["status"], { label: string }> = {
   draft: { label: "Draft" },
@@ -136,7 +139,10 @@ async function Content({ searchParams }: { searchParams: PageProps<"/dashboard/t
   const q = (one(sp.q) ?? "").slice(0, 100);
   const kindRaw = one(sp.kind);
   const kind = kindRaw === "comedian" || kindRaw === "group" ? kindRaw : null;
-  const list = await getMyTours({ tab, q, kind, profile });
+  const [list, showsList] = await Promise.all([
+    getMyTours({ tab, q, kind, profile }),
+    getMyShows({ tab: "upcoming", q: "", profile, city: null }),
+  ]);
 
   const hrefFor = (t: string) => {
     const u = new URLSearchParams();
@@ -154,33 +160,20 @@ async function Content({ searchParams }: { searchParams: PageProps<"/dashboard/t
     <>
       <SavedNote sp={sp} />
 
-      <section aria-label="Numbers" className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
-        <StatTile label="Active tours" value={list.tiles.active} />
-        <StatTile label="Upcoming tour dates" value={list.tiles.upcomingDates} />
-        <StatTile label="Dates without a ticket link" value={list.tiles.noLink} />
-        <StatTile label="Tour page views" value={list.tiles.views} note="Last 30 days" />
+      <ShowsToursTabs active="tours" shows={showsList.counts.upcoming} tours={list.counts.active} />
+
+      <section aria-label="Numbers" className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:gap-4 xl:grid-cols-4">
+        <NumberCard label="Active tours" value={n(list.tiles.active)} note="Tours with dates to come" icon={<MapIcon size={26} />} tile="bg-spotlight-yellow" />
+        <NumberCard label="Upcoming tour dates" value={n(list.tiles.upcomingDates)} note="Across all your tours" icon={<CalendarIcon size={26} />} tile="bg-[#E6DAF7]" />
+        <NumberCard label="No ticket link" value={n(list.tiles.noLink)} note="Upcoming tour dates" icon={<LinkOffIcon size={26} />} tile="bg-[#FFD3E2]" />
+        <NumberCard label="Tour page views" value={n(list.tiles.views)} note="Last 30 days" icon={<EyeIcon size={26} />} tile="bg-[#DDF5E5]" />
       </section>
 
       <section aria-labelledby="list" className={`${card} flex flex-col gap-4`}>
         <h2 id="list" className="sr-only">
           Your tours
         </h2>
-        <nav aria-label="Tour tabs" className="-mx-1 flex gap-1 overflow-x-auto pb-1">
-          {TOUR_TABS.map((t) => {
-            const active = t.value === tab;
-            return (
-              <Link
-                key={t.value}
-                href={hrefFor(t.value)}
-                aria-current={active ? "page" : undefined}
-                className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-button px-3 text-[15px] font-extrabold ${active ? "bg-radar-purple text-white" : "text-radar-purple hover:bg-lavender"}`}
-              >
-                {t.label}
-                <span className={`rounded-full px-2 text-xs ${active ? "bg-white text-radar-purple" : "bg-lavender"}`}>{list.counts[t.value]}</span>
-              </Link>
-            );
-          })}
-        </nav>
+        <LinkTabs label="Tour tabs" tabs={TOUR_TABS.map((t) => ({ href: hrefFor(t.value), label: t.label, count: list.counts[t.value], on: t.value === tab }))} />
 
         <form method="get" action="/dashboard/tours" className="grid gap-3 md:grid-cols-[2fr_1fr_auto] md:items-end">
           {tab !== "active" && <input type="hidden" name="tab" value={tab} />}
@@ -229,16 +222,11 @@ async function Content({ searchParams }: { searchParams: PageProps<"/dashboard/t
   );
 }
 
-/** Dashboard Tours list (spec 11.4 item 10). */
+/** Dashboard Shows and tours, Tours tab (spec 11.4 item 10). */
 export default function ToursPage({ searchParams }: PageProps<"/dashboard/tours">) {
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="font-display text-[32px] leading-none md:text-[44px]">TOURS</h1>
-        <Link href="/dashboard/tours/new" className={yellowBtn}>
-          Add a tour
-        </Link>
-      </div>
+      <ShowsToursHeader />
       <Suspense fallback={<div className={`${card} h-96 animate-pulse`} aria-busy="true" />}>
         <Content searchParams={searchParams} />
       </Suspense>

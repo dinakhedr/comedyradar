@@ -621,3 +621,14 @@ export function GridIcon({ className, size = 18 }: IconProps) {
     </svg>
   );
 }
+
+/** A crossed-out link, for dates without a ticket link. */
+export function LinkOffIcon({ className, size = 20 }: IconProps) {
+  return (
+    <svg {...base(size)} strokeWidth={2.2} className={className}>
+      <path d="M10 14 A4 4 0 0 0 15.7 14 L19 10.7 A4 4 0 0 0 13.3 5 L12 6.3" />
+      <path d="M14 10 A4 4 0 0 0 8.3 10 L5 13.3 A4 4 0 0 0 10.7 19 L12 17.7" />
+      <path d="M4 4 L20 20" />
+    </svg>
+  );
+}

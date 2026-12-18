@@ -2,17 +2,16 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { HomeIcon, IdCardIcon, InboxIcon, MapIcon, PeopleIcon, StarIcon, TicketIcon } from "@/components/icons";
+import { HomeIcon, IdCardIcon, InboxIcon, PeopleIcon, StarIcon, TicketIcon } from "@/components/icons";
 
 type Icon = (p: { className?: string; size?: number }) => React.ReactNode;
 
 /** Order: Requests first (they need an answer), then the order people work in. */
-const ITEMS: { href: string; label: string; icon: Icon; soon?: boolean; requests?: boolean }[] = [
+const ITEMS: { href: string; label: string; icon: Icon; soon?: boolean; requests?: boolean; also?: string }[] = [
   { href: "/dashboard", label: "Overview", icon: HomeIcon },
   { href: "/dashboard/requests", label: "Requests", icon: InboxIcon, requests: true },
   { href: "/dashboard/profiles", label: "Profiles", icon: IdCardIcon },
-  { href: "/dashboard/shows", label: "Shows", icon: TicketIcon },
-  { href: "/dashboard/tours", label: "Tours", icon: MapIcon },
+  { href: "/dashboard/shows", label: "Shows and tours", icon: TicketIcon, also: "/dashboard/tours" },
   { href: "/dashboard/team", label: "Team and access", icon: PeopleIcon },
   { href: "/dashboard/spotlight", label: "Spotlight", icon: StarIcon, soon: true },
 ];
@@ -28,7 +27,7 @@ export function NavList({ path, requestsCount }: { path: string; requestsCount: 
   return (
     <nav aria-label="Dashboard" className="no-scrollbar -mx-[18px] flex min-w-0 gap-1 overflow-x-auto px-[18px] md:mx-0 md:flex-col md:px-0">
       {ITEMS.map((item) => {
-        const active = item.href === "/dashboard" ? path === "/dashboard" : path.startsWith(item.href);
+        const active = item.href === "/dashboard" ? path === "/dashboard" : path.startsWith(item.href) || (!!item.also && path.startsWith(item.also));
         const count = item.requests ? requestsCount : null;
         if (item.soon) {
           return (
