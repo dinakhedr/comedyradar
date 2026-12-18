@@ -260,9 +260,9 @@ function ShowsTable({ shows, past }: { shows: OvShow[]; past?: boolean }) {
           {shows.map((s) => (
             <tr key={s.id} className="border-b border-radar-purple/10 last:border-0">
               <td className="py-3 pr-3 font-bold whitespace-nowrap">{formatShowDate(new Date(s.starts_at))}</td>
-              <td className="py-3 pr-3">
-                <span className="font-extrabold">{s.title}</span>
-                {s.performers.length > 0 && <span className="block text-radar-purple/70">{s.performers.join(", ")}</span>}
+              <td className="w-[38%] max-w-[360px] py-3 pr-3 align-top">
+                <span dir="auto" className="block font-extrabold">{s.title}</span>
+                {s.performers.length > 0 && <span className="block text-radar-purple/70 [overflow-wrap:anywhere]">{s.performers.join(", ")}</span>}
               </td>
               <td className="py-3 pr-3">{s.venue_name ?? "—"}</td>
               <td className="py-3 pr-3">{s.city_name ?? "—"}</td>
