@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { card, outlineBtn, StatTile, yellowBtn } from "@/components/dashboard/ui";
+import { card, NumberCard, outlineBtn, yellowBtn } from "@/components/dashboard/ui";
+import { ClipboardCheckIcon, EditIcon, TicketIcon } from "@/components/icons";
 import { ShowsTable } from "@/components/shows/shows-table";
 import { pickProfile, profileKey } from "@/lib/dashboard";
 import { getMyProfiles } from "@/lib/data/dashboard";
@@ -15,6 +16,16 @@ export const metadata: Metadata = { title: "Shows" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+const n = (v: number) => v.toLocaleString("en");
+
+function CalendarIcon() {
+  return (
+    <svg width={26} height={26} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
+      <path d="M3.5 10 H20.5 M8 3 V7 M16 3 V7" />
+    </svg>
+  );
+}
 
 const SAVED: Record<string, string> = {
   published: "Your show is live on Comedy Radar.",
@@ -57,18 +68,18 @@ async function Content({ searchParams }: { searchParams: PageProps<"/dashboard/s
         <SuccessNote>{SAVED[saved]}</SuccessNote>
       )}
 
-      <section aria-label="Numbers" className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
-        <StatTile label="Upcoming shows" value={list.tiles.upcoming} />
-        <StatTile label="Drafts" value={list.tiles.drafts} />
-        <StatTile label="In review" value={list.tiles.review} />
-        <StatTile label="Ticket clicks" value={list.tiles.clicks} note="Last 30 days" />
+      <section aria-label="Numbers" className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:gap-4 xl:grid-cols-4">
+        <NumberCard label="Upcoming shows" value={n(list.tiles.upcoming)} note="From today on" icon={<CalendarIcon />} tile="bg-spotlight-yellow" />
+        <NumberCard label="Drafts" value={n(list.tiles.drafts)} note="Only your team can see them" icon={<EditIcon size={26} />} tile="bg-[#E6DAF7]" />
+        <NumberCard label="In review" value={n(list.tiles.review)} note="Waiting for Comedy Radar" icon={<ClipboardCheckIcon size={26} />} tile="bg-[#FFD3E2]" />
+        <NumberCard label="Ticket clicks" value={n(list.tiles.clicks)} note="Last 30 days" icon={<TicketIcon size={26} />} tile="bg-[#DDF5E5]" />
       </section>
 
       <section aria-labelledby="list" className={`${card} flex flex-col gap-4`}>
         <h2 id="list" className="sr-only">
           Your shows
         </h2>
-        <nav aria-label="Show tabs" className="-mx-1 flex gap-1 overflow-x-auto pb-1">
+        <nav aria-label="Show tabs" className="-mx-1 flex gap-1 overflow-x-auto border-b border-radar-purple/15 px-1">
           {SHOW_TABS.map((t) => {
             const active = t.value === tab;
             return (
@@ -76,10 +87,16 @@ async function Content({ searchParams }: { searchParams: PageProps<"/dashboard/s
                 key={t.value}
                 href={hrefFor(t.value)}
                 aria-current={active ? "page" : undefined}
-                className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-button px-3 text-[15px] font-extrabold ${active ? "bg-radar-purple text-white" : "text-radar-purple hover:bg-lavender"}`}
+                className={`-mb-px inline-flex min-h-11 shrink-0 items-center gap-2 border-b-[3px] px-4 text-base whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-radar-purple ${
+                  active ? "border-radar-purple font-extrabold text-radar-purple" : "border-transparent font-bold text-radar-purple/70 hover:text-radar-purple"
+                }`}
               >
                 {t.label}
-                <span className={`rounded-full px-2 text-xs ${active ? "bg-white text-radar-purple" : "bg-lavender"}`}>{list.counts[t.value]}</span>
+                <span
+                  className={`inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-full px-1.5 text-xs font-extrabold text-radar-purple ${active ? "bg-spotlight-yellow" : "bg-lavender"}`}
+                >
+                  {list.counts[t.value]}
+                </span>
               </Link>
             );
           })}
