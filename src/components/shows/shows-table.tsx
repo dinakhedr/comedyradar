@@ -123,7 +123,8 @@ export function ShowsTable({ shows, past, tours }: { shows: ListedShow[]; past: 
                 </th>
               )}
               <th scope="col" className="py-2 pr-3 font-bold">Date</th>
-              <th scope="col" className="py-2 pr-3 font-bold">Show and venue</th>
+              <th scope="col" className="py-2 pr-3 font-bold">Show</th>
+              <th scope="col" className="py-2 pr-3 font-bold">Venue</th>
               <th scope="col" className="py-2 pr-3 font-bold">Performer</th>
               <th scope="col" className="py-2 pr-3 font-bold">Tour</th>
               <th scope="col" className="py-2 pr-3 font-bold">Status</th>
@@ -149,12 +150,21 @@ export function ShowsTable({ shows, past, tours }: { shows: ListedShow[]; past: 
                     </td>
                   )}
                   <td className="py-3 pr-3 font-bold whitespace-nowrap">{formatShowDate(new Date(s.starts_at))}</td>
-                  <td className="py-3 pr-3">
-                    <span className="font-extrabold">{s.title}</span>
-                    <span className="block text-radar-purple/70">{[s.venue_name, s.city_name].filter(Boolean).join(" · ") || "Venue to be announced"}</span>
+                  <td className="min-w-[140px] max-w-[220px] py-3 pr-3 font-extrabold [overflow-wrap:anywhere]" dir="auto">
+                    {s.title}
                   </td>
-                  <td className="py-3 pr-3">{s.performers.join(", ") || "—"}</td>
-                  <td className="py-3 pr-3">{s.tour_name ?? "—"}</td>
+                  <td className="min-w-[120px] max-w-[180px] py-3 pr-3">
+                    {s.venue_name ? (
+                      <>
+                        <span className="block font-bold">{s.venue_name}</span>
+                        {s.city_name && <span className="block text-radar-purple/70">{s.city_name}</span>}
+                      </>
+                    ) : (
+                      <span className="text-radar-purple/70">{s.city_name ? `To be announced · ${s.city_name}` : "To be announced"}</span>
+                    )}
+                  </td>
+                  <td className="w-[220px] max-w-[220px] py-3 pr-3 [overflow-wrap:anywhere]">{s.performers.join(", ") || "—"}</td>
+                  <td className="min-w-[90px] py-3 pr-3" dir="auto">{s.tour_name ?? "—"}</td>
                   <td className="py-3 pr-3">
                     <ShowStatusPill status={s.status} label={SHOW_STATUS_LABELS[s.status]} />
                   </td>
