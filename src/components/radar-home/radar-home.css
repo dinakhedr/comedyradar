@@ -329,7 +329,6 @@
   .rh-cb-p { font-size: 15px; line-height: 1.5; }
   .rh-cb-pills { flex-wrap: nowrap; justify-content: center; gap: 6px; max-width: 100%; }
   .rh-cb-pill { flex: none; padding: 0 10px; font-size: 13px; }
-  .rh-cb-pill:not(.rh-cb-all):nth-child(n + 4) { display: none; }
   .rh-sec { padding: 48px 18px 56px; }
   .rh-h2 { font-size: 34px; }
   .rh-see { font-size: 15px; }
