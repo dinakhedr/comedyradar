@@ -33,7 +33,7 @@ export default function CityShowsPage({ params, searchParams }: PageProps<"/show
         </Suspense>
         <NewsletterBand />
       </main>
-      <SiteFooter />
+      <SiteFooter city={params.then((p) => p.city)} />
     </>
   );
 }

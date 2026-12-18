@@ -62,7 +62,7 @@ export default function VenuePage({ params, searchParams }: PageProps<"/venues/[
         </Suspense>
         <NewsletterBand />
       </main>
-      <SiteFooter />
+      <SiteFooter city={params.then(async (p) => (await getVenue(p.slug))?.city.slug ?? null)} />
     </>
   );
 }

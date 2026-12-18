@@ -68,7 +68,7 @@ export default function ShowPage({ params }: PageProps<"/shows/[slug]">) {
         </Suspense>
         <NewsletterBand />
       </main>
-      <SiteFooter />
+      <SiteFooter city={params.then(async (p) => (await getShow(p.slug))?.city.slug ?? null)} />
     </>
   );
 }
