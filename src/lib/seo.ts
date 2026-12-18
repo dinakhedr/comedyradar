@@ -16,8 +16,8 @@ export const SHARE_KINDS: readonly ShareKind[] = ["page", "show", "tour", "venue
 
 /** Fixed pages that use the backup share image, with their title and line. */
 export const SHARE_PAGES = {
-  home: { title: "If it's live and it's funny, it's on the radar", sub: "Stand-up comedy in Egypt, Egyptian comedians on tour and visiting comedians" },
-  shows: { title: "All comedy shows", sub: "Stand-up shows in Egypt and on tour" },
+  home: { title: "If it's live and it's funny, it's on the radar", sub: "Stand-up comedy in Egypt and abroad: the Gulf, the Levant and Europe" },
+  shows: { title: "All comedy shows", sub: "Stand-up shows in Egypt and abroad" },
   tours: { title: "Comedy tours", sub: "Egyptian comedians on tour and visiting acts" },
   comedians: { title: "Comedians", sub: "Stand-up comedians on the radar" },
   groups: { title: "Comedy groups", sub: "Comedy groups and clubs on the radar" },

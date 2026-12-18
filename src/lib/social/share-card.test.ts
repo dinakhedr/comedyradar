@@ -35,7 +35,7 @@ const size = (png: Buffer) => ({ w: png.readUInt32BE(16), h: png.readUInt32BE(20
 
 describe("Backup share image", () => {
   it.each([
-    ["If it's live and it's funny, it's on the radar", "Stand-up comedy in Egypt, Egyptian comedians on tour and visiting comedians"],
+    ["If it's live and it's funny, it's on the radar", "Stand-up comedy in Egypt and abroad: the Gulf, the Levant and Europe"],
     ["Room Art Space", "New Cairo, Egypt · Upcoming comedy shows"],
     ["Badr Nour", "Shows, tours and podcasts"],
     ["انا زي الفل", "Cairo, Egypt · Sat 6 Dec"],
