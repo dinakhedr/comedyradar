@@ -55,7 +55,7 @@ function FooterColumn({ title, links, children }: FooterCityColumn & { children?
 }
 
 /**
- * City pages with upcoming shows, linked from every page so search engines find them
+ * City pages, busiest first, linked from every page so search engines find them
  * (SEO task, Dina 2026-12-18). On a city, show or venue page: that city's neighbours.
  */
 async function CityColumn({ city }: { city?: Promise<string | null> }) {

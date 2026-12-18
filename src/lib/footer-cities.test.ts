@@ -26,23 +26,28 @@ const ALL = [
 const slugs = (col: { links: { href: string }[] }) => col.links.map((l) => l.href.replace("/shows/city/", ""));
 
 describe("footer city column", () => {
-  it("lists Egypt's busiest cities with shows when no city is given", () => {
+  it("lists Egypt's cities, busiest first, when no city is given", () => {
     const col = footerCityColumn(ALL, null);
     expect(col.title).toBe("Comedy by city");
-    expect(slugs(col)).toEqual(["cairo", "giza", "alexandria"]);
+    expect(slugs(col)).toEqual(["cairo", "giza", "alexandria", "mansoura"]);
   });
 
   it("lists neighbours: same country first, then the same region", () => {
-    expect(slugs(footerCityColumn(ALL, "cairo"))).toEqual(["giza", "alexandria"]);
+    expect(slugs(footerCityColumn(ALL, "cairo"))).toEqual(["giza", "alexandria", "mansoura"]);
     expect(slugs(footerCityColumn(ALL, "dubai"))).toEqual(["riyadh", "doha"]);
     expect(slugs(footerCityColumn(ALL, "berlin"))).toEqual(["frankfurt", "paris"]);
     expect(footerCityColumn(ALL, "berlin").title).toBe("Comedy near Berlin");
   });
 
-  it("falls back to Egypt when a city has no neighbours with shows", () => {
+  it("lists neighbours without upcoming shows too (Levant)", () => {
+    const levant = [...ALL, c("beirut", "LB", "Levant", 0), c("damascus", "SY", "Levant", 0)];
+    expect(slugs(footerCityColumn(levant, "amman"))).toEqual(["beirut", "damascus"]);
+  });
+
+  it("falls back to Egypt when a city has no neighbours at all", () => {
     const col = footerCityColumn(ALL, "amman");
     expect(col.title).toBe("Comedy by city");
-    expect(slugs(col)).toEqual(["cairo", "giza", "alexandria"]);
+    expect(slugs(col)).toEqual(["cairo", "giza", "alexandria", "mansoura"]);
   });
 
   it("keeps the fixed list when nothing has upcoming shows", () => {

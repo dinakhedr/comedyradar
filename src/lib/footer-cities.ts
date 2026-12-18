@@ -2,6 +2,8 @@
  * Footer "Comedy by city" column (SEO task, Dina 2026-12-18): links to city pages that
  * have upcoming shows. On a page tied to a city, it lists that city's neighbours: same
  * country first, then the same region (Egypt, Gulf, Levant, Europe ...), busiest first.
+ * Cities with no upcoming shows still count (Dina, 2026-12-18: Dubai should list Abu Dhabi
+ * and Kuwait; the Levant lists Syria, Lebanon and Jordan), after those with shows.
  * Pure functions only, so they can be tested.
  */
 
@@ -43,18 +45,17 @@ export function footerCityColumn(
   citySlug: string | null | undefined,
   limit = FOOTER_CITY_LIMIT,
 ): FooterCityColumn {
-  const live = all.filter((c) => c.shows > 0);
   const here = citySlug ? all.find((c) => c.slug === citySlug) : undefined;
 
   if (here) {
-    const sameCountry = live.filter((c) => c.slug !== here.slug && c.country_code === here.country_code).sort(busiest);
+    const sameCountry = all.filter((c) => c.slug !== here.slug && c.country_code === here.country_code).sort(busiest);
     const sameRegion = here.region
-      ? live.filter((c) => c.country_code !== here.country_code && c.region === here.region).sort(busiest)
+      ? all.filter((c) => c.country_code !== here.country_code && c.region === here.region).sort(busiest)
       : [];
     const near = [...sameCountry, ...sameRegion].slice(0, limit);
     if (near.length > 0) return { title: `Comedy near ${here.name}`, links: toLinks(near) };
   }
 
-  const home = live.filter((c) => c.country_code === HOME_COUNTRY && c.slug !== here?.slug).sort(busiest).slice(0, limit);
+  const home = all.filter((c) => c.country_code === HOME_COUNTRY && c.slug !== here?.slug).sort(busiest).slice(0, limit);
   return home.length > 0 ? { title: "Comedy by city", links: toLinks(home) } : DEFAULT_CITY_COLUMN;
 }
