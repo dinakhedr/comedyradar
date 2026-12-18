@@ -1,4 +1,7 @@
 import Link from "next/link";
+
+import { Fragment } from "react";
+import { VerifiedMark } from "./verified/verified-seal";
 import type { ShowRow } from "@/lib/data/types";
 import { showCardDate } from "@/lib/dates";
 import { cardBadge, isPastShow, lineupRest, pastBadge, performerHref, showCountry, showHref, type BadgeInfo } from "@/lib/show-display";
@@ -88,15 +91,25 @@ export function ShowCard({ show, now, badge: override }: { show: ShowRow; now: D
           </Link>
         </h3>
         <p className="truncate text-[13px] text-lavender-text md:text-[15px] md:font-bold md:text-white" title={rest.length ? names : undefined}>
-          {lead &&
-            (performer ? (
-              <Link href={performer} className="hover:underline">
-                {lead}
-              </Link>
-            ) : (
-              lead
-            ))}
-          {rest.length > 0 && `${lead ? ", " : ""}${rest.join(", ")}`}
+          {lead && (
+            <>
+              {performer ? (
+                <Link href={performer} className="hover:underline">
+                  {lead}
+                </Link>
+              ) : (
+                lead
+              )}
+              <VerifiedMark kind={show.headliner_type} slug={show.headliner_slug} name={lead} size={15} className="ml-1" />
+            </>
+          )}
+          {rest.map((n, i) => (
+            <Fragment key={`${n}-${i}`}>
+              {lead || i > 0 ? ", " : ""}
+              {n}
+              <VerifiedMark name={n} size={15} className="ml-1" />
+            </Fragment>
+          ))}
           <span className="md:hidden">
             {names ? " · " : ""}
             {country && <CountryFlag code={country.code} className="mr-1 h-[11px] w-[15px] align-[-1px]" />}
@@ -110,6 +123,7 @@ export function ShowCard({ show, now, badge: override }: { show: ShowRow; now: D
               <Link href={`/venues/${show.venue_slug}`} className="hover:underline">
                 {show.venue_name}
               </Link>
+              <VerifiedMark kind="venue" slug={show.venue_slug} size={14} className="ml-1" />
               {`, ${show.city_name}`}
             </>
           ) : (

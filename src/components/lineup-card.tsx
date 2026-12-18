@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Person } from "@/lib/data/show";
 import { Badge } from "./badge";
+import { VerifiedMark } from "./verified/verified-seal";
 import { CoverImage } from "./placeholder-image";
 import { GROUP_TAG, GROUP_TONE, groupKind } from "@/lib/group-kind";
 
@@ -52,7 +53,10 @@ export function LineupCard({
           <div className="flex flex-col gap-1">
             <div className="flex items-center gap-1.5">
               <Badge tone={GROUP_TONE[groupKind(group)]}>{GROUP_TAG[groupKind(group)]}</Badge>
-              <span className="text-[17px] font-extrabold">{group.name}</span>
+              <span className="text-[17px] font-extrabold">
+                {group.name}
+                <VerifiedMark kind="group" slug={group.slug} size={16} className="ml-1.5" />
+              </span>
             </div>
             <Link href={`/groups/${group.slug}`} className="text-small font-extrabold text-spotlight-yellow hover:text-white">
               {`View ${GROUP_TAG[groupKind(group)].toLowerCase()} page ›`}
@@ -81,7 +85,10 @@ export function LineupCard({
                 ) : (
                   <Avatar person={c} ring={i % 2 === 0 ? "pink" : "yellow"} size="h-[72px] w-[72px] md:h-[88px] md:w-[88px]" />
                 )}
-                <span className="text-[13px] font-extrabold group-hover:text-spotlight-yellow md:text-[15px]">{c.name}</span>
+                <span className="text-[13px] font-extrabold group-hover:text-spotlight-yellow md:text-[15px]">
+                  {c.name}
+                  <VerifiedMark kind="comedian" slug={c.slug} size={14} className="ml-1" />
+                </span>
               </Link>
             </li>
           ))}

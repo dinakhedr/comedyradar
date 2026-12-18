@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { VerifiedMark } from "../verified/verified-seal";
 import { getHomeSettings, getTrackItems } from "@/lib/data/home";
 import type { TrackItem } from "@/lib/data/types";
 import { CoverImage } from "../placeholder-image";
@@ -62,6 +63,7 @@ export async function ComediansToTrack() {
               </span>
               <span className="mt-1 text-[15px] font-extrabold group-hover:text-spotlight-yellow md:text-base">
                 {item.name}
+                <VerifiedMark kind={item.kind} slug={item.slug} size={15} className="ml-1" />
               </span>
               <span className="text-[13px] text-lavender-text">{subline(item)}</span>
             </Link>
