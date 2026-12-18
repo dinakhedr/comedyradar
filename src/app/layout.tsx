@@ -49,7 +49,7 @@ const lalezar = localFont({
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Stand-up comedy in Cairo this month | Comedy Radar",
+    default: "Comedy Radar Egypt: stand-up comedy shows in Cairo, Giza and Alexandria",
     template: "%s | Comedy Radar",
   },
   description:

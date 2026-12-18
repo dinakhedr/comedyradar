@@ -104,7 +104,17 @@ export function ShowCard({ show, now, badge: override }: { show: ShowRow; now: D
           </span>
         </p>
         <p className="hidden truncate text-small text-lavender-text md:block" title={place}>
-          {place}
+          {/* Venue name links to its page so search engines can follow it (SEO task, 2026-12-18). */}
+          {show.venue_name && show.venue_slug ? (
+            <>
+              <Link href={`/venues/${show.venue_slug}`} className="hover:underline">
+                {show.venue_name}
+              </Link>
+              {`, ${show.city_name}`}
+            </>
+          ) : (
+            place
+          )}
         </p>
         <div className="hidden items-center gap-4 pt-3 md:mt-auto md:flex md:flex-wrap">
           {!past && <TicketButton show={show} outline />}

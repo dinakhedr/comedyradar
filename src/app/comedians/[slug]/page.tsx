@@ -24,7 +24,7 @@ import { whenRange } from "@/lib/dates";
 import { comedianShowBadge, hasShowBetween, tourLabel } from "@/lib/profile-page";
 import { paragraphs } from "@/lib/show-page";
 import { SITE_URL } from "@/lib/site";
-import { backupImage, detailOpenGraph } from "@/lib/seo";
+import { backupImage, detailOpenGraph, nameWithArabic } from "@/lib/seo";
 import { TrackView } from "@/components/page-tracker";
 import { pageNow } from "@/lib/page-clock";
 
@@ -34,8 +34,8 @@ const h2 = "font-display text-[26px] md:text-[36px]";
 export async function generateMetadata({ params }: PageProps<"/comedians/[slug]">): Promise<Metadata> {
   const c = await getComedian((await params).slug);
   if (!c) return { title: "Comedian not found" };
-  const title = `${c.name} — shows, tours and podcasts`;
-  const description = c.bio?.slice(0, 160) ?? `${c.name}: upcoming stand-up shows, tours and podcasts on Comedy Radar.`;
+  const title = `${nameWithArabic(c.name, c.name_ar)}: stand-up shows, tours and podcasts`;
+  const description = c.bio?.slice(0, 160) ?? `${nameWithArabic(c.name, c.name_ar)}: upcoming stand-up comedy shows, tours and podcasts on Comedy Radar.`;
   return {
     title,
     description,
@@ -80,6 +80,7 @@ function jsonLd(c: ComedianDetail) {
       "@context": "https://schema.org",
       "@type": "Person",
       name: c.name,
+      ...(c.name_ar ? { alternateName: c.name_ar } : {}),
       url,
       jobTitle: "Comedian",
       ...(c.bio ? { description: c.bio } : {}),
@@ -233,6 +234,11 @@ async function ComedianContent({
               )}
             </div>
             <h1 className="font-display text-[40px] leading-none md:text-[60px]">{c.name}</h1>
+            {c.name_ar && (
+              <p dir="rtl" lang="ar" className="self-start text-lg font-bold text-lavender">
+                {c.name_ar}
+              </p>
+            )}
             {bio.length > 0 && (
               <div className="flex max-w-[680px] flex-col gap-2 text-[15px] leading-6 text-lavender md:text-[17px] md:leading-[27px]">
                 {bio.map((p, i) => (

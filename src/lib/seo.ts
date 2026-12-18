@@ -96,6 +96,27 @@ export function langOf(text: string | null | undefined): "ar" | undefined {
   return hasArabic(text) ? "ar" : undefined;
 }
 
+/**
+ * A name with its Arabic form in brackets, for page titles and descriptions, so
+ * searches in Arabic letters find the page: "Mohamed Helmy (محمد حلمي)".
+ */
+export function nameWithArabic(name: string, nameAr: string | null | undefined): string {
+  const ar = nameAr?.trim();
+  return ar && ar !== name.trim() ? `${name} (${ar})` : name;
+}
+
+/**
+ * Show page title (spec 12, extended 2026-12-18): the show's own name first when it is
+ * more than the headliner's name, then "[Comedian] live in [City], [Date]".
+ */
+export function showPageTitle(showTitle: string, headliner: string | null | undefined, city: string, date: string): string {
+  if (!headliner) return `${showTitle}: ${city}, ${date}`;
+  const live = `${headliner} live in ${city}, ${date}`;
+  const t = showTitle.trim();
+  const sameAsHeadliner = t.toLowerCase() === headliner.trim().toLowerCase();
+  return t && !sameAsHeadliner ? `${t}: ${live}` : live;
+}
+
 /** "Comedy Radar" as an organisation and as a website with a search box (homepage JSON-LD). */
 export function siteJsonLd() {
   return [
@@ -124,6 +145,36 @@ export function siteJsonLd() {
       },
     },
   ];
+}
+
+/** BreadcrumbList JSON-LD: crumbs from the home page down, paths relative to the site. */
+export function breadcrumbJsonLd(crumbs: { name: string; path: string }[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: crumbs.map((c, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      name: c.name,
+      item: `${SITE_URL}${c.path}`,
+    })),
+  };
+}
+
+/** ItemList JSON-LD for a list page: the pages it links to, in the order shown. */
+export function itemListJsonLd(name: string, items: { name: string; path: string }[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name,
+    numberOfItems: items.length,
+    itemListElement: items.map((it, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      name: it.name,
+      url: `${SITE_URL}${it.path}`,
+    })),
+  };
 }
 
 /** JSON for a <script type="application/ld+json">, safe to put inside HTML. */

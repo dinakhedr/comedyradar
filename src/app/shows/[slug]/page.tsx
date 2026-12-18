@@ -23,7 +23,7 @@ import type { ShowRow } from "@/lib/data/types";
 import { audienceLine, formatLongDate, formatPrice, paragraphs, showBadges, ticketSite, timeLine } from "@/lib/show-page";
 import { SITE_URL } from "@/lib/site";
 import { joinNames } from "@/lib/show-display";
-import { detailOpenGraph, langOf, posterOrBackup, sharePath } from "@/lib/seo";
+import { detailOpenGraph, langOf, posterOrBackup, sharePath, showPageTitle } from "@/lib/seo";
 import { TrackView } from "@/components/page-tracker";
 import { GROUP_LABEL, groupKind } from "@/lib/group-kind";
 import { pageNow } from "@/lib/page-clock";
@@ -37,8 +37,8 @@ export async function generateMetadata({ params }: PageProps<"/shows/[slug]">): 
   if (!show) return { title: "Show not found" };
   const who = show.performers[0]?.name;
   const date = formatShowDate(new Date(show.starts_at)).split(" · ")[0];
-  // Spec 12: "[Comedian] live in [City] — [Date]"
-  const title = who ? `${who} live in ${show.city.name} — ${date}` : `${show.title} — ${show.city.name}, ${date}`;
+  // Spec 12, with the show's own name first: "[Show]: [Comedian] live in [City], [Date]"
+  const title = showPageTitle(show.title, who, show.city.name, date);
   const description = show.description?.slice(0, 160) ?? `${show.title} in ${show.city.name}. Date, venue and tickets on Comedy Radar.`;
   return {
     title,
@@ -559,7 +559,7 @@ async function ShowContent({ params }: { params: PageProps<"/shows/[slug]">["par
           Shows
         </Link>{" "}
         <span aria-hidden="true">›</span>{" "}
-        <Link href={`/shows?city=${show.city.slug}`} className="hover:text-white">
+        <Link href={`/shows/city/${show.city.slug}`} className="hover:text-white">
           {show.city.name}
         </Link>{" "}
         <span aria-hidden="true">›</span> <span className="font-bold text-white">{show.title}</span>
@@ -677,7 +677,7 @@ async function ShowContent({ params }: { params: PageProps<"/shows/[slug]">["par
         id="more-in"
         title="More in"
         accent={<span className="text-laugh-pink">{show.city.name}</span>}
-        href={`/shows?city=${show.city.slug}`}
+        href={`/shows/city/${show.city.slug}`}
         shows={related.inCity}
       />
 

@@ -17,6 +17,15 @@ const COLUMNS = [
     ],
   },
   {
+    // City pages linked from every page help search engines find them (SEO task, 2026-12-18).
+    title: "Comedy by city",
+    links: [
+      { href: "/shows/city/cairo", label: "Comedy in Cairo" },
+      { href: "/shows/city/giza", label: "Comedy in Giza" },
+      { href: "/shows/city/alexandria", label: "Comedy in Alexandria" },
+    ],
+  },
+  {
     title: "For comedians",
     links: [
       { href: "/for-comedians", label: "List your shows" },
