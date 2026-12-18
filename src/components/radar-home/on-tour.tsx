@@ -1,11 +1,12 @@
 import Link from "next/link";
-import type { CSSProperties } from "react";
-import { getActiveTours, getHomeSettings } from "@/lib/data/home";
+import { Fragment, type CSSProperties } from "react";
+import { getActiveTours, getHomeSettings, getUpcomingCountsByCountry } from "@/lib/data/home";
 import { cairoParts } from "@/lib/dates";
 import { cityGeo, radarPoint } from "@/lib/radar-geo";
 import { hasArabic } from "@/lib/seo";
 import { countryLabel } from "@/lib/show-display";
 import { resized } from "@/lib/image-url";
+import { RADAR_SIZES, layoutRadar, type RadarCountry } from "@/lib/radar-layout";
 
 const SWEEP_S = 8;
 const SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -29,6 +30,9 @@ const delay = (bearing: number) => `${((bearing / 360) * SWEEP_S).toFixed(2)}s`;
  * Refined 2026-12-12 (Dina's pick B): two-column tiles with the poster, who, the
  * tour name and one chip with the next date and city. The whole tile opens the
  * tour; no show count and no "View tour" button.
+ * Radar refined 2026-12-18 (Dina's pick A, to stop dots and names overlapping): one dot
+ * per country with its upcoming show count, Egypt and its count in the middle, dots
+ * eased in from the rim and apart, each name straight beside its dot at one even gap.
  */
 export async function RadarOnTour() {
   const settings = await getHomeSettings();
@@ -36,17 +40,36 @@ export async function RadarOnTour() {
   const tours = await getActiveTours(Math.min(settings.toursCount, 10));
   if (tours.length === 0) return null;
 
-  const blips = new Map<string, { left: number; top: number; bearing: number }>();
-  const labels = new Map<string, { left: number; top: number }>();
+  // One dot per country (Dina's pick A, 2026-12-18): placed at the middle of its tour
+  // cities, with the number of upcoming shows in that country inside it.
+  const counts = await getUpcomingCountsByCountry();
+  const byCountry = new Map<string, { x: number; y: number }[]>();
+  const seen = new Set<string>();
   for (const t of tours) {
     for (const name of t.cities ?? []) {
       const geo = cityGeo(name);
-      if (!geo || geo.country === "EG" || blips.has(name)) continue;
+      if (!geo || geo.country === "EG" || seen.has(name)) continue;
+      seen.add(name);
       const pt = radarPoint(geo);
-      blips.set(name, pt);
-      if (!labels.has(geo.country)) labels.set(geo.country, pt);
+      byCountry.set(geo.country, [...(byCountry.get(geo.country) ?? []), { x: pt.left * 5.6, y: pt.top * 5.6 }]);
     }
   }
+  const countries: RadarCountry[] = [...byCountry.entries()].map(([code, pts]) => ({
+    code,
+    // "KSA" on the radar only (Dina, 2026-12-18).
+    label: code === "SA" ? "KSA" : countryLabel(code),
+    n: counts[code] ?? 0,
+    x: pts.reduce((a, p) => a + p.x, 0) / pts.length,
+    y: pts.reduce((a, p) => a + p.y, 0) / pts.length,
+  }));
+  const placed = {
+    d: layoutRadar(countries, RADAR_SIZES.desktop),
+    m: layoutRadar(countries, RADAR_SIZES.mid),
+    p: layoutRadar(countries, RADAR_SIZES.phone),
+  };
+  const at = (list: typeof placed.d, code: string) => list.find((c) => c.code === code)!;
+  const shift = { start: "0%", end: "-100%", middle: "-50%" } as const;
+  const egypt = counts.EG ?? 0;
 
   return (
     <section className="rh-sec" aria-labelledby="rh-ot-title">
@@ -65,16 +88,27 @@ export async function RadarOnTour() {
         <div className="rh-ot" style={{ ["--sweep" as string]: `${SWEEP_S}s` } as CSSProperties}>
           <div className="rh-otradar" aria-hidden="true">
             <div className="rh-otsweep" />
-            {[...blips.entries()].map(([name, p]) => (
-              <span key={name} className="rh-otblip" style={{ left: `${p.left}%`, top: `${p.top}%`, animationDelay: delay(p.bearing) }} />
-            ))}
-            {[...labels.entries()].map(([code, p]) => (
-              <span key={code} className="rh-otclab" style={{ left: `${p.left}%`, top: `${p.top}%` }}>
-                {countryLabel(code)}
-              </span>
-            ))}
-            <span className="rh-othome" />
-            <span className="rh-othlab">Cairo</span>
+            {countries.map((cn) => {
+              const [d, m, p] = [at(placed.d, cn.code), at(placed.m, cn.code), at(placed.p, cn.code)];
+              const dot = { "--xd": `${d.dx}%`, "--yd": `${d.dy}%`, "--xm": `${m.dx}%`, "--ym": `${m.dy}%`, "--xp": `${p.dx}%`, "--yp": `${p.dy}%`, animationDelay: delay(d.bearing) } as CSSProperties;
+              const lab = {
+                "--xd": `${d.lx}%`, "--yd": `${d.ly}%`, "--ad": shift[d.anchor],
+                "--xm": `${m.lx}%`, "--ym": `${m.ly}%`, "--am": shift[m.anchor],
+                "--xp": `${p.lx}%`, "--yp": `${p.ly}%`, "--ap": shift[p.anchor],
+              } as CSSProperties;
+              return (
+                <Fragment key={cn.code}>
+                  <span className={`rh-otblip${cn.n >= 10 ? " rh-otbig" : ""}`} style={dot}>
+                    {cn.n > 0 ? cn.n : null}
+                  </span>
+                  <span className="rh-otclab" style={lab}>
+                    {cn.label}
+                  </span>
+                </Fragment>
+              );
+            })}
+            <span className="rh-othome">{egypt > 0 ? egypt : null}</span>
+            <span className="rh-othlab">Egypt</span>
           </div>
           <div className="rh-otrows">
             {tours.map((t, i) => {

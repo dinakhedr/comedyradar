@@ -168,6 +168,33 @@ export async function getActiveTours(limit = 4): Promise<TourRow[]> {
 }
 
 /**
+ * On tour radar: upcoming shows per country ("EG" included), for the number inside each
+ * country's dot (Dina, 2026-12-18: every upcoming show in the country, not only the tours).
+ */
+export async function getUpcomingCountsByCountry(): Promise<Record<string, number>> {
+  "use cache";
+  cacheLife(LISTING_CACHE);
+  cacheTag("shows");
+  const db = createPublicClient();
+  if (!db) return {};
+  const counts: Record<string, number> = {};
+  // Pages of 1,000 rows (the API's cap), up to 10,000 shows.
+  for (let from = 0; from < 10000; from += 1000) {
+    const { data, error } = await db.from("v_upcoming_shows").select("country_code").order("starts_at").range(from, from + 999);
+    if (error) {
+      console.error("getUpcomingCountsByCountry", error.message);
+      break;
+    }
+    for (const r of (data ?? []) as { country_code: string | null }[]) {
+      const cc = (r.country_code ?? "").toUpperCase();
+      if (cc) counts[cc] = (counts[cc] ?? 0) + 1;
+    }
+    if (!data || data.length < 1000) break;
+  }
+  return counts;
+}
+
+/**
  * Comedians to track: a mix of comedians and groups, the ones with the most
  * upcoming shows first, then the newest profiles.
  */
