@@ -44,7 +44,6 @@ export function GrantAccessForm({
     <form action={grantAccountAccess} className="flex flex-col gap-3.5 rounded-button bg-lavender p-4">
       <input type="hidden" name="id" value={accountId} />
       <input type="hidden" name="ret" value={ret} />
-      <h3 className="text-[15px] font-extrabold">Give access to a page</h3>
       <fieldset className="flex flex-col gap-1.5">
         <legend className="mb-1.5 text-sm font-extrabold">Type of page</legend>
         <div className="flex flex-wrap gap-2">

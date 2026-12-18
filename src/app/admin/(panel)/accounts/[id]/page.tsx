@@ -12,9 +12,10 @@ import {
 } from "@/app/actions/admin-accounts";
 import { inputCls } from "@/components/auth/field-classes";
 import { card, outlineBtn, Tag } from "@/components/dashboard/ui";
-import { CloseIcon, SaveIcon } from "@/components/icons";
+import { SaveIcon, TrashIcon } from "@/components/icons";
 import { ErrorNote, SuccessNote } from "@/components/status-note";
 import { SubmitButton } from "@/components/submit-button";
+import { AccessTabs } from "@/components/admin/access-tabs";
 import { GrantAccessForm } from "@/components/admin/grant-access-form";
 import { accountRoleLabel, signUpMethod } from "@/lib/admin-accounts";
 import { actionLabel, typeLabel } from "@/lib/admin-activity";
@@ -59,6 +60,10 @@ const day = (iso: string | null | undefined) =>
   iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Cairo" }) : "";
 const saveBtn = `${outlineBtn} h-11 w-11 shrink-0 bg-white px-0!`;
 const row = "flex flex-wrap items-center gap-2 border-t border-radar-purple/10 py-2.5 text-sm first:border-t-0";
+/** A tighter row for the Security card, so it sits level with Details (Dina, 18 Dec 2026). */
+const secRow = "flex flex-wrap items-center gap-2 border-t border-radar-purple/10 py-1.5 text-sm first:border-t-0";
+const trashBtn = `${outlineBtn} h-11 w-11 shrink-0 border-[#d12a1f] bg-white px-0! text-[#d12a1f] hover:bg-[#d12a1f]/10`;
+const kindLabel = (k: string) => (k === "group" ? "Group" : k === "venue" ? "Venue" : "Comedian");
 const PROOF: Record<string, string> = {
   official_dm: "Instagram message",
   comedian_confirms: "They confirm",
@@ -160,8 +165,8 @@ async function Content({ params, searchParams }: { params: PageProps<"/admin/acc
 
       {/* Details and Security side by side; Pages and access across the full width; Recent activity
           on its own, last before Delete (Dina, 18 Dec 2026). */}
-      <div className="grid items-start gap-5 xl:grid-cols-2">
-        <section aria-labelledby="acc-details" className={`${card} flex flex-col gap-4`}>
+      <div className="grid items-stretch gap-5 xl:grid-cols-2">
+        <section aria-labelledby="acc-details" className={`${card} flex h-full flex-col gap-3`}>
           <h2 id="acc-details" className="text-heading font-extrabold">
             Details
           </h2>
@@ -174,11 +179,11 @@ async function Content({ params, searchParams }: { params: PageProps<"/admin/acc
           </div>
         </section>
 
-        <section aria-labelledby="acc-security" className={`${card} flex flex-col gap-1`}>
-          <h2 id="acc-security" className="mb-2 text-heading font-extrabold">
+        <section aria-labelledby="acc-security" className={`${card} flex h-full flex-col gap-0.5`}>
+          <h2 id="acc-security" className="mb-1.5 text-heading font-extrabold">
             Security
           </h2>
-          <div className={row}>
+          <div className={secRow}>
             <span className="min-w-0 flex-1">Send a password reset link to their email</span>
             <form action={sendPasswordReset}>
               {hidden}
@@ -187,7 +192,7 @@ async function Content({ params, searchParams }: { params: PageProps<"/admin/acc
           </div>
           {canAct && (
             <>
-              <div className={row}>
+              <div className={secRow}>
                 <span className="min-w-0 flex-1">Sign them out on every device</span>
                 <form action={accountAction}>
                   {hidden}
@@ -195,7 +200,7 @@ async function Content({ params, searchParams }: { params: PageProps<"/admin/acc
                   <SubmitButton className={outlineBtn}>Sign out all</SubmitButton>
                 </form>
               </div>
-              <div className={row}>
+              <div className={secRow}>
                 <span className="min-w-0 flex-1">
                   {a.suspended ? "They can't change anything now" : "Stop every change, keep their pages public"}
                 </span>
@@ -215,92 +220,151 @@ async function Content({ params, searchParams }: { params: PageProps<"/admin/acc
               </div>
             </>
           )}
-          <p className="pt-2 text-xs text-radar-purple/70">Passwords are never visible to anyone.</p>
+          <p className="mt-auto pt-1.5 text-xs text-radar-purple/70">Passwords are never visible to anyone.</p>
         </section>
       </div>
 
-      <section aria-labelledby="acc-pages" className={`${card} flex flex-col gap-3.5`}>
+      <section aria-labelledby="acc-pages" className={`${card} flex flex-col gap-3`}>
         <h2 id="acc-pages" className="text-heading font-extrabold">
           Pages and access
         </h2>
-        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-8">
-          <div className="flex flex-col gap-3">
-            {a.profiles.length === 0 ? (
-              <p className="text-sm text-radar-purple/75">No pages yet.</p>
-            ) : (
-              <ul className="flex flex-col">
-                {a.profiles.map((p) => (
-                  <li key={`${p.kind}-${p.slug}`} className={row}>
-                    <Link href={publicPagePath(p.kind, p.slug)} className="min-w-0 flex-1 font-extrabold break-words hover:underline">
-                      {p.name}
-                      <span className="ml-1.5 text-xs font-bold text-radar-purple/70">{p.kind === "group" ? "Group" : p.kind === "venue" ? "Venue" : "Comedian"}</span>
-                      {p.via_team && <span className="ml-1.5 text-xs font-bold text-radar-purple/70">through a team</span>}
-                    </Link>
-                    {p.access_id ? (
-                      <>
-                        <form action={changeAccountAccess} className="flex gap-1.5">
-                          {hidden}
-                          <input type="hidden" name="access" value={p.access_id} />
-                          <select name="role" defaultValue={p.role} aria-label={`Role on ${p.name}`} className={`${inputCls} min-h-11 w-36 bg-white`}>
-                            <option value="manager">{ROLE_LABELS.manager}</option>
-                            {p.kind !== "venue" && <option value="moderator">{ROLE_LABELS.moderator}</option>}
-                          </select>
-                          <SubmitButton className={saveBtn} aria-label={`Save role on ${p.name}`} title="Save role">
-                            <SaveIcon />
-                          </SubmitButton>
-                        </form>
-                        <form action={changeAccountAccess}>
-                          {hidden}
-                          <input type="hidden" name="access" value={p.access_id} />
-                          <input type="hidden" name="role" value="remove" />
-                          <SubmitButton className={saveBtn} aria-label={`Remove access to ${p.name}`} title="Remove access">
-                            <CloseIcon size={18} />
-                          </SubmitButton>
-                        </form>
-                      </>
-                    ) : (
-                      <Tag tone={p.role === "manager" ? "purple" : "outline"}>{ROLE_LABELS[p.role]}</Tag>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-            <GrantAccessForm
-              accountId={a.id}
-              ret={ret}
-              comedians={(comedians ?? []) as { id: string; name: string }[]}
-              groups={(groups ?? []) as { id: string; name: string }[]}
-              venues={venues}
-            />
-
-          </div>
-          <div className="flex flex-col gap-1">
-            <h3 className="font-extrabold">Claims</h3>
-            {claims.length === 0 ? (
-              <p className="text-sm text-radar-purple/75">No claims.</p>
-            ) : (
-              <ul className="flex flex-col">
-                {claims.map((c, i) => (
-                  <li key={i} className={row}>
-                    <span className="min-w-0 flex-1">
-                      <strong>{c.name ?? "A page"}</strong> · {day(c.created_at)}
-                      {c.method && ` · ${PROOF[c.method] ?? c.method}`}
-                    </span>
-                    <Tag tone={c.status === "approved" ? "yellow" : c.status === "pending" ? "outline" : "pink"}>
-                      {c.status.charAt(0).toUpperCase() + c.status.slice(1)}
-                    </Tag>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {(a.team.length > 0 || a.member_of.length > 0) && (
-              <p className="text-sm">
-                {a.team.length > 0 && `Their team: ${a.team.map((m) => `${m.name ?? "Someone"}${m.status === "invited" ? " (invited)" : ""}`).join(", ")}. `}
-                {a.member_of.length > 0 && `On the team of: ${a.member_of.map((m) => m.name ?? "Someone").join(", ")}.`}
-              </p>
-            )}
-          </div>
-        </div>
+        <AccessTabs
+          initial={one(sp.msg) === "pick_page" ? "give" : "current"}
+          counts={{ current: a.profiles.length, claims: claims.length }}
+          current={
+            <>
+              <p className="text-sm text-radar-purple/75">Pages this person can edit now, and their role on each.</p>
+              {a.profiles.length === 0 ? (
+                <p className="text-sm text-radar-purple/75">No pages yet.</p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[560px] border-collapse text-[15px]">
+                    <thead>
+                      <tr className="text-left text-xs font-extrabold tracking-wider text-radar-purple/70 uppercase">
+                        <th scope="col" className="pb-2">Page</th>
+                        <th scope="col" className="pb-2">Type</th>
+                        <th scope="col" className="pb-2">Role</th>
+                        <th scope="col" className="pb-2">
+                          <span className="sr-only">Actions</span>
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {a.profiles.map((p) => (
+                        <tr key={`${p.kind}-${p.slug}`} className="border-t border-radar-purple/10 align-middle">
+                          <td className="py-2.5 pr-3">
+                            <Link href={publicPagePath(p.kind, p.slug)} className="font-extrabold break-words hover:underline">
+                              {p.name}
+                            </Link>
+                            {p.via_team && <span className="ml-1.5 text-xs font-bold text-radar-purple/70">through a team</span>}
+                          </td>
+                          <td className="py-2.5 pr-3">
+                            <Tag tone="outline">{kindLabel(p.kind)}</Tag>
+                          </td>
+                          <td className="py-2.5 pr-3">
+                            {p.access_id ? (
+                              <form id={`acc-role-${p.access_id}`} action={changeAccountAccess}>
+                                {hidden}
+                                <input type="hidden" name="access" value={p.access_id} />
+                                <select name="role" defaultValue={p.role} aria-label={`Role on ${p.name}`} className={`${inputCls} min-h-11 w-40 bg-white`}>
+                                  <option value="manager">{ROLE_LABELS.manager}</option>
+                                  {p.kind !== "venue" && <option value="moderator">{ROLE_LABELS.moderator}</option>}
+                                </select>
+                              </form>
+                            ) : (
+                              <Tag tone={p.role === "manager" ? "purple" : "outline"}>{ROLE_LABELS[p.role]}</Tag>
+                            )}
+                          </td>
+                          <td className="py-2.5 text-right whitespace-nowrap">
+                            {p.access_id && (
+                              <div className="inline-flex gap-1.5">
+                                <SubmitButton form={`acc-role-${p.access_id}`} className={outlineBtn} aria-label={`Save role on ${p.name}`}>
+                                  Save role
+                                </SubmitButton>
+                                <form action={changeAccountAccess}>
+                                  {hidden}
+                                  <input type="hidden" name="access" value={p.access_id} />
+                                  <input type="hidden" name="role" value="remove" />
+                                  <SubmitButton className={trashBtn} aria-label={`Remove access to ${p.name}`} title="Remove access">
+                                    <TrashIcon size={20} />
+                                  </SubmitButton>
+                                </form>
+                              </div>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              {(a.team.length > 0 || a.member_of.length > 0) && (
+                <p className="text-sm">
+                  {a.team.length > 0 && `Their team: ${a.team.map((m) => `${m.name ?? "Someone"}${m.status === "invited" ? " (invited)" : ""}`).join(", ")}. `}
+                  {a.member_of.length > 0 && `On the team of: ${a.member_of.map((m) => m.name ?? "Someone").join(", ")}.`}
+                </p>
+              )}
+            </>
+          }
+          give={
+            <>
+              <p className="text-sm text-radar-purple/75">Add this person to a comedian, group or venue page.</p>
+              <GrantAccessForm
+                accountId={a.id}
+                ret={ret}
+                comedians={(comedians ?? []) as { id: string; name: string }[]}
+                groups={(groups ?? []) as { id: string; name: string }[]}
+                venues={venues}
+              />
+            </>
+          }
+          claims={
+            <>
+              <p className="text-sm text-radar-purple/75">Requests this person sent to own a page. Approving one gives access.</p>
+              {claims.length === 0 ? (
+                <p className="text-sm text-radar-purple/75">No claims.</p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[560px] border-collapse text-[15px]">
+                    <thead>
+                      <tr className="text-left text-xs font-extrabold tracking-wider text-radar-purple/70 uppercase">
+                        <th scope="col" className="pb-2">Page</th>
+                        <th scope="col" className="pb-2">Sent</th>
+                        <th scope="col" className="pb-2">Proof</th>
+                        <th scope="col" className="pb-2">Status</th>
+                        <th scope="col" className="pb-2">
+                          <span className="sr-only">Open</span>
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {claims.map((c, i) => (
+                        <tr key={i} className="border-t border-radar-purple/10 align-middle">
+                          <td className="py-2.5 pr-3">
+                            <strong>{c.name ?? "A page"}</strong>
+                            <span className="ml-1.5 text-xs font-bold text-radar-purple/70">{kindLabel(c.kind)}</span>
+                          </td>
+                          <td className="py-2.5 pr-3 whitespace-nowrap">{day(c.created_at)}</td>
+                          <td className="py-2.5 pr-3">{c.method ? (PROOF[c.method] ?? c.method) : ""}</td>
+                          <td className="py-2.5 pr-3">
+                            <Tag tone={c.status === "approved" ? "yellow" : c.status === "pending" ? "outline" : "pink"}>
+                              {c.status.charAt(0).toUpperCase() + c.status.slice(1)}
+                            </Tag>
+                          </td>
+                          <td className="py-2.5 text-right whitespace-nowrap">
+                            <Link href="/admin/review" className="text-sm font-extrabold underline">
+                              Open in Review queue
+                            </Link>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </>
+          }
+        />
       </section>
 
       <section aria-labelledby="acc-activity" className={`${card} flex flex-col gap-1`}>
