@@ -1,7 +1,6 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { createPublicClient } from "@/lib/supabase/public";
-import { pastShowCutoff } from "@/lib/seo";
 import { LISTING_CACHE } from "./home";
 
 export type SitemapRow = { slug: string; updated_at?: string | null };
@@ -19,7 +18,8 @@ const EMPTY: SitemapData = { shows: [], tours: [], comedians: [], groups: [], ve
 
 /**
  * Every public page for sitemap.xml. Uses the public client, so only published
- * rows come back (RLS). Shows: upcoming ones plus the last 90 days.
+ * rows come back (RLS). Shows: upcoming ones only, so Google spends its visits
+ * on pages people can still buy tickets for (past show pages stay online).
  */
 export async function getSitemapData(): Promise<SitemapData> {
   "use cache";
@@ -27,13 +27,13 @@ export async function getSitemapData(): Promise<SitemapData> {
   cacheTag("shows", "tours", "profiles", "cities", "venues");
   const db = createPublicClient();
   if (!db) return EMPTY;
-  const cutoff = pastShowCutoff(new Date()).toISOString();
+  const now = new Date().toISOString();
   const [shows, tours, comedians, groups, venues, cities] = await Promise.all([
     db
       .from("shows")
       .select("slug, updated_at")
-      .in("status", ["published", "sold_out", "cancelled"])
-      .gte("starts_at", cutoff)
+      .in("status", ["published", "sold_out"])
+      .gte("starts_at", now)
       .order("starts_at")
       .limit(5000),
     db.from("tours").select("slug").eq("status", "published").limit(5000),
