@@ -137,7 +137,13 @@ export async function grantAccountAccess(form: FormData): Promise<void> {
   const [kind, profileId] = text(form.get("page")).split(":");
   const role = text(form.get("role"));
   if (!UUID.test(id)) return;
-  if ((kind !== "comedian" && kind !== "group") || !UUID.test(profileId ?? "") || (role !== "manager" && role !== "moderator")) {
+  if (
+    (kind !== "comedian" && kind !== "group" && kind !== "venue") ||
+    !UUID.test(profileId ?? "") ||
+    (role !== "manager" && role !== "moderator") ||
+    // Venues have Managers only, the same as venue claims.
+    (kind === "venue" && role !== "manager")
+  ) {
     return back(form, "pick_page");
   }
   const account = await getAdminAccount(id);
