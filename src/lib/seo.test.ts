@@ -68,7 +68,7 @@ describe("structured data", () => {
   it("describes Comedy Radar with its Instagram and a search box", () => {
     const [org, site] = siteJsonLd() as unknown as [Record<string, unknown>, Record<string, unknown>];
     expect(org["@type"]).toBe("Organization");
-    expect(org.sameAs).toEqual(["https://instagram.com/comedy_radar"]);
+    expect(org.sameAs).toEqual(["https://instagram.com/comedy_radar", "https://linktr.ee/comedyradar"]);
     expect(site["@type"]).toBe("WebSite");
     expect(JSON.stringify(site.potentialAction)).toContain("/search?q={search_term_string}");
   });

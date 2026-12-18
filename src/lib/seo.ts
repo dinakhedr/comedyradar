@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { INSTAGRAM_URL, SITE_URL } from "./site";
+import { INSTAGRAM_URL, LINKTREE_URL, SITE_URL } from "./site";
 
 /**
  * SEO helpers shared by the public pages, the sitemap and the backup share image.
@@ -128,7 +128,7 @@ export function siteJsonLd() {
       url: SITE_URL,
       logo: `${SITE_URL}/icon-512.png`,
       email: "comedyradarnetwork@gmail.com",
-      sameAs: [INSTAGRAM_URL],
+      sameAs: [INSTAGRAM_URL, LINKTREE_URL],
     },
     {
       "@context": "https://schema.org",
