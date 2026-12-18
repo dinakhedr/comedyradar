@@ -10,7 +10,8 @@ import { CopyLink } from "@/components/profiles/claim-form";
 import { EditAccessForm, InviteForm } from "@/components/team/team-forms";
 import { pickProfile, profileKey } from "@/lib/dashboard";
 import { getTeam, type TeamMember } from "@/lib/data/team";
-import { ROLES } from "@/lib/team-forms";
+import { AccessTabs } from "@/components/admin/access-tabs";
+import { RoleTable } from "@/components/team/role-table";
 import { StatusPill } from "@/components/status";
 import { SubmitButton } from "@/components/submit-button";
 
@@ -72,133 +73,146 @@ async function Content({ searchParams }: { searchParams: PageProps<"/dashboard/t
         <StatTile label="Pending invitations" value={open} />
       </section>
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px] xl:items-start">
-        <div className="flex min-w-0 flex-col gap-6">
-          <section aria-labelledby="members" className={`${card} flex flex-col gap-4`}>
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <h2 id="members" className="text-heading font-extrabold">
-                Team members
-              </h2>
-              {team.profiles.length > 1 && (
-                <form method="get" action="/dashboard/team" className="flex items-end gap-2">
-                  <div className="flex flex-col gap-1">
-                    <label htmlFor="team-p" className={labelCls}>
-                      Show access to
-                    </label>
-                    <select id="team-p" name="p" defaultValue={filter ? profileKey(filter) : ""} className={`${inputCls} min-h-11`}>
-                      <option value="">All profiles</option>
-                      {team.profiles.map((p) => (
-                        <option key={profileKey(p)} value={profileKey(p)}>
-                          {p.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <button type="submit" className={outlineBtn}>
-                    Show
-                  </button>
-                </form>
-              )}
-            </div>
-            {members.length === 0 ? (
-              <p className="text-base text-radar-purple/80">
-                {filter ? `No one else has access to ${filter.name} through your team.` : "It's just you for now. Invite a manager, an agent or a friend to help with shows and tours."}
-              </p>
-            ) : (
-              <ul className="flex flex-col divide-y divide-radar-purple/10">
-                {members.map((m) => (
-                  <li key={m.id} className="flex flex-col gap-2 py-3">
-                    <div className="flex items-start gap-3">
-                      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                        <p className="font-extrabold">
-                          {m.name ?? m.email}
-                          {m.name && <span className="block text-sm font-normal text-radar-purple/75">{m.email}</span>}
-                        </p>
-                        <Chips m={m} />
-                        {m.accepted_at && <p className="text-xs text-radar-purple/70">Joined {day(m.accepted_at)}</p>}
-                      </div>
-                      <RemoveButton m={m} label="Remove" />
-                    </div>
-                    <details>
-                      <summary className="min-h-11 cursor-pointer content-center text-sm font-extrabold underline">Edit access</summary>
-                      <EditAccessForm member={m} shareable={team.shareable} />
-                    </details>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
-          {invites.length > 0 && (
-            <section aria-labelledby="invites" className={`${card} flex flex-col gap-4`}>
-              <h2 id="invites" className="text-heading font-extrabold">
-                Pending invitations
-              </h2>
-              <p className="-mt-2 text-sm text-radar-purple/75">Send each person their private link by WhatsApp or email. A link works for 7 days, only for the invited email.</p>
-              <ul className="flex flex-col divide-y divide-radar-purple/10">
-                {invites.map((m) => (
-                  <li key={m.id} className="flex flex-col gap-2 py-3">
-                    <div className="flex items-start gap-3">
-                      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                        <p className="flex flex-wrap items-center gap-2 font-extrabold">
-                          {m.email}
-                          {m.status === "expired" ? <StatusPill status="expired" label="Expired" /> : <StatusPill status="pending" label="Waiting" />}
-                        </p>
-                        <Chips m={m} />
-                        <p className="text-xs text-radar-purple/70">
-                          Sent {day(m.invited_at)} · {m.status === "expired" ? "expired" : "expires"} {day(m.expires_at)}
-                        </p>
-                      </div>
-                      <form action={resendInvite}>
-                        <input type="hidden" name="member_id" value={m.id} />
-                        <SubmitButton className={`${outlineBtn} min-h-11 px-3 text-sm`}>Send again</SubmitButton>
+      <AccessTabs
+        label="Team and access"
+        idPrefix="team"
+        tinted
+        initial={sp.tab === "invite" ? "invite" : "members"}
+        tabs={[
+          {
+            id: "members",
+            label: "Team members",
+            count: team.members.length,
+            content: (
+              <div className="flex flex-col gap-6">
+                <section aria-labelledby="members" className={`${card} flex flex-col gap-4`}>
+                  <div className="flex flex-wrap items-end justify-between gap-3">
+                    <h2 id="members" className="text-heading font-extrabold">
+                      Team members
+                    </h2>
+                    {team.profiles.length > 1 && (
+                      <form method="get" action="/dashboard/team" className="flex items-end gap-2">
+                        <div className="flex flex-col gap-1">
+                          <label htmlFor="team-p" className={labelCls}>
+                            Show access to
+                          </label>
+                          <select id="team-p" name="p" defaultValue={filter ? profileKey(filter) : ""} className={`${inputCls} min-h-11`}>
+                            <option value="">All profiles</option>
+                            {team.profiles.map((p) => (
+                              <option key={profileKey(p)} value={profileKey(p)}>
+                                {p.name}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <button type="submit" className={outlineBtn}>
+                          Show
+                        </button>
                       </form>
-                      <RemoveButton m={m} label="Cancel invitation" />
-                    </div>
-                    {m.status === "invited" && m.token && <CopyLink url={`${origin}/team/invite/${m.token}`} label="Private invitation link" />}
-                    <details>
-                      <summary className="min-h-11 cursor-pointer content-center text-sm font-extrabold underline">Edit access</summary>
-                      <EditAccessForm member={m} shareable={team.shareable} />
-                    </details>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
+                    )}
+                  </div>
+                  {members.length === 0 ? (
+                    <p className="text-base text-radar-purple/80">
+                      {filter ? `No one else has access to ${filter.name} through your team.` : "It's just you for now. Invite a manager, an agent or a friend to help with shows and tours."}
+                    </p>
+                  ) : (
+                    <ul className="flex flex-col divide-y divide-radar-purple/10">
+                      {members.map((m) => (
+                        <li key={m.id} className="flex flex-col gap-2 py-3">
+                          <div className="flex items-start gap-3">
+                            <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                              <p className="font-extrabold">
+                                {m.name ?? m.email}
+                                {m.name && <span className="block text-sm font-normal text-radar-purple/75">{m.email}</span>}
+                              </p>
+                              <Chips m={m} />
+                              {m.accepted_at && <p className="text-xs text-radar-purple/70">Joined {day(m.accepted_at)}</p>}
+                            </div>
+                            <RemoveButton m={m} label="Remove" />
+                          </div>
+                          <details>
+                            <summary className="min-h-11 cursor-pointer content-center text-sm font-extrabold underline">Edit access</summary>
+                            <EditAccessForm member={m} shareable={team.shareable} />
+                          </details>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
 
-          <section aria-labelledby="roles" className={`${card} flex flex-col gap-3`}>
-            <h2 id="roles" className="text-heading font-extrabold">
-              Manager or Moderator?
-            </h2>
-            <dl className="grid gap-3 md:grid-cols-2">
-              {ROLES.map((r) => (
-                <div key={r.value} className="rounded-button bg-lavender p-3">
-                  <dt className="font-extrabold">{r.label}</dt>
-                  <dd className="text-sm">{r.help}</dd>
-                </div>
-              ))}
-            </dl>
-            <p className="text-sm text-radar-purple/75">A page always keeps at least one Manager. Removed people lose access at once; what they did stays in the history.</p>
-          </section>
-        </div>
+                {invites.length > 0 && (
+                  <section aria-labelledby="invites" className={`${card} flex flex-col gap-4`}>
+                    <h2 id="invites" className="text-heading font-extrabold">
+                      Pending invitations
+                    </h2>
+                    <p className="-mt-2 text-sm text-radar-purple/75">Send each person their private link by WhatsApp or email. A link works for 7 days, only for the invited email.</p>
+                    <ul className="flex flex-col divide-y divide-radar-purple/10">
+                      {invites.map((m) => (
+                        <li key={m.id} className="flex flex-col gap-2 py-3">
+                          <div className="flex items-start gap-3">
+                            <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                              <p className="flex flex-wrap items-center gap-2 font-extrabold">
+                                {m.email}
+                                {m.status === "expired" ? <StatusPill status="expired" label="Expired" /> : <StatusPill status="pending" label="Waiting" />}
+                              </p>
+                              <Chips m={m} />
+                              <p className="text-xs text-radar-purple/70">
+                                Sent {day(m.invited_at)} · {m.status === "expired" ? "expired" : "expires"} {day(m.expires_at)}
+                              </p>
+                            </div>
+                            <form action={resendInvite}>
+                              <input type="hidden" name="member_id" value={m.id} />
+                              <SubmitButton className={`${outlineBtn} min-h-11 px-3 text-sm`}>Send again</SubmitButton>
+                            </form>
+                            <RemoveButton m={m} label="Cancel invitation" />
+                          </div>
+                          {m.status === "invited" && m.token && <CopyLink url={`${origin}/team/invite/${m.token}`} label="Private invitation link" />}
+                          <details>
+                            <summary className="min-h-11 cursor-pointer content-center text-sm font-extrabold underline">Edit access</summary>
+                            <EditAccessForm member={m} shareable={team.shareable} />
+                          </details>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
 
-        <aside aria-labelledby="invite" className={`${card} flex flex-col gap-4 xl:sticky xl:top-6`}>
-          <h2 id="invite" className="text-heading font-extrabold">
-            Invite someone
-          </h2>
-          {team.shareable.length === 0 ? (
-            <p className="text-base text-radar-purple/80">
-              You can invite people to the pages where you are Manager. You don&apos;t have any yet.{" "}
-              <Link href="/dashboard/profiles/new" className="font-extrabold underline">
-                Create or claim a profile
-              </Link>
-              .
-            </p>
-          ) : (
-            <InviteForm shareable={team.shareable} />
-          )}
-        </aside>
-      </div>
+              </div>
+            ),
+          },
+          {
+            id: "invite",
+            label: "Invite member",
+            content: (
+              <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px] xl:items-start">
+                <section aria-labelledby="roles" className={`${card} flex min-w-0 flex-col gap-3`}>
+                  <h2 id="roles" className="text-heading font-extrabold">
+                    Manager or Moderator?
+                  </h2>
+                  <RoleTable />
+                  <p className="text-sm text-radar-purple/75">A page always keeps at least one Manager. Removed people lose access at once; what they did stays in the history.</p>
+                </section>
+                <aside aria-labelledby="invite" className={`${card} flex flex-col gap-4`}>
+                  <h2 id="invite" className="text-heading font-extrabold">
+                    Invite someone
+                  </h2>
+                  {team.shareable.length === 0 ? (
+                    <p className="text-base text-radar-purple/80">
+                      You can invite people to the pages where you are Manager. You don&apos;t have any yet.{" "}
+                      <Link href="/dashboard/profiles/new" className="font-extrabold underline">
+                        Create or claim a profile
+                      </Link>
+                      .
+                    </p>
+                  ) : (
+                    <InviteForm shareable={team.shareable} />
+                  )}
+                </aside>
+              </div>
+            ),
+          },
+        ]}
+      />
     </>
   );
 }

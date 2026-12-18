@@ -8,6 +8,35 @@ export const ROLES = [
   { value: "moderator", label: "Moderator", help: "Adds and edits shows and tours, marks them sold out or cancelled. No profile edits, no team changes." },
 ] as const;
 export type Role = (typeof ROLES)[number]["value"];
+
+/** What each role can do, for the permissions table on Team and access (Dina, 18 Dec 2026). */
+export const PERMISSION_GROUPS: { title: string; rows: { label: string; note?: string; soon?: boolean; moderator: boolean }[] }[] = [
+  {
+    title: "Shows and tours",
+    rows: [
+      { label: "Add and edit shows", moderator: true },
+      { label: "Add and edit tours", moderator: true },
+      { label: "Mark a show sold out or cancelled", moderator: true },
+      { label: "Upload show and tour posters", moderator: true },
+    ],
+  },
+  {
+    title: "The page",
+    rows: [
+      { label: "Edit the profile", note: "Bio, photos, links and Arabic name", moderator: false },
+      { label: "Manage group members and podcasts", moderator: false },
+      { label: "Accept or decline link requests", moderator: false },
+      { label: "Request a Spotlight", soon: true, moderator: false },
+    ],
+  },
+  {
+    title: "The team",
+    rows: [
+      { label: "Invite and remove Managers and Moderators", moderator: false },
+      { label: "Change someone's role", moderator: false },
+    ],
+  },
+];
 export const isRole = (v: unknown): v is Role => v === "manager" || v === "moderator";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
