@@ -4,7 +4,9 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { inputCls, labelCls } from "@/components/auth/field-classes";
 import { card, outlineBtn, Tag, TopNumberCard } from "@/components/dashboard/ui";
-import { EditIcon, LockIcon, MailIcon, PeopleIcon, ShieldIcon, StarIcon, UserIcon } from "@/components/icons";
+import { startActingAs } from "@/app/actions/act-as";
+import { SubmitButton } from "@/components/submit-button";
+import { EditIcon, LockIcon, MailIcon, PeopleIcon, ShieldIcon, SignInIcon, StarIcon, UserIcon } from "@/components/icons";
 import {
   ACCOUNT_STATUSES,
   ACCOUNT_TYPES,
@@ -48,6 +50,8 @@ const MSG: Record<string, [string, boolean]> = {
     false,
   ],
   error: ["Something went wrong. Please try again.", false],
+  act_as_setup: ["Acting as an account needs the Supabase secret key in Vercel first.", false],
+  act_as_error: ["We couldn't open that account's dashboard. Please try again.", false],
 };
 const iconBtn =
   "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-button text-radar-purple hover:bg-lavender";
@@ -107,7 +111,7 @@ async function Content({
   searchParams: PageProps<"/admin/accounts">["searchParams"];
 }) {
   await connection();
-  const [, sp] = await Promise.all([requireSuperAdmin(), searchParams]);
+  const [me, sp] = await Promise.all([requireSuperAdmin(), searchParams]);
   const q = one(sp.q).slice(0, 80);
   const type = accountTypeOf(one(sp.type));
   const status = accountStatusOf(one(sp.status));
@@ -281,7 +285,7 @@ async function Content({
                         )}
                       </td>
                       <td className="px-2 py-2">{statusTag(a)}</td>
-                      <td className="px-2 py-1 text-right">
+                      <td className="px-2 py-1 text-right whitespace-nowrap">
                         <Link
                           href={`/admin/accounts/${a.id}`}
                           className={iconBtn}
@@ -290,6 +294,19 @@ async function Content({
                         >
                           <LinkPending><EditIcon /></LinkPending>
                         </Link>
+                        {/* Act as this account: super admin only, never another super admin or yourself (Dina, 18 Dec 2026). */}
+                        {!a.super_admin && a.id !== me.id && (
+                          <form action={startActingAs} className="inline-block">
+                            <input type="hidden" name="id" value={a.id} />
+                            <SubmitButton
+                              className={`${iconBtn} bg-lavender`}
+                              aria-label={`Open ${a.name ?? a.email}'s dashboard as them`}
+                              title="Open their dashboard as them"
+                            >
+                              <SignInIcon />
+                            </SubmitButton>
+                          </form>
+                        )}
                       </td>
                     </tr>
                   ))}

@@ -24,6 +24,7 @@ export const ACTIVITY_TYPES = [
   { value: "access", label: "Access" },
   { value: "team", label: "Team" },
   { value: "spotlight", label: "Spotlight" },
+  { value: "account", label: "Account" },
 ] as const;
 
 export const ACTIVITY_ACTIONS = [
@@ -36,6 +37,8 @@ export const ACTIVITY_ACTIONS = [
   { value: "invite", label: "Invited" },
   { value: "delete", label: "Deleted" },
   { value: "generate_social_image", label: "Made a social image" },
+  { value: "act_as_start", label: "Started acting as" },
+  { value: "act_as_end", label: "Stopped acting as" },
 ] as const;
 
 export const ACTIVITY_PERIODS = [

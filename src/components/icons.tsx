@@ -535,6 +535,16 @@ export function ShieldIcon({ className, size = 20 }: IconProps) {
   );
 }
 
+/** A door with an arrow in, for acting as an account (Admin > Accounts). */
+export function SignInIcon({ className, size = 20 }: IconProps) {
+  return (
+    <svg {...base(size)} strokeWidth={2} className={className}>
+      <path d="M14 4 H18.5 A1.5 1.5 0 0 1 20 5.5 V18.5 A1.5 1.5 0 0 1 18.5 20 H14" />
+      <path d="M4 12 H14 M10.5 8.5 L14 12 L10.5 15.5" />
+    </svg>
+  );
+}
+
 /** A door with an arrow out, for Sign out. */
 export function SignOutIcon({ className, size = 20 }: IconProps) {
   return (
