@@ -39,8 +39,12 @@ const ITEMS: { href: string; label: string; icon: Icon; soon?: boolean }[] = [
   { href: "/admin/settings", label: "Settings", icon: SlidersIcon },
 ];
 
-/** Admin menu (spec 11.5): Stage Black, yellow active item. Later parts show "Soon". */
-export function AdminNav() {
+/**
+ * Admin menu (spec 11.5): Stage Black, yellow active item. Later parts show "Soon".
+ * reviewCount is the number of review queue items not done yet (the All tab);
+ * it shows as a round pill beside Review queue and hides at 0.
+ */
+export function AdminNav({ reviewCount = 0 }: { reviewCount?: number }) {
   const path = usePathname();
   const base = "flex min-h-11 shrink-0 items-center gap-2.5 rounded-button px-3.5 text-[15px] font-bold";
   return (
@@ -65,6 +69,16 @@ export function AdminNav() {
           >
             <item.icon className={`shrink-0 ${active ? "" : "opacity-85"}`} />
             {item.label}
+            {item.href === "/admin/review" && reviewCount > 0 && (
+              <span
+                className={`ml-auto inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-full px-[7px] text-[12.5px] leading-none font-black ${
+                  active ? "bg-stage-black text-spotlight-yellow" : "bg-laugh-pink text-stage-black"
+                }`}
+              >
+                {reviewCount}
+                <span className="sr-only"> {reviewCount === 1 ? "item" : "items"} not done</span>
+              </span>
+            )}
           </Link>
         );
       })}

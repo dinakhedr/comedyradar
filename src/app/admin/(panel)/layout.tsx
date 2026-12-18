@@ -4,7 +4,7 @@ import { signOut } from "@/app/actions/auth";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { StaffMark } from "@/components/analytics/staff-mark";
 import { Logo } from "@/components/logo";
-import { requireSuperAdmin } from "@/lib/data/admin";
+import { getReviewQueue, requireSuperAdmin } from "@/lib/data/admin";
 import { SubmitButton } from "@/components/submit-button";
 
 async function TopBar() {
@@ -30,6 +30,12 @@ async function TopBar() {
   );
 }
 
+/** The admin menu with the number of review queue items not done yet. */
+async function AdminNavWithCount() {
+  const queue = await getReviewQueue();
+  return <AdminNav reviewCount={queue.pending.length} />;
+}
+
 /**
  * Super admin panel (spec 11.5): Stage Black sidebar with a pink SUPER ADMIN
  * label, so it never looks like the creator dashboard. Only a super admin
@@ -44,8 +50,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <Logo className="w-[140px]" />
             <span className="rounded-md bg-laugh-pink px-2 py-0.5 text-[11px] font-extrabold tracking-wider text-stage-black uppercase">Super admin</span>
           </div>
-          <Suspense fallback={<div className="h-11" />}>
-            <AdminNav />
+          <Suspense fallback={<AdminNav />}>
+            <AdminNavWithCount />
           </Suspense>
         </div>
       </aside>
