@@ -191,12 +191,16 @@
 .rh-otsweep { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from -70deg, transparent 0deg, rgba(255, 214, 10, 0.05) 30deg, rgba(255, 214, 10, 0.42) 69deg, rgba(255, 214, 10, 0) 70deg); animation: rh-otswp var(--sweep) linear infinite; z-index: 1; }
 .rh-otsweep::after { content: ""; position: absolute; left: 50%; top: 0; width: 2px; height: 50%; translate: -50% 0; background: linear-gradient(#ffd60a, rgba(255, 214, 10, 0.2)); box-shadow: 0 0 12px rgba(255, 214, 10, 0.8); }
 @keyframes rh-otswp { to { rotate: 360deg; } }
-.rh-otblip { position: absolute; z-index: 2; width: 9px; height: 9px; translate: -50% -50%; border-radius: 50%; background: #ffd60a; opacity: 0.35; animation: rh-otbl var(--sweep) linear infinite; }
-@keyframes rh-otbl { 0% { opacity: 1; box-shadow: 0 0 0 0 rgba(255, 214, 10, 0.8); scale: 1.5; } 25% { opacity: 0.75; box-shadow: 0 0 0 14px rgba(255, 214, 10, 0); scale: 1; } 70%, 100% { opacity: 0.35; box-shadow: 0 0 0 0 rgba(255, 214, 10, 0); scale: 1; } }
-.rh-othome { position: absolute; z-index: 3; left: 50%; top: 50%; translate: -50% -50%; width: 16px; height: 16px; border-radius: 50%; background: #ff4d8d; animation: rh-othm 2s ease-out infinite; }
+/* One dot per country with its upcoming show count (Dina's pick A, 2026-12-18). Places come
+ * from radar-layout.ts per radar size: --xd/--yd desktop, --xm/--ym 440px, --xp/--yp phone. */
+.rh-otblip { position: absolute; z-index: 2; left: var(--xd); top: var(--yd); width: 18px; height: 18px; translate: -50% -50%; border-radius: 50%; background: #ffd60a; color: #2b0b4f; display: grid; place-items: center; font-size: 11px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; opacity: 0.88; animation: rh-otbl var(--sweep) linear infinite; }
+.rh-otblip.rh-otbig { width: 22px; height: 22px; }
+@keyframes rh-otbl { 0% { opacity: 1; box-shadow: 0 0 0 0 rgba(255, 214, 10, 0.8); scale: 1.25; } 25% { opacity: 1; box-shadow: 0 0 0 14px rgba(255, 214, 10, 0); scale: 1; } 70%, 100% { opacity: 0.88; box-shadow: 0 0 0 0 rgba(255, 214, 10, 0); scale: 1; } }
+.rh-othome { position: absolute; z-index: 3; left: 50%; top: 50%; translate: -50% -50%; width: 28px; height: 28px; border-radius: 50%; background: #ff4d8d; color: #2b0b4f; display: grid; place-items: center; font-size: 14px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; animation: rh-othm 2s ease-out infinite; }
 @keyframes rh-othm { 0% { box-shadow: 0 0 0 0 rgba(255, 77, 141, 0.7); } 100% { box-shadow: 0 0 0 18px rgba(255, 77, 141, 0); } }
-.rh-otclab { position: absolute; z-index: 3; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #cdbee6; white-space: nowrap; pointer-events: none; translate: 8px -130%; }
-.rh-othlab { position: absolute; z-index: 3; left: 50%; top: calc(50% + 16px); translate: -50% 0; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #ff4d8d; }
+/* The name sits straight beside its dot: --ad is 0% (name right of the dot), -100% (left) or -50% (above or below). */
+.rh-otclab { position: absolute; z-index: 3; left: var(--xd); top: var(--yd); translate: var(--ad) -50%; font-size: 12px; font-weight: 800; line-height: 1; letter-spacing: 0.08em; text-transform: uppercase; color: #cdbee6; white-space: nowrap; pointer-events: none; }
+.rh-othlab { position: absolute; z-index: 3; left: 50%; top: calc(50% + 21px); translate: -50% 0; line-height: 1; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #ff4d8d; }
 .rh-otrows { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
 .rh-ottrow { display: flex; gap: 14px; min-width: 0; padding: 14px; border-radius: 18px; color: #fff; background: #3d1470; box-shadow: 0 0 0 1.5px #5a2a86; animation: rh-otrowlit var(--sweep) linear infinite; transition: background 0.15s; }
 .rh-ottrow:hover { background: #4a1470; box-shadow: 0 0 0 2px #ffd60a !important; animation: none; }
@@ -298,6 +302,8 @@
   .rh-h1 { font-size: 64px; }
   .rh-lede { font-size: 22px; }
   .rh-spot { --w: 560px; --h: 312px; --x1: 440px; --x2: 680px; }
+  .rh-otblip, .rh-otclab { left: var(--xm); top: var(--ym); }
+  .rh-otclab { translate: var(--am) -50%; }
   .rh-otradar { width: 440px; height: 440px; background: radial-gradient(circle, rgba(255, 214, 10, 0.1), transparent 60%), repeating-radial-gradient(circle, transparent 0 54px, #5a2a86 54px 55.5px), #2b0b4f; }
   .rh-ot { gap: 32px; }
   .rh-ct-ph, .rh-ct-ov { width: 120px; height: 152px; }
@@ -395,10 +401,13 @@
   .rh-ot-lede { font-size: 15px; }
   .rh-ot { margin-top: 28px; gap: 28px; }
   .rh-otradar { width: 320px; height: 320px; margin: 0 auto; background: radial-gradient(circle, rgba(255, 214, 10, 0.1), transparent 60%), repeating-radial-gradient(circle, transparent 0 39px, #5a2a86 39px 40.5px), #2b0b4f; box-shadow: 0 0 0 2px #5a2a86, 0 0 50px rgba(185, 140, 255, 0.15) inset; }
-  .rh-otblip { width: 7px; height: 7px; }
-  .rh-othome { width: 12px; height: 12px; }
+  .rh-otblip, .rh-otclab { left: var(--xp); top: var(--yp); }
+  .rh-otclab { translate: var(--ap) -50%; }
+  .rh-otblip { width: 14px; height: 14px; font-size: 8.75px; }
+  .rh-otblip.rh-otbig { width: 16px; height: 16px; }
+  .rh-othome { width: 22px; height: 22px; font-size: 11px; }
   .rh-otclab, .rh-othlab { font-size: 9.5px; letter-spacing: 0.05em; }
-  .rh-othlab { top: calc(50% + 11px); }
+  .rh-othlab { top: calc(50% + 16px); }
   .rh-otrows { gap: 12px; }
   .rh-ottrow { flex-direction: column; gap: 6px; padding: 8px 8px 10px; border-radius: 16px; }
   .rh-otthumb { width: 100%; height: 104px; border-radius: 10px; padding: 8px; font-size: 20px; }
