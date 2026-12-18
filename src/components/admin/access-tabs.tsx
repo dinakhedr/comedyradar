@@ -7,9 +7,9 @@ export type AccessTab = { id: string; label: string; count?: number; content: Re
 /**
  * Admin > Accounts > one account: tabs inside a card (Dina, 18 Dec 2026). Used for the right-hand card,
  * Give access and Claims, beside the Current access card. A count on a tab means nothing hides behind
- * a closed tab. All panels stay in the page (hidden, not removed), so their forms keep working.
+ * a closed tab. Also used for Dashboard > Profiles (My profiles / My claims). All panels stay in the page (hidden, not removed), so their forms keep working.
  */
-export function AccessTabs({ label, tabs, initial }: { label: string; tabs: AccessTab[]; initial?: string }) {
+export function AccessTabs({ label, tabs, initial, idPrefix = "acc" }: { label: string; tabs: AccessTab[]; initial?: string; idPrefix?: string }) {
   const [tab, setTab] = useState<string>(initial && tabs.some((t) => t.id === initial) ? initial : tabs[0].id);
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
 
@@ -39,9 +39,9 @@ export function AccessTabs({ label, tabs, initial }: { label: string; tabs: Acce
               }}
               type="button"
               role="tab"
-              id={`acc-tab-${t.id}`}
+              id={`${idPrefix}-tab-${t.id}`}
               aria-selected={on}
-              aria-controls={`acc-panel-${t.id}`}
+              aria-controls={`${idPrefix}-panel-${t.id}`}
               tabIndex={on ? 0 : -1}
               onClick={() => setTab(t.id)}
               onKeyDown={(e) => onKey(e, i)}
@@ -67,8 +67,8 @@ export function AccessTabs({ label, tabs, initial }: { label: string; tabs: Acce
         <div
           key={t.id}
           role="tabpanel"
-          id={`acc-panel-${t.id}`}
-          aria-labelledby={`acc-tab-${t.id}`}
+          id={`${idPrefix}-panel-${t.id}`}
+          aria-labelledby={`${idPrefix}-tab-${t.id}`}
           hidden={tab !== t.id}
           tabIndex={0}
           className="flex flex-col gap-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-radar-purple"
