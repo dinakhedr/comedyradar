@@ -42,7 +42,7 @@ export async function inviteMember(_prev: TeamState, form: FormData): Promise<Te
     return { message: "We couldn't send the invitation. Please try again.", attempt: Date.now(), email: r.email };
   }
   refresh();
-  return { ok: true, message: `Invitation ready for ${r.email}. Copy its link below and send it by WhatsApp or email.`, attempt: Date.now() };
+  return { ok: true, message: `Invitation ready for ${r.email}. Copy its link from Pending invitations in the Team members tab and send it by WhatsApp or email.`, attempt: Date.now() };
 }
 
 /** Changes what a member (or an open invitation) can access. */

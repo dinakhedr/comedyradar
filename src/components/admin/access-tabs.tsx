@@ -9,7 +9,20 @@ export type AccessTab = { id: string; label: string; count?: number; content: Re
  * Give access and Claims, beside the Current access card. A count on a tab means nothing hides behind
  * a closed tab. Also used for Dashboard > Profiles (My profiles / My claims). All panels stay in the page (hidden, not removed), so their forms keep working.
  */
-export function AccessTabs({ label, tabs, initial, idPrefix = "acc" }: { label: string; tabs: AccessTab[]; initial?: string; idPrefix?: string }) {
+export function AccessTabs({
+  label,
+  tabs,
+  initial,
+  idPrefix = "acc",
+  tinted = false,
+}: {
+  label: string;
+  tabs: AccessTab[];
+  initial?: string;
+  idPrefix?: string;
+  /** Tabs sit on the lavender page, not in a white card: closed-tab counts turn white. */
+  tinted?: boolean;
+}) {
   const [tab, setTab] = useState<string>(initial && tabs.some((t) => t.id === initial) ? initial : tabs[0].id);
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
 
@@ -53,7 +66,7 @@ export function AccessTabs({ label, tabs, initial, idPrefix = "acc" }: { label: 
               {t.count !== undefined && (
                 <span
                   className={`inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-full px-1.5 text-xs font-extrabold text-radar-purple ${
-                    on ? "bg-spotlight-yellow" : "bg-lavender"
+                    on ? "bg-spotlight-yellow" : tinted ? "bg-white" : "bg-lavender"
                   }`}
                 >
                   {t.count}
