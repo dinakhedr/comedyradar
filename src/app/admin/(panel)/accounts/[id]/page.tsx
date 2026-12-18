@@ -7,7 +7,6 @@ import { Suspense } from "react";
 import {
   accountAction,
   changeAccountAccess,
-  grantAccountAccess,
   saveAccountField,
   sendPasswordReset,
 } from "@/app/actions/admin-accounts";
@@ -16,6 +15,7 @@ import { card, outlineBtn, Tag } from "@/components/dashboard/ui";
 import { CloseIcon, SaveIcon } from "@/components/icons";
 import { ErrorNote, SuccessNote } from "@/components/status-note";
 import { SubmitButton } from "@/components/submit-button";
+import { GrantAccessForm } from "@/components/admin/grant-access-form";
 import { accountRoleLabel, signUpMethod } from "@/lib/admin-accounts";
 import { actionLabel, typeLabel } from "@/lib/admin-activity";
 import { ROLE_LABELS } from "@/lib/dashboard";
@@ -109,10 +109,16 @@ async function Content({ params, searchParams }: { params: PageProps<"/admin/acc
   const a = await getAdminAccount(id);
   if (!a) notFound();
   const supabase = await createClient();
-  const [{ data: comedians }, { data: groups }] = await Promise.all([
+  const [{ data: comedians }, { data: groups }, { data: venueRows }] = await Promise.all([
     supabase.from("comedians").select("id, name").order("name").limit(2000),
     supabase.from("comedy_groups").select("id, name").order("name").limit(2000),
+    supabase.from("venues").select("id, name, cities(name)").order("name").limit(3000),
   ]);
+  // A venue's city tells two venues with the same name apart.
+  const venues = ((venueRows ?? []) as { id: string; name: string; cities: { name: string } | { name: string }[] | null }[]).map((v) => {
+    const city = Array.isArray(v.cities) ? v.cities[0]?.name : v.cities?.name;
+    return { id: v.id, name: city ? `${v.name} (${city})` : v.name };
+  });
   const ret = `/admin/accounts/${a.id}`;
   const msg = MSG[one(sp.msg)];
   const canAct = !a.super_admin && a.id !== me.id;
@@ -152,6 +158,8 @@ async function Content({ params, searchParams }: { params: PageProps<"/admin/acc
         <Tile label="Access" value={a.profiles.length === 1 ? "1 page" : `${a.profiles.length} pages`} />
       </section>
 
+      {/* Details and Security side by side; Pages and access across the full width; Recent activity
+          on its own, last before Delete (Dina, 18 Dec 2026). */}
       <div className="grid items-start gap-5 xl:grid-cols-2">
         <section aria-labelledby="acc-details" className={`${card} flex flex-col gap-4`}>
           <h2 id="acc-details" className="text-heading font-extrabold">
@@ -164,107 +172,6 @@ async function Content({ params, searchParams }: { params: PageProps<"/admin/acc
             <span className="rounded-button bg-lavender px-4 py-2.5 text-sm break-all">{a.email}</span>
             <span className="text-xs text-radar-purple/70">Only the person can change their email, for safety.</span>
           </div>
-        </section>
-
-        <section aria-labelledby="acc-pages" className={`${card} flex flex-col gap-3`}>
-          <h2 id="acc-pages" className="text-heading font-extrabold">
-            Pages and access
-          </h2>
-          {a.profiles.length === 0 ? (
-            <p className="text-sm text-radar-purple/75">No pages yet.</p>
-          ) : (
-            <ul className="flex flex-col">
-              {a.profiles.map((p) => (
-                <li key={`${p.kind}-${p.slug}`} className={row}>
-                  <Link href={publicPagePath(p.kind, p.slug)} className="min-w-0 flex-1 font-extrabold break-words hover:underline">
-                    {p.name}
-                    <span className="ml-1.5 text-xs font-bold text-radar-purple/70">{p.kind === "group" ? "Group" : p.kind === "venue" ? "Venue" : "Comedian"}</span>
-                    {p.via_team && <span className="ml-1.5 text-xs font-bold text-radar-purple/70">through a team</span>}
-                  </Link>
-                  {p.access_id ? (
-                    <>
-                      <form action={changeAccountAccess} className="flex gap-1.5">
-                        {hidden}
-                        <input type="hidden" name="access" value={p.access_id} />
-                        <select name="role" defaultValue={p.role} aria-label={`Role on ${p.name}`} className={`${inputCls} min-h-11 w-36 bg-white`}>
-                          <option value="manager">{ROLE_LABELS.manager}</option>
-                          {p.kind !== "venue" && <option value="moderator">{ROLE_LABELS.moderator}</option>}
-                        </select>
-                        <SubmitButton className={saveBtn} aria-label={`Save role on ${p.name}`} title="Save role">
-                          <SaveIcon />
-                        </SubmitButton>
-                      </form>
-                      <form action={changeAccountAccess}>
-                        {hidden}
-                        <input type="hidden" name="access" value={p.access_id} />
-                        <input type="hidden" name="role" value="remove" />
-                        <SubmitButton className={saveBtn} aria-label={`Remove access to ${p.name}`} title="Remove access">
-                          <CloseIcon size={18} />
-                        </SubmitButton>
-                      </form>
-                    </>
-                  ) : (
-                    <Tag tone={p.role === "manager" ? "purple" : "outline"}>{ROLE_LABELS[p.role]}</Tag>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-          <form action={grantAccountAccess} className="flex flex-col gap-1.5 rounded-button bg-lavender p-3">
-            {hidden}
-            <label htmlFor="acc-grant" className="text-sm font-extrabold">
-              Give access to a page
-            </label>
-            <div className="flex flex-wrap gap-2">
-              <select id="acc-grant" name="page" defaultValue="" className={`${inputCls} min-h-11 min-w-0 flex-1 bg-white`}>
-                <option value="">Pick a page…</option>
-                <optgroup label="Comedians">
-                  {(comedians ?? []).map((c) => (
-                    <option key={c.id} value={`comedian:${c.id}`}>
-                      {c.name}
-                    </option>
-                  ))}
-                </optgroup>
-                <optgroup label="Groups, clubs and organisers">
-                  {(groups ?? []).map((g) => (
-                    <option key={g.id} value={`group:${g.id}`}>
-                      {g.name}
-                    </option>
-                  ))}
-                </optgroup>
-              </select>
-              <select name="role" defaultValue="manager" aria-label="Role" className={`${inputCls} min-h-11 w-36 bg-white`}>
-                <option value="manager">{ROLE_LABELS.manager}</option>
-                <option value="moderator">{ROLE_LABELS.moderator}</option>
-              </select>
-              <SubmitButton className={`${outlineBtn} bg-white`}>Give access</SubmitButton>
-            </div>
-          </form>
-
-          <h3 className="mt-2 font-extrabold">Claims</h3>
-          {claims.length === 0 ? (
-            <p className="text-sm text-radar-purple/75">No claims.</p>
-          ) : (
-            <ul className="flex flex-col">
-              {claims.map((c, i) => (
-                <li key={i} className={row}>
-                  <span className="min-w-0 flex-1">
-                    <strong>{c.name ?? "A page"}</strong> · {day(c.created_at)}
-                    {c.method && ` · ${PROOF[c.method] ?? c.method}`}
-                  </span>
-                  <Tag tone={c.status === "approved" ? "yellow" : c.status === "pending" ? "outline" : "pink"}>
-                    {c.status.charAt(0).toUpperCase() + c.status.slice(1)}
-                  </Tag>
-                </li>
-              ))}
-            </ul>
-          )}
-          {(a.team.length > 0 || a.member_of.length > 0) && (
-            <p className="text-sm">
-              {a.team.length > 0 && `Their team: ${a.team.map((m) => `${m.name ?? "Someone"}${m.status === "invited" ? " (invited)" : ""}`).join(", ")}. `}
-              {a.member_of.length > 0 && `On the team of: ${a.member_of.map((m) => m.name ?? "Someone").join(", ")}.`}
-            </p>
-          )}
         </section>
 
         <section aria-labelledby="acc-security" className={`${card} flex flex-col gap-1`}>
@@ -310,31 +217,115 @@ async function Content({ params, searchParams }: { params: PageProps<"/admin/acc
           )}
           <p className="pt-2 text-xs text-radar-purple/70">Passwords are never visible to anyone.</p>
         </section>
-
-        <section aria-labelledby="acc-activity" className={`${card} flex flex-col gap-1`}>
-          <h2 id="acc-activity" className="mb-2 text-heading font-extrabold">
-            Recent activity
-          </h2>
-          {activity.length === 0 ? (
-            <p className="text-sm text-radar-purple/75">Nothing yet.</p>
-          ) : (
-            <ul className="flex flex-col">
-              {activity.map((x, i) => (
-                <li key={i} className={`${row} flex-nowrap items-start`}>
-                  <span className="w-36 shrink-0 text-xs text-radar-purple/70">{when(x.at)}</span>
-                  <span className="min-w-0 flex-1 break-words">
-                    {actionLabel(x.action)} · {typeLabel(x.type).toLowerCase()}
-                    {x.name && <strong> “{x.name}”</strong>}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-          <Link href={`/admin/activity?who=${a.id}`} className="pt-2 text-sm font-extrabold underline">
-            See all in Activity log
-          </Link>
-        </section>
       </div>
+
+      <section aria-labelledby="acc-pages" className={`${card} flex flex-col gap-3.5`}>
+        <h2 id="acc-pages" className="text-heading font-extrabold">
+          Pages and access
+        </h2>
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-8">
+          <div className="flex flex-col gap-3">
+            {a.profiles.length === 0 ? (
+              <p className="text-sm text-radar-purple/75">No pages yet.</p>
+            ) : (
+              <ul className="flex flex-col">
+                {a.profiles.map((p) => (
+                  <li key={`${p.kind}-${p.slug}`} className={row}>
+                    <Link href={publicPagePath(p.kind, p.slug)} className="min-w-0 flex-1 font-extrabold break-words hover:underline">
+                      {p.name}
+                      <span className="ml-1.5 text-xs font-bold text-radar-purple/70">{p.kind === "group" ? "Group" : p.kind === "venue" ? "Venue" : "Comedian"}</span>
+                      {p.via_team && <span className="ml-1.5 text-xs font-bold text-radar-purple/70">through a team</span>}
+                    </Link>
+                    {p.access_id ? (
+                      <>
+                        <form action={changeAccountAccess} className="flex gap-1.5">
+                          {hidden}
+                          <input type="hidden" name="access" value={p.access_id} />
+                          <select name="role" defaultValue={p.role} aria-label={`Role on ${p.name}`} className={`${inputCls} min-h-11 w-36 bg-white`}>
+                            <option value="manager">{ROLE_LABELS.manager}</option>
+                            {p.kind !== "venue" && <option value="moderator">{ROLE_LABELS.moderator}</option>}
+                          </select>
+                          <SubmitButton className={saveBtn} aria-label={`Save role on ${p.name}`} title="Save role">
+                            <SaveIcon />
+                          </SubmitButton>
+                        </form>
+                        <form action={changeAccountAccess}>
+                          {hidden}
+                          <input type="hidden" name="access" value={p.access_id} />
+                          <input type="hidden" name="role" value="remove" />
+                          <SubmitButton className={saveBtn} aria-label={`Remove access to ${p.name}`} title="Remove access">
+                            <CloseIcon size={18} />
+                          </SubmitButton>
+                        </form>
+                      </>
+                    ) : (
+                      <Tag tone={p.role === "manager" ? "purple" : "outline"}>{ROLE_LABELS[p.role]}</Tag>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <GrantAccessForm
+              accountId={a.id}
+              ret={ret}
+              comedians={(comedians ?? []) as { id: string; name: string }[]}
+              groups={(groups ?? []) as { id: string; name: string }[]}
+              venues={venues}
+            />
+
+          </div>
+          <div className="flex flex-col gap-1">
+            <h3 className="font-extrabold">Claims</h3>
+            {claims.length === 0 ? (
+              <p className="text-sm text-radar-purple/75">No claims.</p>
+            ) : (
+              <ul className="flex flex-col">
+                {claims.map((c, i) => (
+                  <li key={i} className={row}>
+                    <span className="min-w-0 flex-1">
+                      <strong>{c.name ?? "A page"}</strong> · {day(c.created_at)}
+                      {c.method && ` · ${PROOF[c.method] ?? c.method}`}
+                    </span>
+                    <Tag tone={c.status === "approved" ? "yellow" : c.status === "pending" ? "outline" : "pink"}>
+                      {c.status.charAt(0).toUpperCase() + c.status.slice(1)}
+                    </Tag>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {(a.team.length > 0 || a.member_of.length > 0) && (
+              <p className="text-sm">
+                {a.team.length > 0 && `Their team: ${a.team.map((m) => `${m.name ?? "Someone"}${m.status === "invited" ? " (invited)" : ""}`).join(", ")}. `}
+                {a.member_of.length > 0 && `On the team of: ${a.member_of.map((m) => m.name ?? "Someone").join(", ")}.`}
+              </p>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="acc-activity" className={`${card} flex flex-col gap-1`}>
+        <h2 id="acc-activity" className="mb-2 text-heading font-extrabold">
+          Recent activity
+        </h2>
+        {activity.length === 0 ? (
+          <p className="text-sm text-radar-purple/75">Nothing yet.</p>
+        ) : (
+          <ul className="flex flex-col">
+            {activity.map((x, i) => (
+              <li key={i} className={`${row} flex-nowrap items-start`}>
+                <span className="w-36 shrink-0 text-xs text-radar-purple/70">{when(x.at)}</span>
+                <span className="min-w-0 flex-1 break-words">
+                  {actionLabel(x.action)} · {typeLabel(x.type).toLowerCase()}
+                  {x.name && <strong> “{x.name}”</strong>}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <Link href={`/admin/activity?who=${a.id}`} className="pt-2 text-sm font-extrabold underline">
+          See all in Activity log
+        </Link>
+      </section>
 
       {canAct && (
         <section aria-labelledby="acc-delete" className={`${card} flex flex-col gap-3 border-2 border-[#d12a1f]`}>
