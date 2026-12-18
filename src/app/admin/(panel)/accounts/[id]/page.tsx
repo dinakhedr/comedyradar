@@ -257,7 +257,7 @@ async function Content({ params, searchParams }: { params: PageProps<"/admin/acc
                         <input type="hidden" name="access" value={p.access_id} />
                         <select name="role" defaultValue={p.role} aria-label={`Role on ${p.name}`} className={`${inputCls} min-h-11 w-36 bg-white`}>
                           <option value="manager">{ROLE_LABELS.manager}</option>
-                          {p.kind !== "venue" && <option value="moderator">{ROLE_LABELS.moderator}</option>}
+                          <option value="moderator">{ROLE_LABELS.moderator}</option>
                         </select>
                         <SubmitButton className={outlineBtn} aria-label={`Save role on ${p.name}`}>
                           Save role

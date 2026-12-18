@@ -163,9 +163,10 @@ export async function getOverview(profiles: ManagedProfile[], picked: ManagedPro
   };
 }
 
-/** A venue this account manages (venue Managers, 8 Dec 2026). */
+/** A venue this account works on: Manager or Moderator (venue Managers 8 Dec, Moderators 18 Dec 2026). */
 export type ManagedVenue = {
   id: string;
+  role: "manager" | "moderator";
   name: string;
   slug: string;
   city_id: string;
@@ -180,21 +181,22 @@ export type ManagedVenue = {
   status: string;
 };
 
-/** Venues the account is the Manager of. */
+/** Venues the account is a Manager or Moderator of. Only Managers edit the venue itself;
+ *  both add and edit the venue's shows (Dina, 18 Dec 2026). */
 export const getMyVenues = cache(async (): Promise<ManagedVenue[]> => {
   const account = await requireAccount();
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("profile_access")
-    .select("venues(id, name, slug, city_id, area, address, website, map_url, instagram_url, facebook_url, logo_url, status, cities(name))")
+    .select("role, venues(id, name, slug, city_id, area, address, website, map_url, instagram_url, facebook_url, logo_url, status, cities(name))")
     .eq("account_id", account.id)
     .eq("status", "active")
-    .eq("role", "manager")
+    .in("role", ["manager", "moderator"])
     .not("venue_id", "is", null);
   if (error) console.error("getMyVenues", error.message);
-  type Raw = { venues: (Omit<ManagedVenue, "city"> & { cities: { name: string } | null }) | null };
+  type Raw = { role: ManagedVenue["role"]; venues: (Omit<ManagedVenue, "city" | "role"> & { cities: { name: string } | null }) | null };
   return ((data ?? []) as unknown as Raw[])
-    .flatMap((r) => (r.venues ? [r.venues] : []))
+    .flatMap((r) => (r.venues ? [{ ...r.venues, role: r.role }] : []))
     .map(({ cities, ...v }) => ({ ...v, city: cities?.name ?? "" }))
     .sort((a, b) => a.name.localeCompare(b.name));
 });

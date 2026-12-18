@@ -140,9 +140,7 @@ export async function grantAccountAccess(form: FormData): Promise<void> {
   if (
     (kind !== "comedian" && kind !== "group" && kind !== "venue") ||
     !UUID.test(profileId ?? "") ||
-    (role !== "manager" && role !== "moderator") ||
-    // Venues have Managers only, the same as venue claims.
-    (kind === "venue" && role !== "manager")
+    (role !== "manager" && role !== "moderator")
   ) {
     return back(form, "pick_page");
   }

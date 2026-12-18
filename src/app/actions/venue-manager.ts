@@ -26,7 +26,8 @@ export async function saveMyVenue(_prev: MyVenueState, form: FormData): Promise<
   const id = text(form.get("id"));
   if (!UUID.test(id)) return fail("not_found");
   const venue = (await getMyVenues()).find((v) => v.id === id);
-  if (!venue) return fail("forbidden");
+  // Only a venue's Managers change its details; Moderators work on its shows (Dina, 18 Dec 2026).
+  if (!venue || venue.role !== "manager") return fail("forbidden");
   const logo = logoChange(form);
   if (logo.kind === "bad") return fail("bad_logo");
 

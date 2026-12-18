@@ -17,7 +17,7 @@ async function Content({ params }: { params: PageProps<"/dashboard/venues/[id]">
   return (
     <>
       <div className="flex flex-col gap-1.5">
-        <p className="text-sm font-extrabold tracking-wider text-radar-purple/75 uppercase">Venue · Manager</p>
+        <p className="text-sm font-extrabold tracking-wider text-radar-purple/75 uppercase">Venue · {venue.role === "moderator" ? "Moderator" : "Manager"}</p>
         <h1 className="font-display text-[34px] leading-none break-words md:text-[46px]">{venue.name.toUpperCase()}</h1>
         <p className="flex flex-wrap gap-x-3 text-base text-radar-purple/80">
           <span>{venue.area ? `${venue.area}, ${venue.city}` : venue.city}</span>
@@ -30,6 +30,16 @@ async function Content({ params }: { params: PageProps<"/dashboard/venues/[id]">
       </div>
       {account.is_suspended ? (
         <ErrorNote stay>This account is suspended. Please contact comedyradarnetwork@gmail.com.</ErrorNote>
+      ) : venue.role === "moderator" ? (
+        // Moderators work on the venue's shows; only Managers change the venue's details (Dina, 18 Dec 2026).
+        <section className={`${card} flex flex-col gap-3`}>
+          <p className="text-base">
+            As a Moderator, you can add and edit this venue&apos;s shows. Only the venue&apos;s Managers can change its details and logo.
+          </p>
+          <Link href="/dashboard/shows" className="self-start text-sm font-extrabold underline">
+            Go to my shows
+          </Link>
+        </section>
       ) : (
         <MyVenueForm venue={venue} />
       )}
@@ -37,7 +47,8 @@ async function Content({ params }: { params: PageProps<"/dashboard/venues/[id]">
   );
 }
 
-/** A venue Manager edits their venue: everything except the name and city (Dina, 8 Dec 2026). */
+/** A venue Manager edits their venue: everything except the name and city (Dina, 8 Dec 2026).
+ *  A venue Moderator sees the venue and works on its shows (18 Dec 2026). */
 export default function MyVenuePage({ params }: PageProps<"/dashboard/venues/[id]">) {
   return (
     <div className="flex max-w-3xl flex-col gap-6">
