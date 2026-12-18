@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { DashNav, NavList } from "@/components/dashboard/dash-nav";
 import { RequestsCount, TopBar } from "@/components/dashboard/top-bar";
 import { Logo } from "@/components/logo";
+import { ActAsBar } from "@/components/dashboard/act-as-bar";
 
 export const metadata: Metadata = {
   title: { default: "Dashboard", template: "%s | Comedy Radar dashboard" },
@@ -32,6 +33,9 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
         </div>
       </aside>
       <div className="flex min-w-0 flex-col">
+        <Suspense fallback={null}>
+          <ActAsBar />
+        </Suspense>
         <header className="border-b border-radar-purple/10 bg-white px-[18px] py-3 md:px-8">
           <Suspense fallback={<div className="h-11" />}>
             <TopBar />

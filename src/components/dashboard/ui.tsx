@@ -70,6 +70,18 @@ export function NumberCard({ label, value, note, icon, tile, trend }: { label: s
   );
 }
 
+/** Number card with the icon tile on top, so six fit in one row (Admin > Accounts, Dina picked B, 18 Dec 2026). */
+export function TopNumberCard({ label, value, note, icon, tile }: { label: string; value: string; note?: string; icon: React.ReactNode; tile: string }) {
+  return (
+    <div className={`${card} flex flex-col gap-2 p-4!`}>
+      <span className={`inline-flex h-11 w-11 items-center justify-center rounded-[14px] text-radar-purple ${tile}`}>{icon}</span>
+      <span className="text-sm font-bold text-radar-purple/80">{label}</span>
+      <span className="font-display text-[32px] leading-none">{value}</span>
+      {note && <span className="text-xs text-radar-purple/70">{note}</span>}
+    </div>
+  );
+}
+
 export function StatTile({ label, value, note }: { label: string; value: number; note?: string }) {
   return (
     <div className={`${card} flex flex-col gap-1`}>
