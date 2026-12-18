@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Pagination } from "../pagination";
 import { ShowCard } from "../show-card";
 import { getCities } from "@/lib/data/home";
@@ -107,6 +108,10 @@ export async function ShowsListing({ searchParams, city }: { searchParams: SP; c
   const [{ shows, total }, cities, performers] = await Promise.all([getShowsPage(f), getCities(), getPerformerOptions()]);
   const c: Ctx = { f, base };
   const lockedCity = !!city;
+  // A city picked on All shows opens that city's own page, the address search engines
+  // index (Dina, 2026-12-18). The other filters come along.
+  const cityPage = (slug: string) => showsHref({ ...f, city: slug, country: null }, {}, `/shows/city/${slug}`);
+  if (!city && f.city && cities.filter((x) => x.slug === f.city).length === 1) redirect(cityPage(f.city));
   const fc: FilterCtx = {
     f,
     href: (change) => href(c, change),
@@ -115,6 +120,7 @@ export async function ShowsListing({ searchParams, city }: { searchParams: SP; c
     cities,
     performers,
     lockedCity,
+    cityHref: lockedCity ? undefined : cityPage,
     clearHref: clearAllHref(c, lockedCity),
     pastDates: false,
   };
