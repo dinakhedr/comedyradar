@@ -4,6 +4,7 @@ import { pickPosters } from "@/lib/posters";
 import { createPublicClient } from "@/lib/supabase/public";
 import { LISTING_CACHE, SHOW_COLUMNS } from "./home";
 import type { ShowRow } from "./types";
+import { comediansOnly } from "./group-names";
 
 export type Person = { id: string; name: string; slug: string; photo_url: string | null };
 
@@ -180,8 +181,8 @@ export async function getRelatedShows(
       : Promise.resolve({ data: [] }),
     db.from("v_upcoming_shows").select(SHOW_COLUMNS).neq("id", showId).eq("city_slug", citySlug).order("starts_at").limit(8),
   ]);
-  const fromPerformers = (mine.data ?? []) as unknown as ShowRow[];
+  const fromPerformers = (await comediansOnly((mine.data ?? []) as unknown as ShowRow[]));
   const taken = new Set(fromPerformers.map((s) => s.id));
-  const inCity = ((city.data ?? []) as unknown as ShowRow[]).filter((s) => !taken.has(s.id)).slice(0, 4);
+  const inCity = ((await comediansOnly((city.data ?? []) as unknown as ShowRow[]))).filter((s) => !taken.has(s.id)).slice(0, 4);
   return { fromPerformers, inCity };
 }

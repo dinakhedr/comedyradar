@@ -2,6 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { createPublicClient } from "@/lib/supabase/public";
 import { LISTING_CACHE, SHOW_COLUMNS } from "./home";
+import { comediansOnly } from "./group-names";
 import type { ShowRow } from "./types";
 
 /**
@@ -24,7 +25,7 @@ export async function getWeekShows(fromIso: string, toIso: string): Promise<Show
     .order("starts_at")
     .limit(200);
   if (error) console.error("getWeekShows", error.message);
-  return (data ?? []) as unknown as ShowRow[];
+  return (await comediansOnly((data ?? []) as unknown as ShowRow[]));
 }
 
 export type TrackComedian = {

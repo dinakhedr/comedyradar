@@ -3,6 +3,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { createPublicClient } from "@/lib/supabase/public";
 import { LISTING_CACHE, SHOW_COLUMNS } from "./home";
 import type { ShowRow } from "./types";
+import { comediansOnly } from "./group-names";
 
 export type VenueDetail = {
   id: string;
@@ -49,7 +50,7 @@ export async function getVenue(slug: string): Promise<VenueDetail | null> {
   return {
     ...v,
     city: { name: cities.name, slug: cities.slug, country_name: cities.countries.name, country_code: cities.countries.code },
-    shows: (upcoming.data ?? []) as unknown as ShowRow[],
+    shows: (await comediansOnly((upcoming.data ?? []) as unknown as ShowRow[])),
   };
 }
 

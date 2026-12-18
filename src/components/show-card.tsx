@@ -4,7 +4,7 @@ import { Fragment } from "react";
 import { VerifiedMark } from "./verified/verified-seal";
 import type { ShowRow } from "@/lib/data/types";
 import { showCardDate } from "@/lib/dates";
-import { cardBadge, isPastShow, lineupRest, pastBadge, performerHref, showCountry, showHref, type BadgeInfo } from "@/lib/show-display";
+import { cardActs, cardBadge, isPastShow, pastBadge, performerHref, showCountry, showHref, type BadgeInfo } from "@/lib/show-display";
 import { CountryFlag } from "./country-flag";
 import { CardPill } from "./badge";
 import { InfoIcon } from "./icons";
@@ -32,9 +32,8 @@ export function ShowCard({ show, now, badge: override }: { show: ShowRow; now: D
   const place = [show.venue_name, show.city_name].filter(Boolean).join(", ");
   // Whole lineup on one line, main act first (Dina, 2026-12-01, option A), only when
   // "Show all comedians equally" is ticked (2026-12-02); cut with "…" when long.
-  const rest = lineupRest(show);
-  // A show organiser's show (Dina, 2026-12-08) names only its comedians: they are the draw.
-  const lead = show.headliner_is_organiser && rest.length > 0 ? null : show.headliner_name;
+  // Only comedians, never a group, club or organiser (Dina, 2026-12-18).
+  const { lead, rest } = cardActs(show);
   const names = lead ? [lead, ...rest].join(", ") : rest.join(", ") || undefined;
 
   return (

@@ -118,6 +118,29 @@ export function lineupRest(show: Pick<ShowRow, "headliner_name" | "lineup_names"
   return names[0] === show.headliner_name ? names.slice(1) : names.filter((n) => n !== show.headliner_name);
 }
 
+/**
+ * Who a show card, list row or slide names (Dina, 2026-12-18): only comedians, never a group,
+ * club or show organiser. A comedian main act leads (linked), with the rest of the lineup when
+ * "Show all comedians equally" is ticked. When the main act is a group of any kind, the card
+ * names every comedian on the bill instead, or no one when none is tagged.
+ */
+export function cardActs(
+  show: Pick<ShowRow, "headliner_type" | "headliner_name" | "lineup_names" | "equal_lineup" | "headliner_is_organiser">,
+): { lead: string | null; rest: string[] } {
+  if (show.headliner_type === "group") {
+    return { lead: null, rest: (show.lineup_names ?? []).filter((n) => n !== show.headliner_name) };
+  }
+  return { lead: show.headliner_name, rest: lineupRest(show) };
+}
+
+/** Takes the given group names out of each row's lineup names (rows with no group are kept as they are). */
+export function dropGroupNames<T extends { lineup_names?: string[] | null; group_ids?: string[] | null }>(rows: T[], groupNames: string[]): T[] {
+  const groups = new Set(groupNames);
+  return rows.map((r) =>
+    (r.group_ids ?? []).length > 0 ? { ...r, lineup_names: (r.lineup_names ?? []).filter((n) => !groups.has(n)) } : r,
+  );
+}
+
 /** "A", "A and B", "A, B and C". */
 export function joinNames(names: string[]): string {
   if (names.length < 2) return names[0] ?? "";

@@ -158,7 +158,8 @@ export async function getOverviewPlus(profiles: ManagedProfile[], picked: Manage
     status: s.status,
     city_name: s.cities?.name ?? null,
     venue_name: s.venues?.name ?? null,
-    performers: (s.show_performers ?? []).map((p) => p.comedy_groups?.name ?? p.comedians?.name).filter((n): n is string => !!n),
+    // Only comedians, never a group, club or organiser (Dina, 2026-12-18).
+    performers: (s.show_performers ?? []).map((p) => p.comedians?.name).filter((n): n is string => !!n),
     poster: s.poster_tall_url || s.poster_url || null,
     hasBooking: !!(s.ticket_url?.trim() || s.booking_phone?.trim() || s.free_entry),
     views: s30.byShow.get(s.id)?.views ?? 0,

@@ -6,6 +6,7 @@ import { homeWindow, type HomeWhen } from "@/lib/home-filters";
 import { buildSpotlight, type SpotlightSlide } from "@/lib/spotlight";
 import type { City, ShowRow, TourRow, TrackItem } from "./types";
 import { PAGE_CACHE } from "@/lib/page-cache-life";
+import { comediansOnly } from "./group-names";
 
 // Public data refreshes every hour (Dina, 2026-12-16: was 10 minutes, raised to cut
 // Vercel CPU). Admin saves clear the cache at once (updateTag), so edits still show
@@ -109,7 +110,7 @@ export async function getComingUp(when: HomeWhen, city: string | null, limit: nu
     else if (country) past = past.eq("country_code", country);
     const { data, error } = await past.order("starts_at", { ascending: false }).limit(limit);
     if (error) console.error("getComingUp past", error.message);
-    return (data ?? []) as unknown as ShowRow[];
+    return (await comediansOnly((data ?? []) as unknown as ShowRow[]));
   }
   // No chip picked: the next shows whatever their date (no "this month" limit).
   const { from, to } = homeWindow(when, new Date());
@@ -124,7 +125,7 @@ export async function getComingUp(when: HomeWhen, city: string | null, limit: nu
   else if (country) q = q.eq("country_code", country);
   const { data, error } = await q.order("starts_at").limit(limit);
   if (error) console.error("getComingUp", error.message);
-  return (data ?? []) as unknown as ShowRow[];
+  return (await comediansOnly((data ?? []) as unknown as ShowRow[]));
 }
 
 /** Spotlight slides: active placements, then the fallback (section 9). */
@@ -138,7 +139,7 @@ export async function getSpotlight(slots: number): Promise<SpotlightSlide<ShowRo
   const placements = await db.from("v_spotlight").select(`priority, is_paid, ${SHOW_COLUMNS}`).limit(slots);
   if (placements.error) console.error("getSpotlight", placements.error.message);
   return buildSpotlight({
-    placements: (placements.data ?? []) as unknown as (ShowRow & { priority: number })[],
+    placements: await comediansOnly((placements.data ?? []) as unknown as (ShowRow & { priority: number })[]),
     slots,
   });
 }

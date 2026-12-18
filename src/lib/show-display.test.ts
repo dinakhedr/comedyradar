@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ShowRow } from "@/lib/data/types";
-import { cardBadge, countryLabel, pastBadge, showCountry, joinNames, lineupRest, placeBadge, typeBadge } from "./show-display";
+import { cardActs, cardBadge, countryLabel, dropGroupNames, pastBadge, showCountry, joinNames, lineupRest, placeBadge, typeBadge } from "./show-display";
 
 const show = (over: Partial<ShowRow> = {}): ShowRow => ({
   id: "1", slug: "s", title: "T", starts_at: "2026-12-01T18:00:00Z", status: "published", zone: "local",
@@ -63,5 +63,25 @@ describe("lineup on the card", () => {
     expect(joinNames(["A"])).toBe("A");
     expect(joinNames(["A", "B"])).toBe("A and B");
     expect(joinNames(["A", "B", "C"])).toBe("A, B and C");
+  });
+});
+
+describe("comedians only on cards (Dina, 2026-12-18)", () => {
+  it("never names a group, club or organiser main act", () => {
+    const room = show({ headliner_type: "group", headliner_is_organiser: true, headliner_name: "ROOM Art Space", lineup_names: ["ROOM Art Space", "Hakeem Diab", "Mai Sabry"] });
+    expect(cardActs(room)).toEqual({ lead: null, rest: ["Hakeem Diab", "Mai Sabry"] });
+    const club = show({ headliner_type: "group", headliner_is_club: true, equal_lineup: false, headliner_name: "Konafa Comedy Night", lineup_names: ["Ali ElRashidy"] });
+    expect(cardActs(club)).toEqual({ lead: null, rest: ["Ali ElRashidy"] });
+    expect(cardActs(show({ headliner_type: "group", headliner_name: "Troupe", lineup_names: ["Troupe"] }))).toEqual({ lead: null, rest: [] });
+  });
+  it("keeps a comedian main act first", () => {
+    expect(cardActs(show({ headliner_name: "A", lineup_names: ["A", "B"] }))).toEqual({ lead: "A", rest: ["B"] });
+    expect(cardActs(show({ equal_lineup: false, headliner_name: "A", lineup_names: ["A", "B"] }))).toEqual({ lead: "A", rest: [] });
+  });
+  it("takes group names out of rows that have a group on the bill", () => {
+    const rows = [show({ group_ids: ["g"], lineup_names: ["A", "Konafa Comedy Night", "B"] }), show({ lineup_names: ["Konafa Comedy Night"] })];
+    const out = dropGroupNames(rows, ["Konafa Comedy Night"]);
+    expect(out[0].lineup_names).toEqual(["A", "B"]);
+    expect(out[1]).toBe(rows[1]);
   });
 });

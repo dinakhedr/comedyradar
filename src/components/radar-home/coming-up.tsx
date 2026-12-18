@@ -4,7 +4,7 @@ import { getWeekShows } from "@/lib/data/radar-home";
 import type { ShowRow } from "@/lib/data/types";
 import { cairoMidnight, cairoParts, formatTime } from "@/lib/dates";
 import { hasArabic } from "@/lib/seo";
-import { joinNames, lineupRest, showCountry, showHref } from "@/lib/show-display";
+import { cardActs, joinNames, showCountry, showHref } from "@/lib/show-display";
 import { WeekScan, type ScanCard, type ScanDay } from "./week-scan";
 import { pageNow } from "@/lib/page-clock";
 
@@ -49,7 +49,9 @@ function toCard(show: ShowRow, todayKey: string): ScanCard {
   const starts = new Date(show.starts_at);
   const p = cairoParts(starts);
   const tonight = `${p.year}-${p.month}-${p.day}` === todayKey;
-  const who = show.headliner_name ? joinNames([show.headliner_name, ...lineupRest(show)]) : "";
+  // Only comedians, never a group, club or organiser (Dina, 2026-12-18).
+  const acts = cardActs(show);
+  const who = joinNames(acts.lead ? [acts.lead, ...acts.rest] : acts.rest);
   return {
     id: show.id,
     href: showHref(show),

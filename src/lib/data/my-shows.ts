@@ -230,9 +230,10 @@ export async function getMyShows(f: ShowsListFilters): Promise<ShowsList> {
       city_name: s.cities?.name ?? null,
       venue_name: s.venues?.name ?? null,
       tour_name: s.tours?.name ?? null,
+      // Only comedians, never a group, club or organiser (Dina, 2026-12-18).
       performers: [...(s.show_performers ?? [])]
         .sort((a, b) => a.billing_order - b.billing_order)
-        .map((p) => p.comedy_groups?.name ?? p.comedians?.name)
+        .map((p) => p.comedians?.name)
         .filter((n): n is string => !!n),
       clicks: stats.clicksByShow.get(s.id) ?? 0,
     } satisfies ListedShow,

@@ -2,6 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { createPublicClient } from "@/lib/supabase/public";
 import { LISTING_CACHE, SHOW_COLUMNS } from "./home";
+import { comediansOnly } from "./group-names";
 import type { ShowRow } from "./types";
 
 /** Past shows on a comedian, group or venue page: 4 at first, up to this many after "Show more past shows". */
@@ -43,5 +44,5 @@ export async function getPastShows(of: PastFor, all: boolean): Promise<PastShows
   }
   const { data, error, count } = await q.order("starts_at", { ascending: false }).limit(all ? PAST_ALL : PAST_PREVIEW);
   if (error) console.error("getPastShows", error.message);
-  return { shows: (data ?? []) as unknown as ShowRow[], total: count ?? 0 };
+  return { shows: (await comediansOnly((data ?? []) as unknown as ShowRow[])), total: count ?? 0 };
 }

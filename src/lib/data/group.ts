@@ -5,6 +5,7 @@ import { cleanStyles, isGroupLanguage, type GroupLanguage, type GroupStyle } fro
 import { LISTING_CACHE, SHOW_COLUMNS } from "./home";
 import type { Person } from "./show";
 import type { ShowRow, TourRow } from "./types";
+import { comediansOnly } from "./group-names";
 
 export type Socials = {
   website_url?: string | null;
@@ -100,7 +101,7 @@ export async function getGroup(slug: string): Promise<GroupDetail | null> {
   ]);
 
   // Solo shows: shows a member performs in that are not this group's shows.
-  const solo = ((memberShows.data ?? []) as unknown as ShowRow[]).filter((s) => !(s.group_ids ?? []).includes(g.id));
+  const solo = ((await comediansOnly((memberShows.data ?? []) as unknown as ShowRow[]))).filter((s) => !(s.group_ids ?? []).includes(g.id));
   const hostIds = new Set(
     ((hosts.data ?? []) as unknown as { comedian_id: string; podcasts: { status: string } }[])
       .filter((h) => h.podcasts?.status === "published")
@@ -135,7 +136,7 @@ export async function getGroup(slug: string): Promise<GroupDetail | null> {
       solo_count: solo.filter((s) => (s.comedian_ids ?? []).includes(m.id)).length,
       hosts_podcast: hostIds.has(m.id),
     })),
-    shows: (groupShows.data ?? []) as unknown as ShowRow[],
+    shows: (await comediansOnly((groupShows.data ?? []) as unknown as ShowRow[])),
     tours: (tours.data ?? []) as unknown as TourRow[],
     soloShows,
   };

@@ -6,6 +6,7 @@ import { trackSpotlightClick } from "@/lib/analytics";
 import type { ShowRow } from "@/lib/data/types";
 import { formatShowDate } from "@/lib/dates";
 import {
+  cardActs,
   performerHref,
   showHref,
   signalBadge,
@@ -210,6 +211,8 @@ function Slide({
   const signal = signalBadge(show);
   const type = typeBadge(show);
   const performer = performerHref(show);
+  // Only comedians, never a group, club or organiser (Dina, 2026-12-18).
+  const acts = cardActs(show);
   const place = [show.venue_name, show.city_name].filter(Boolean).join(", ");
 
   return (
@@ -249,15 +252,17 @@ function Slide({
             <bdi lang={langOf(show.title)}>{show.title}</bdi>
           </Link>
         </h3>
-        {show.headliner_name && (
+        {(acts.lead || acts.rest.length > 0) && (
           <p className="text-base font-extrabold text-spotlight-yellow md:text-xl">
-            {performer ? (
-              <Link href={performer} className="hover:underline">
-                {show.headliner_name}
-              </Link>
-            ) : (
-              show.headliner_name
-            )}
+            {acts.lead &&
+              (performer ? (
+                <Link href={performer} className="hover:underline">
+                  {acts.lead}
+                </Link>
+              ) : (
+                acts.lead
+              ))}
+            {acts.rest.length > 0 && `${acts.lead ? ", " : ""}${acts.rest.join(", ")}`}
           </p>
         )}
         <p className="text-small text-lavender-text md:text-[17px] md:leading-relaxed">
