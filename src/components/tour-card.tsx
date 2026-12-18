@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { TourRow } from "@/lib/data/types";
 import { formatMonthRange } from "@/lib/dates";
 import { Badge } from "./badge";
+import { VerifiedMark } from "./verified/verified-seal";
 import { PosterImage } from "./placeholder-image";
 import { langOf } from "@/lib/seo";
 import { GROUP_TAG, GROUP_TONE, groupKind } from "@/lib/group-kind";
@@ -36,6 +37,7 @@ export function TourCard({ tour }: { tour: TourRow }) {
           >
             {tour.owner_name}
           </Link>
+          <VerifiedMark kind={tour.owner_type} slug={tour.owner_slug} size={20} className="ml-2" />
         </h3>
         <p className="text-small font-bold text-spotlight-yellow md:text-[15px]"><bdi lang={langOf(tour.name)}>{tour.name}</bdi></p>
         <p className="text-[13px] text-lavender-text md:text-small">

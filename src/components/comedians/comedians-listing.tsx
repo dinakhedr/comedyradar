@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Badge } from "../badge";
+import { VerifiedMark } from "../verified/verified-seal";
 import { SearchIcon } from "../icons";
 import { Pagination } from "../pagination";
 import { CountryFlag } from "../country-flag";
@@ -42,6 +43,7 @@ function ComedianCard({ c }: { c: ComedianListItem }) {
           <Link href={`/comedians/${c.slug}`} className="after:absolute after:inset-0 hover:text-spotlight-yellow">
             {c.name}
           </Link>
+          <VerifiedMark kind="comedian" slug={c.slug} size={17} className="ml-1.5" />
         </h2>
         <p className="text-xs text-lavender-text md:text-small">
           {group ? (

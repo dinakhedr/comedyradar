@@ -10,6 +10,7 @@ import { CountryFlag } from "@/components/country-flag";
 import { CoverImage } from "@/components/placeholder-image";
 import { ShareButton } from "@/components/share-button";
 import { ShowCard } from "@/components/show-card";
+import { VerifiedHeaderMark } from "@/components/verified/verified-seal";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { ClaimPageBox } from "@/components/claim-page-box";
@@ -163,7 +164,11 @@ async function GroupContent({
                   </div>
                 )}
               </div>
-              <h1 className="font-display text-[44px] leading-none md:text-[64px]">{g.name}</h1>
+              <div className="flex items-center gap-2.5 md:gap-4">
+                <h1 className="font-display text-[44px] leading-none md:text-[64px]">{g.name}</h1>
+                <VerifiedHeaderMark kind="group" slug={g.slug} size={30} className="md:hidden" />
+                <VerifiedHeaderMark kind="group" slug={g.slug} size={46} className="hidden md:inline-flex" />
+              </div>
               {g.name_ar && (
                 <p dir="rtl" lang="ar" className="self-start text-lg font-bold text-lavender">
                   {g.name_ar}

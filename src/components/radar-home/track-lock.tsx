@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { VerifiedMark } from "../verified/verified-seal";
 import { useEffect, useState } from "react";
 import { trackTrackClick } from "@/lib/analytics";
 import type { TrackComedian } from "@/lib/data/radar-home";
@@ -83,7 +84,10 @@ export function TrackLock({ people, seconds = 1.9 }: { people: TrackComedian[]; 
               <i className="rh-ct-ov" aria-hidden="true" />
               <i className="rh-ct-ov sh" aria-hidden="true" />
             </span>
-            <span className="rh-ct-nm">{p.name}</span>
+            <span className="rh-ct-nm">
+              {p.name}
+              <VerifiedMark kind="comedian" slug={p.slug} size={15} className="ml-1" />
+            </span>
             {p.country_name && (
               <span className="rh-ct-cty">
                 <svg width="12" height="14" viewBox="0 0 12 14" aria-hidden="true">

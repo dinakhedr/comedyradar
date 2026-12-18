@@ -10,6 +10,7 @@ import { TicketClickTracker } from "@/components/page-tracker";
 import { consentDefaultsScript } from "@/lib/consent";
 import { SITE_URL } from "@/lib/site";
 import { backupImage } from "@/lib/seo";
+import { VerifiedData } from "@/components/verified/verified-data";
 
 const luckiestGuy = Luckiest_Guy({
   variable: "--font-luckiest-guy",
@@ -80,7 +81,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             {gaOptOutScript(GA_ID) + consentDefaultsScript()}
           </Script>
         )}
-        {children}
+        {/* Verified seal (Dina, 2026-12-19): which pages are verified, for every name on the site. */}
+        <VerifiedData>{children}</VerifiedData>
         <TicketClickTracker />
         <Analytics />
       </body>

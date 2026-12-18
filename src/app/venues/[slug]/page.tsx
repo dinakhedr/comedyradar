@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { VerifiedHeaderMark } from "@/components/verified/verified-seal";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
 import { Badge } from "@/components/badge";
@@ -133,7 +134,11 @@ async function VenueContent({
                 {venuePlace(v.area, v.city.name)}, {v.city.country_name}
               </Badge>
             </div>
-            <h1 className="font-display text-[40px] leading-none md:text-[60px]">{v.name}</h1>
+            <div className="flex items-center gap-2.5 md:gap-4">
+              <h1 className="font-display text-[40px] leading-none md:text-[60px]">{v.name}</h1>
+              <VerifiedHeaderMark kind="venue" slug={v.slug} size={30} className="md:hidden" />
+              <VerifiedHeaderMark kind="venue" slug={v.slug} size={44} className="hidden md:inline-flex" />
+            </div>
             {v.name_ar && (
               <p dir="rtl" lang="ar" className="self-start text-lg font-bold text-lavender">
                 {v.name_ar}

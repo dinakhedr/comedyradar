@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Badge } from "../badge";
+import { VerifiedMark } from "../verified/verified-seal";
 import { SearchIcon } from "../icons";
 import { PosterImage } from "../placeholder-image";
 import { FilterSheet, NavSelect, type NavOption } from "../shows/nav-controls";
@@ -68,6 +69,7 @@ function TourGridCard({ tour }: { tour: TourListItem }) {
           <Link href={ownerHref} className="hover:text-spotlight-yellow">
             {tour.owner_name}
           </Link>
+          <VerifiedMark kind={tour.owner_type} slug={tour.owner_slug} size={20} className="ml-2" />
         </h2>
         <p className="text-sm font-bold text-spotlight-yellow md:text-[15px]">
           <Link href={`/tours/${tour.slug}`} className="hover:underline">

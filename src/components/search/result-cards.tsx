@@ -1,9 +1,11 @@
 import Link from "next/link";
+
 import type { SearchComedian, SearchGroup, SearchVenue } from "@/lib/data/search";
 import type { TourRow } from "@/lib/data/types";
 import { formatShowDate } from "@/lib/dates";
 import { plural } from "@/lib/search";
 import { Badge } from "../badge";
+import { VerifiedMark } from "../verified/verified-seal";
 import { ChevronRight } from "../icons";
 import { CoverImage, PosterImage } from "../placeholder-image";
 import { langOf } from "@/lib/seo";
@@ -39,6 +41,7 @@ export function GroupResult({ group, best = false }: { group: SearchGroup; best?
         </div>
         <span className="truncate font-display text-[22px] leading-tight group-hover:text-spotlight-yellow md:text-[34px]">
           {group.name}
+          <VerifiedMark kind="group" slug={group.slug} size={22} className="ml-2" />
         </span>
         <span className="text-[13px] text-lavender-text md:text-[15px]">{groupLine(group)}</span>
       </div>
@@ -67,6 +70,7 @@ export function ComedianResult({ comedian, index }: { comedian: SearchComedian; 
       </span>
       <span className="text-[15px] leading-tight font-extrabold group-hover:text-spotlight-yellow md:text-base">
         {comedian.name}
+        <VerifiedMark kind="comedian" slug={comedian.slug} size={15} className="ml-1" />
       </span>
       <span className="text-xs text-lavender-text">{sub}</span>
     </Link>
@@ -90,6 +94,7 @@ export function BestComedianResult({ comedian }: { comedian: SearchComedian }) {
         </div>
         <span className="truncate font-display text-[22px] leading-tight group-hover:text-spotlight-yellow md:text-[34px]">
           {comedian.name}
+          <VerifiedMark kind="comedian" slug={comedian.slug} size={22} className="ml-2" />
         </span>
         <span className="text-[13px] text-lavender-text md:text-[15px]">{sub}</span>
       </div>
@@ -148,7 +153,10 @@ export function VenueResult({ venue }: { venue: SearchVenue }) {
       className="group flex flex-col gap-1 rounded-[18px] bg-radar-plum p-4"
     >
       <Badge tone="outline">Venue</Badge>
-      <span className="mt-1 text-base font-extrabold group-hover:text-spotlight-yellow">{venue.name}</span>
+      <span className="mt-1 text-base font-extrabold group-hover:text-spotlight-yellow">
+        {venue.name}
+        <VerifiedMark kind="venue" slug={venue.slug} size={15} className="ml-1" />
+      </span>
       {venue.city_name && <span className="text-[13px] text-lavender-text">{venue.city_name}</span>}
     </Link>
   );

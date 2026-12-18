@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Badge } from "../badge";
+import { VerifiedMark } from "../verified/verified-seal";
 import { SearchIcon } from "../icons";
 import { Avatar } from "../lineup-card";
 import { CountryFlag } from "../country-flag";
@@ -53,6 +54,7 @@ function GroupCard({ g }: { g: GroupListItem }) {
           <Link href={`/groups/${g.slug}`} className="hover:text-spotlight-yellow">
             {g.name}
           </Link>
+          <VerifiedMark kind="group" slug={g.slug} size={22} className="ml-2" />
         </h2>
         {g.members.length > 0 && (
           <div className="flex items-center gap-2.5">

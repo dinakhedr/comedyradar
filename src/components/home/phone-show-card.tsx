@@ -8,6 +8,8 @@ import { CardPill } from "../badge";
 import { TicketIcon } from "../icons";
 import { PosterImage } from "../placeholder-image";
 import { EndedTag } from "../show-card";
+import { Fragment } from "react";
+import { VerifiedMark } from "../verified/verified-seal";
 
 // The Coming up section carries data-view="list" or "grid" (List / Grid switch); the
 // group-data-[view=grid]/cu classes are the Grid look. Written out in full so Tailwind finds them.
@@ -105,15 +107,25 @@ export function PhoneShowCard({ show, now }: { show: ShowRow; now: Date }) {
         </h3>
         {(lead || rest.length > 0) && (
           <p className={`truncate text-[13px] text-lavender-text group-data-[view=grid]/cu:text-xs`}>
-            {lead &&
-              (performer ? (
-                <Link href={performer} className="hover:underline">
-                  {lead}
-                </Link>
-              ) : (
-                lead
-              ))}
-            {rest.length > 0 && `${lead ? ", " : ""}${rest.join(", ")}`}
+            {lead && (
+              <>
+                {performer ? (
+                  <Link href={performer} className="hover:underline">
+                    {lead}
+                  </Link>
+                ) : (
+                  lead
+                )}
+                <VerifiedMark kind={show.headliner_type} slug={show.headliner_slug} name={lead} size={13} className="ml-1" />
+              </>
+            )}
+            {rest.map((n, i) => (
+              <Fragment key={`${n}-${i}`}>
+                {lead || i > 0 ? ", " : ""}
+                {n}
+                <VerifiedMark name={n} size={13} className="ml-1" />
+              </Fragment>
+            ))}
           </p>
         )}
         <p className={`truncate text-[13px] text-lavender-text group-data-[view=grid]/cu:text-xs`}>
