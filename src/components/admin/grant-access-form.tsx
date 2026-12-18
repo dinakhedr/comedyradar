@@ -21,7 +21,7 @@ const outlineBtn =
 /**
  * Admin > Accounts > one account: "Give access to a page" (Dina, 18 Dec 2026).
  * Pick the type of page first (Comedian, Group or Venue), then the page, so groups and venues are as easy
- * to find as comedians. Venues have Managers only, the same as when someone claims a venue.
+ * to find as comedians. Every type takes Manager or Moderator (venue Moderators, 18 Dec 2026).
  */
 export function GrantAccessForm({
   accountId,
@@ -82,27 +82,16 @@ export function GrantAccessForm({
           </select>
         </div>
         <div className="flex w-40 flex-col gap-1">
-          {kind === "venue" ? (
-            <>
-              <span className="text-sm font-extrabold">Role</span>
-              <input type="hidden" name="role" value="manager" />
-              <span className="flex min-h-12 items-center rounded-button bg-white/60 px-4 text-base">{ROLE_LABELS.manager}</span>
-            </>
-          ) : (
-            <>
-              <label htmlFor="acc-grant-role" className="text-sm font-extrabold">
-                Role
-              </label>
-              <select id="acc-grant-role" name="role" defaultValue="manager" className={`${inputCls} bg-white`}>
-                <option value="manager">{ROLE_LABELS.manager}</option>
-                <option value="moderator">{ROLE_LABELS.moderator}</option>
-              </select>
-            </>
-          )}
+          <label htmlFor="acc-grant-role" className="text-sm font-extrabold">
+            Role
+          </label>
+          <select id="acc-grant-role" name="role" defaultValue="manager" className={`${inputCls} bg-white`}>
+            <option value="manager">{ROLE_LABELS.manager}</option>
+            <option value="moderator">{ROLE_LABELS.moderator}</option>
+          </select>
         </div>
         <SubmitButton className={outlineBtn}>Give access</SubmitButton>
       </div>
-      {kind === "venue" && <p className="text-xs text-radar-purple/70">Venues have Managers only, the same as when someone claims a venue.</p>}
     </form>
   );
 }

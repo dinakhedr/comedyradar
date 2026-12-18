@@ -155,8 +155,7 @@ async function ClaimDetail({ item, tab }: { item: ReviewItem; tab: ReviewTab }) 
           <legend className="sr-only">Decision</legend>
           {[
             ["manager", "Approve as Manager"],
-            // Venues get Managers only (8 Dec 2026).
-            ...(isVenue ? [] : [["moderator", "Approve as Moderator"]]),
+            ["moderator", "Approve as Moderator"],
             ["more_proof", "Ask for more proof"],
             ["reject", "Reject"],
           ].map(([v, l], i) => (

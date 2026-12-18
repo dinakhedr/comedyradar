@@ -52,11 +52,12 @@ async function Content({ searchParams }: { searchParams: PageProps<"/dashboard/p
                 </span>
                 <span className="flex min-w-0 flex-col gap-1">
                   <span className="truncate font-extrabold">{v.name}</span>
-                  <span className="text-sm text-radar-purple/75">Venue · {v.city} · Manager</span>
+                  <span className="text-sm text-radar-purple/75">Venue · {v.city} · {v.role === "moderator" ? "Moderator" : "Manager"}</span>
                   <span className="flex flex-wrap items-center gap-2">
                     {v.status !== "published" && <StatusPill status="pending" label="Not live" />}
                     <Link href={`/dashboard/venues/${v.id}`} className="text-sm font-extrabold underline">
-                      Edit<span className="sr-only"> {v.name}</span>
+                      {v.role === "moderator" ? "Open" : "Edit"}
+                      <span className="sr-only"> {v.name}</span>
                     </Link>
                     {v.status === "published" && (
                       <Link href={`/venues/${v.slug}`} className="text-sm font-extrabold underline">
