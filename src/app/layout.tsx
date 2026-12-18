@@ -49,11 +49,11 @@ const lalezar = localFont({
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Stand-up comedy in Cairo this month | Comedy Radar",
+    default: "Comedy Radar Egypt: stand-up comedy shows in Cairo, Giza and Alexandria",
     template: "%s | Comedy Radar",
   },
   description:
-    "If it's live and it's funny, it's on the radar. Every stand-up show in Egypt, Egyptian comedians on tour and visiting comedians, in one place.",
+    "If it's live and it's funny, it's on the radar. Every stand-up show in Egypt, the Middle East, Europe and the USA, in one place.",
   manifest: "/site.webmanifest",
   // Pages that set no openGraph of their own share the homepage image.
   openGraph: {

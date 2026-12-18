@@ -1,10 +1,12 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Pagination } from "../pagination";
 import { ShowCard } from "../show-card";
 import { getCities } from "@/lib/data/home";
 import { getPerformerOptions, getShowsPage } from "@/lib/data/shows";
 import type { City, ShowRow } from "@/lib/data/types";
-import { cardBadge, type BadgeInfo } from "@/lib/show-display";
+import { cardBadge, showHref, type BadgeInfo } from "@/lib/show-display";
+import { itemListJsonLd, jsonLdHtml } from "@/lib/seo";
 import {
   parseShowsFilters,
   SHOWS_PER_PAGE,
@@ -106,6 +108,10 @@ export async function ShowsListing({ searchParams, city }: { searchParams: SP; c
   const [{ shows, total }, cities, performers] = await Promise.all([getShowsPage(f), getCities(), getPerformerOptions()]);
   const c: Ctx = { f, base };
   const lockedCity = !!city;
+  // A city picked on All shows opens that city's own page, the address search engines
+  // index (Dina, 2026-12-18). The other filters come along.
+  const cityPage = (slug: string) => showsHref({ ...f, city: slug, country: null }, {}, `/shows/city/${slug}`);
+  if (!city && f.city && cities.filter((x) => x.slug === f.city).length === 1) redirect(cityPage(f.city));
   const fc: FilterCtx = {
     f,
     href: (change) => href(c, change),
@@ -114,6 +120,7 @@ export async function ShowsListing({ searchParams, city }: { searchParams: SP; c
     cities,
     performers,
     lockedCity,
+    cityHref: lockedCity ? undefined : cityPage,
     clearHref: clearAllHref(c, lockedCity),
     pastDates: false,
   };
@@ -128,7 +135,7 @@ export async function ShowsListing({ searchParams, city }: { searchParams: SP; c
           <h1 className="font-display text-[40px] leading-none tracking-[1.5px] md:text-[56px] md:tracking-[2px]">
             {city ? (
               <>
-                SHOWS IN <span className="text-spotlight-yellow">{city.name.toUpperCase()}</span>
+                STAND-UP COMEDY IN <span className="text-spotlight-yellow">{city.name.toUpperCase()}</span>
               </>
             ) : (
               <>
@@ -138,7 +145,27 @@ export async function ShowsListing({ searchParams, city }: { searchParams: SP; c
           </h1>
           <ViewSwitch view="list" listHref={href(c)} calendarHref={calendarHrefFromList(f)} className="w-full md:w-auto" />
         </div>
+        {city && (
+          // A short line for people and search engines on what the city page holds (SEO task, 2026-12-18).
+          <p className="mt-3 max-w-[720px] text-small leading-relaxed text-lavender-text md:mt-4 md:text-[15px]">
+            Every upcoming stand-up comedy show in {city.name}, in one place: dates, venues, comedians and ticket
+            links. Pick a date or a comedian below, or switch to the calendar to plan your month.
+          </p>
+        )}
       </section>
+      {shows.length > 0 && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: jsonLdHtml(
+              itemListJsonLd(
+                city ? `Stand-up comedy shows in ${city.name}` : "Comedy shows",
+                shows.map((s) => ({ name: s.title, path: showHref(s) })),
+              ),
+            ),
+          }}
+        />
+      )}
 
       <FilterNav>
       <div className={`${container} flex flex-col pb-10 lg:flex-row lg:items-start lg:gap-6`}>

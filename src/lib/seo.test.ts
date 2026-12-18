@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  breadcrumbJsonLd,
+  itemListJsonLd,
+  nameWithArabic,
+  showPageTitle,
   PAST_SHOW_DAYS,
   BLOCKED_AI_BOTS,
   ROBOTS_DISALLOW,
@@ -64,7 +68,7 @@ describe("structured data", () => {
   it("describes Comedy Radar with its Instagram and a search box", () => {
     const [org, site] = siteJsonLd() as unknown as [Record<string, unknown>, Record<string, unknown>];
     expect(org["@type"]).toBe("Organization");
-    expect(org.sameAs).toEqual(["https://instagram.com/comedy_radar"]);
+    expect(org.sameAs).toEqual(["https://instagram.com/comedy_radar", "https://linktr.ee/comedyradar"]);
     expect(site["@type"]).toBe("WebSite");
     expect(JSON.stringify(site.potentialAction)).toContain("/search?q={search_term_string}");
   });
@@ -96,5 +100,30 @@ describe("sitemap and robots", () => {
   it("keeps AI training robots out but never Google or ChatGPT search", () => {
     expect(BLOCKED_AI_BOTS).toEqual(expect.arrayContaining(["GPTBot", "meta-externalagent"]));
     for (const ok of ["Googlebot", "OAI-SearchBot", "ChatGPT-User"]) expect(BLOCKED_AI_BOTS).not.toContain(ok);
+  });
+});
+
+describe("search titles (SEO task, 2026-12-18)", () => {
+  it("adds the Arabic name only when it differs", () => {
+    expect(nameWithArabic("Ali Kandil", "علي قنديل")).toBe("Ali Kandil (علي قنديل)");
+    expect(nameWithArabic("Ali Kandil", null)).toBe("Ali Kandil");
+    expect(nameWithArabic("Ali Kandil", "  ")).toBe("Ali Kandil");
+  });
+
+  it("puts the show's own name before the comedian", () => {
+    expect(showPageTitle("Laugh Lab", "Ali Kandil", "Cairo", "Fri 18 Dec")).toBe(
+      "Laugh Lab: Ali Kandil live in Cairo, Fri 18 Dec",
+    );
+    expect(showPageTitle("ali kandil", "Ali Kandil", "Cairo", "Fri 18 Dec")).toBe("Ali Kandil live in Cairo, Fri 18 Dec");
+    expect(showPageTitle("Open Mic", null, "Giza", "Sat 19 Dec")).toBe("Open Mic: Giza, Sat 19 Dec");
+  });
+
+  it("numbers breadcrumbs and list items from 1 with full addresses", () => {
+    const b = breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Shows", path: "/shows" }]);
+    expect(b.itemListElement[1]).toMatchObject({ position: 2, name: "Shows" });
+    expect(b.itemListElement[1].item).toMatch(/^https:\/\/.+\/shows$/);
+    const l = itemListJsonLd("Shows", [{ name: "A", path: "/shows/a" }]);
+    expect(l.numberOfItems).toBe(1);
+    expect(l.itemListElement[0].url).toMatch(/\/shows\/a$/);
   });
 });

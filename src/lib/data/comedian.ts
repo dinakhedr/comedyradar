@@ -23,6 +23,8 @@ export type ComedianGroup = Person & { members: Person[]; member_count: number; 
 export type ComedianDetail = Socials & {
   id: string;
   name: string;
+  /** Name in Arabic letters, when stored (shown under the name and given to search engines). */
+  name_ar: string | null;
   slug: string;
   bio: string | null;
   photo_url: string | null;
@@ -66,7 +68,7 @@ export async function getComedian(slug: string): Promise<ComedianDetail | null> 
   const { data, error } = await db
     .from("comedians")
     .select(
-      "id, name, slug, bio, photo_url, website_url, instagram_url, tiktok_url, youtube_url, facebook_url, countries(code, name), " +
+      "id, name, name_ar, slug, bio, photo_url, website_url, instagram_url, tiktok_url, youtube_url, facebook_url, countries(code, name), " +
         `group_members(left_on, comedy_groups(${PERSON}, group_members(display_order, left_on, comedians(${PERSON})))), ` +
         "podcast_hosts(podcasts(id, name, slug, description, cover_url, apple_podcasts_url, spotify_url, anghami_url, " +
         `podu_url, youtube_url, is_active, status, podcast_hosts(display_order, comedians(${PERSON}))))`,
@@ -79,6 +81,7 @@ export async function getComedian(slug: string): Promise<ComedianDetail | null> 
   const c = data as unknown as Socials & {
     id: string;
     name: string;
+    name_ar: string | null;
     slug: string;
     bio: string | null;
     photo_url: string | null;
@@ -132,6 +135,7 @@ export async function getComedian(slug: string): Promise<ComedianDetail | null> 
   return {
     id: c.id,
     name: c.name,
+    name_ar: c.name_ar?.trim() || null,
     slug: c.slug,
     bio: c.bio,
     photo_url: c.photo_url,

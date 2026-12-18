@@ -8,7 +8,7 @@ import { pageOpenGraph } from "@/lib/seo";
 
 const title = "About";
 const description =
-  "Comedy Radar puts every live stand-up show in Egypt in one place: local shows, Egyptian comedians on tour and visiting comedians.";
+  "Comedy Radar puts every live stand-up show in Egypt, the Middle East, Europe and the USA in one place.";
 
 export const metadata: Metadata = {
   title,

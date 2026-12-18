@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { Suspense } from "react";
+import { RadarCityBand } from "./city-band";
 import { RadarComingUp, RadarComingUpSkeleton } from "./coming-up";
 import { RadarHero } from "./hero";
 import { RadarNewsletter } from "./newsletter";
@@ -52,6 +53,7 @@ export function RadarHome() {
     <main className="rh">
       <Band n={0}>
         <RadarHero />
+        <RadarCityBand />
       </Band>
       <span id="shows" aria-hidden="true" />
       <Band n={1}>

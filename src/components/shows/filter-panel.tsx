@@ -38,6 +38,8 @@ export type FilterCtx = {
   performers: PerformerOption[];
   /** /shows/city/[city]: the city is part of the path. */
   lockedCity: boolean;
+  /** List view: where picking a city goes (its own city page, SEO task 2026-12-18). */
+  cityHref?: (slug: string) => string;
   clearHref: string;
   /** The calendar can show past days, so Pick dates may start before today. */
   pastDates: boolean;
@@ -188,7 +190,7 @@ function CityControl({ c, id }: { c: FilterCtx; id: string }) {
       value: city.slug,
       label: city.name,
       // Picking a city also picks its country.
-      href: c.href({ city: city.slug, country: city.country_code }),
+      href: c.cityHref ? c.cityHref(city.slug) : c.href({ city: city.slug, country: city.country_code }),
       group: country ? undefined : city.country_name,
     })),
   ];

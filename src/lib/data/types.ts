@@ -15,6 +15,8 @@ export type ShowRow = {
   city_slug: string;
   country_code: string;
   venue_name: string | null;
+  /** Published venue only; null hides the link. */
+  venue_slug?: string | null;
   headliner_type: "comedian" | "group" | null;
   headliner_name: string | null;
   headliner_slug: string | null;

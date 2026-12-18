@@ -16,7 +16,7 @@ import { getRenamedVenueSlug, getVenue, type VenueDetail } from "@/lib/data/venu
 import { getPastShows, type PastFor } from "@/lib/data/past-shows";
 import { PastShowsSection } from "@/components/past-shows-section";
 import { SITE_URL } from "@/lib/site";
-import { backupImage, detailOpenGraph } from "@/lib/seo";
+import { backupImage, detailOpenGraph, nameWithArabic } from "@/lib/seo";
 import { pageNow } from "@/lib/page-clock";
 
 const container = "mx-auto max-w-[1280px] px-[18px] md:px-8";
@@ -26,8 +26,8 @@ const web = (u: string | null) => (u && /^https:\/\//i.test(u) ? u : null);
 export async function generateMetadata({ params }: PageProps<"/venues/[slug]">): Promise<Metadata> {
   const v = await venueOrRedirect((await params).slug);
   if (!v) return { title: "Venue not found" };
-  const title = `${v.name}, ${venuePlace(v.area, v.city.name)} — comedy shows`;
-  const description = `Upcoming stand-up comedy shows at ${v.name} in ${v.city.name}, with directions and links.`;
+  const title = `${nameWithArabic(v.name, v.name_ar)}, ${venuePlace(v.area, v.city.name)}: comedy shows`;
+  const description = `Upcoming stand-up comedy shows at ${nameWithArabic(v.name, v.name_ar)} in ${v.city.name}, with dates, directions and ticket links.`;
   return {
     title,
     description,
@@ -62,7 +62,7 @@ export default function VenuePage({ params, searchParams }: PageProps<"/venues/[
         </Suspense>
         <NewsletterBand />
       </main>
-      <SiteFooter />
+      <SiteFooter city={params.then(async (p) => (await getVenue(p.slug))?.city.slug ?? null)} />
     </>
   );
 }
@@ -73,6 +73,7 @@ function jsonLd(v: VenueDetail) {
     "@context": "https://schema.org",
     "@type": "Place",
     name: v.name,
+    ...(v.name_ar ? { alternateName: v.name_ar } : {}),
     url: `${SITE_URL}/venues/${v.slug}`,
     address: {
       "@type": "PostalAddress",

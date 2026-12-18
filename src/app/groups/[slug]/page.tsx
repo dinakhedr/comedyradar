@@ -24,7 +24,7 @@ import { ticketLink } from "@/lib/show-display";
 import { TrackedLink } from "@/components/analytics/tracked-link";
 import { ticketsClickEvent } from "@/lib/analytics-events";
 import { SITE_URL } from "@/lib/site";
-import { backupImage, detailOpenGraph, langOf } from "@/lib/seo";
+import { backupImage, detailOpenGraph, langOf, nameWithArabic } from "@/lib/seo";
 import { TrackView } from "@/components/page-tracker";
 import { GROUP_BORDER, GROUP_LABEL, GROUP_TONE, groupKind } from "@/lib/group-kind";
 import { pageNow } from "@/lib/page-clock";
@@ -36,10 +36,10 @@ export async function generateMetadata({ params }: PageProps<"/groups/[slug]">):
   const group = await getGroup((await params).slug);
   if (!group) return { title: "Group not found" };
   // Spec 12: "[Group] — shows and tours"
-  const title = `${group.name} — shows and tours`;
+  const title = `${nameWithArabic(group.name, group.name_ar)}: comedy shows and tours`;
   const description =
     group.bio?.slice(0, 160) ??
-    `${group.name} is a comedy group${group.members.length ? ` of ${group.members.length} comedians` : ""}. Upcoming shows, tours and members.`;
+    `${nameWithArabic(group.name, group.name_ar)} is a comedy group${group.members.length ? ` of ${group.members.length} comedians` : ""}. Upcoming shows, tours and members.`;
   return {
     title,
     description,
@@ -75,6 +75,7 @@ function groupJsonLd(g: GroupDetail) {
     "@context": "https://schema.org",
     "@type": "PerformingGroup",
     name: g.name,
+    ...(g.name_ar ? { alternateName: g.name_ar } : {}),
     url: `${SITE_URL}/groups/${g.slug}`,
     ...(g.bio ? { description: g.bio } : {}),
     ...(g.photo_url ? { image: g.photo_url } : {}),
@@ -163,6 +164,11 @@ async function GroupContent({
                 )}
               </div>
               <h1 className="font-display text-[44px] leading-none md:text-[64px]">{g.name}</h1>
+              {g.name_ar && (
+                <p dir="rtl" lang="ar" className="self-start text-lg font-bold text-lavender">
+                  {g.name_ar}
+                </p>
+              )}
               {bio.length > 0 && (
                 <div className="flex flex-col gap-2 text-[15px] leading-6 text-lavender md:text-[17px] md:leading-[27px]">
                   {bio.map((p, i) => (

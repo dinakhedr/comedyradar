@@ -19,6 +19,8 @@ export type GroupMember = Person & { solo_count: number; hosts_podcast: boolean 
 export type GroupDetail = Socials & {
   id: string;
   name: string;
+  /** Name in Arabic letters, when stored (shown under the name and given to search engines). */
+  name_ar: string | null;
   slug: string;
   bio: string | null;
   photo_url: string | null;
@@ -56,7 +58,7 @@ export async function getGroup(slug: string): Promise<GroupDetail | null> {
   const { data, error } = await db
     .from("comedy_groups")
     .select(
-      "id, name, slug, bio, photo_url, cover_url, is_club, is_organiser, styles, performing_language, website_url, instagram_url, tiktok_url, youtube_url, facebook_url, countries(code, name), " +
+      "id, name, name_ar, slug, bio, photo_url, cover_url, is_club, is_organiser, styles, performing_language, website_url, instagram_url, tiktok_url, youtube_url, facebook_url, countries(code, name), " +
         "group_members(display_order, left_on, comedians(id, name, slug, photo_url, status))",
     )
     .eq("slug", slug)
@@ -67,6 +69,7 @@ export async function getGroup(slug: string): Promise<GroupDetail | null> {
   const g = data as unknown as Socials & {
     id: string;
     name: string;
+    name_ar: string | null;
     slug: string;
     bio: string | null;
     photo_url: string | null;
@@ -112,6 +115,7 @@ export async function getGroup(slug: string): Promise<GroupDetail | null> {
   return {
     id: g.id,
     name: g.name,
+    name_ar: g.name_ar?.trim() || null,
     slug: g.slug,
     bio: g.bio,
     photo_url: g.photo_url,

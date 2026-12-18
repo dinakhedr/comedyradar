@@ -3,9 +3,10 @@ import { RadarHome } from "@/components/radar-home/radar-home";
 import { SiteFooter } from "@/components/site-footer";
 import { jsonLdHtml, pageOpenGraph, siteJsonLd } from "@/lib/seo";
 
-const title = "Stand-up comedy in Cairo this month | Comedy Radar";
+// Brand first, then the words people search for (SEO task, 2026-12-18).
+const title = "Comedy Radar Egypt: stand-up comedy shows in Cairo, Giza and Alexandria";
 const description =
-  "If it's live and it's funny, it's on the radar. Every stand-up show in Egypt, Egyptian comedians on tour and visiting comedians, in one place.";
+  "Every stand-up comedy show in Egypt, the Middle East, Europe and the USA, in one place: dates, venues, comedians and ticket links.";
 
 export const metadata: Metadata = {
   title: { absolute: title },
