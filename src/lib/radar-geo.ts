@@ -51,6 +51,35 @@ const CITIES: Record<string, Geo> = {
   "new york": { lat: 40.71, lon: -74.01, country: "US" },
 };
 
+/**
+ * Where a country's dot goes when none of its show cities is listed above (Dina,
+ * 2026-12-18: every country with an upcoming show is on the radar). Capital or
+ * main city of each country.
+ */
+const COUNTRIES: Record<string, { lat: number; lon: number }> = {
+  AE: { lat: 25.2, lon: 55.27 }, AT: { lat: 48.21, lon: 16.37 }, AU: { lat: -33.87, lon: 151.21 },
+  BE: { lat: 50.85, lon: 4.35 }, BH: { lat: 26.23, lon: 50.59 }, CA: { lat: 43.65, lon: -79.38 },
+  CH: { lat: 47.37, lon: 8.54 }, CY: { lat: 34.68, lon: 33.04 }, CZ: { lat: 50.08, lon: 14.44 },
+  DE: { lat: 52.52, lon: 13.4 }, DK: { lat: 55.68, lon: 12.57 }, DZ: { lat: 36.75, lon: 3.06 },
+  ES: { lat: 40.42, lon: -3.7 }, FI: { lat: 60.17, lon: 24.94 }, FR: { lat: 48.86, lon: 2.35 },
+  GB: { lat: 51.51, lon: -0.13 }, GR: { lat: 37.98, lon: 23.73 }, HU: { lat: 47.5, lon: 19.04 },
+  IE: { lat: 53.35, lon: -6.26 }, IN: { lat: 28.61, lon: 77.21 }, IQ: { lat: 33.31, lon: 44.36 },
+  IT: { lat: 41.9, lon: 12.5 }, JO: { lat: 31.95, lon: 35.93 }, KW: { lat: 29.37, lon: 47.98 },
+  LB: { lat: 33.89, lon: 35.5 }, LY: { lat: 32.89, lon: 13.19 }, MA: { lat: 33.57, lon: -7.59 },
+  MT: { lat: 35.9, lon: 14.51 }, MY: { lat: 3.14, lon: 101.69 }, NL: { lat: 52.37, lon: 4.9 },
+  NO: { lat: 59.91, lon: 10.75 }, OM: { lat: 23.59, lon: 58.41 }, PL: { lat: 52.23, lon: 21.01 },
+  PS: { lat: 31.9, lon: 35.2 }, PT: { lat: 38.72, lon: -9.14 }, QA: { lat: 25.29, lon: 51.53 },
+  RO: { lat: 44.43, lon: 26.1 }, SA: { lat: 24.71, lon: 46.68 }, SD: { lat: 15.5, lon: 32.56 },
+  SE: { lat: 59.33, lon: 18.07 }, SY: { lat: 33.51, lon: 36.29 }, TN: { lat: 36.81, lon: 10.18 },
+  TR: { lat: 41.01, lon: 28.98 }, US: { lat: 40.71, lon: -74.01 }, YE: { lat: 15.37, lon: 44.19 },
+};
+
+/** A country's fallback place, or null when it isn't listed. */
+export function countryGeo(code: string): Geo | null {
+  const c = COUNTRIES[code.toUpperCase()];
+  return c ? { ...c, country: code.toUpperCase() } : null;
+}
+
 const HOME = CITIES.cairo;
 const RAD = Math.PI / 180;
 
