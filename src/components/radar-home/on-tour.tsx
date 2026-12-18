@@ -54,7 +54,10 @@ export async function RadarOnTour() {
       byCountry.set(geo.country, [...(byCountry.get(geo.country) ?? []), { x: pt.left * 5.6, y: pt.top * 5.6 }]);
     }
   }
-  const countries: RadarCountry[] = [...byCountry.entries()].map(([code, pts]) => ({
+  // A tour lists every city it ever played, past dates included, so a country whose
+  // stop has already passed has no upcoming show. It is left off the radar (Dina,
+  // 2026-12-18: Kuwait showed a dot with no number).
+  const countries: RadarCountry[] = [...byCountry.entries()].filter(([code]) => (counts[code] ?? 0) > 0).map(([code, pts]) => ({
     code,
     // "KSA" on the radar only (Dina, 2026-12-18).
     label: code === "SA" ? "KSA" : countryLabel(code),
