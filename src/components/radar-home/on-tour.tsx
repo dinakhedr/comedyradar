@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Fragment, type CSSProperties } from "react";
 import { getActiveTours, getHomeSettings, getUpcomingCountsByCountry } from "@/lib/data/home";
 import { cairoParts } from "@/lib/dates";
-import { cityGeo, radarPoint } from "@/lib/radar-geo";
+import { cityGeo, countryGeo, radarPoint } from "@/lib/radar-geo";
 import { hasArabic } from "@/lib/seo";
 import { countryLabel } from "@/lib/show-display";
 import { resized } from "@/lib/image-url";
@@ -40,31 +40,35 @@ export async function RadarOnTour() {
   const tours = await getActiveTours(Math.min(settings.toursCount, 10));
   if (tours.length === 0) return null;
 
-  // One dot per country (Dina's pick A, 2026-12-18): placed at the middle of its tour
-  // cities, with the number of upcoming shows in that country inside it.
-  const counts = await getUpcomingCountsByCountry();
-  const byCountry = new Map<string, { x: number; y: number }[]>();
-  const seen = new Set<string>();
-  for (const t of tours) {
-    for (const name of t.cities ?? []) {
-      const geo = cityGeo(name);
-      if (!geo || geo.country === "EG" || seen.has(name)) continue;
-      seen.add(name);
-      const pt = radarPoint(geo);
-      byCountry.set(geo.country, [...(byCountry.get(geo.country) ?? []), { x: pt.left * 5.6, y: pt.top * 5.6 }]);
+  // One dot per country (Dina's pick A, 2026-12-18) with the number of upcoming shows
+  // in that country inside it. Every country with at least one upcoming show is on the
+  // radar, whether or not its show belongs to a tour listed beside it (Dina, 2026-12-18:
+  // Italy had a show and no dot). A country with no upcoming show is left off (Kuwait).
+  // The dot sits at the middle of the country's show cities; a city missing from the
+  // radar's list falls back to the country's main city.
+  const { counts, cities } = await getUpcomingCountsByCountry();
+  const countries: RadarCountry[] = [];
+  for (const [code, n] of Object.entries(counts)) {
+    if (code === "EG" || n <= 0) continue;
+    const geos = (cities[code] ?? []).map((c) => cityGeo(c)).filter((g) => g && g.country === code);
+    if (geos.length === 0) {
+      const fallback = countryGeo(code);
+      if (!fallback) {
+        console.error("RadarOnTour: no place on the radar for country", code);
+        continue;
+      }
+      geos.push(fallback);
     }
+    const pts = geos.map((g) => radarPoint(g!));
+    countries.push({
+      code,
+      // "KSA" on the radar only (Dina, 2026-12-18).
+      label: code === "SA" ? "KSA" : countryLabel(code),
+      n,
+      x: (pts.reduce((a, p) => a + p.left, 0) / pts.length) * 5.6,
+      y: (pts.reduce((a, p) => a + p.top, 0) / pts.length) * 5.6,
+    });
   }
-  // A tour lists every city it ever played, past dates included, so a country whose
-  // stop has already passed has no upcoming show. It is left off the radar (Dina,
-  // 2026-12-18: Kuwait showed a dot with no number).
-  const countries: RadarCountry[] = [...byCountry.entries()].filter(([code]) => (counts[code] ?? 0) > 0).map(([code, pts]) => ({
-    code,
-    // "KSA" on the radar only (Dina, 2026-12-18).
-    label: code === "SA" ? "KSA" : countryLabel(code),
-    n: counts[code] ?? 0,
-    x: pts.reduce((a, p) => a + p.x, 0) / pts.length,
-    y: pts.reduce((a, p) => a + p.y, 0) / pts.length,
-  }));
   const placed = {
     d: layoutRadar(countries, RADAR_SIZES.desktop),
     m: layoutRadar(countries, RADAR_SIZES.mid),
