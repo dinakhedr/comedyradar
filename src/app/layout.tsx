@@ -72,7 +72,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${luckiestGuy.variable} ${nunito.variable} ${lalezar.variable} antialiased`}>
+    <html lang="en" suppressHydrationWarning className={`${luckiestGuy.variable} ${nunito.variable} ${lalezar.variable} antialiased`}>
       <body className="min-h-screen bg-radar-purple text-white">
         {/* Google Consent Mode v2: everything denied until the visitor accepts. Runs before GA loads. */}
         {analyticsEnabled && (

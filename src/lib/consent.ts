@@ -70,6 +70,17 @@ export function consentDefaultsScript(): string {
   ].join("");
 }
 
+/**
+ * Inline script placed just before the cookie banner. The banner is in the
+ * page's first HTML so it paints with the rest of the page (it was the phone's
+ * "main paint" and appeared about 1.5s late). A visitor who already chose gets
+ * data-cr-consent on <html>, and CSS hides the first-paint banner for them.
+ */
+export function consentSeenScript(): string {
+  const key = JSON.stringify(CONSENT_STORAGE_KEY);
+  return `try{var v=localStorage.getItem(${key});if(v==='granted'||v==='denied')document.documentElement.setAttribute('data-cr-consent','1');}catch(e){}`;
+}
+
 /** Removes Google Analytics cookies (_ga, _ga_XXXX) after a visitor rejects. */
 export function clearAnalyticsCookies() {
   const host = window.location.hostname;
