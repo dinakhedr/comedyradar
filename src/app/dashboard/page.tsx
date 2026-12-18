@@ -170,21 +170,28 @@ function Chart({ daily }: { daily: OverviewPlus["daily"] }) {
         <p className="text-sm text-radar-purple/75">The daily chart isn&apos;t available yet.</p>
       ) : (
         <>
-          <ul className="flex h-36 items-end gap-[3px]" aria-label="Page views and ticket clicks for each of the last 30 days">
-            {daily.map((d) => (
-              <li key={d.day} className="flex h-full flex-1 items-end gap-px" title={`${label(d.day)}: ${d.views} views, ${d.clicks} clicks`}>
-                <span className="block w-1/2 rounded-t bg-radar-purple" style={{ height: `${(d.views / max) * 100}%`, minHeight: d.views ? 2 : 0 }} />
-                <span className="block w-1/2 rounded-t bg-spotlight-yellow" style={{ height: `${(d.clicks / max) * 100}%`, minHeight: d.clicks ? 2 : 0 }} />
-                <span className="sr-only">
-                  {label(d.day)}: {d.views} page views, {d.clicks} ticket clicks
-                </span>
-              </li>
-            ))}
+          <ul className="flex items-stretch gap-[3px] pb-6" aria-label="Page views and ticket clicks for each of the last 30 days">
+            {daily.map((d, i) => {
+              const tick = (daily.length - 1 - i) % 5 === 0;
+              return (
+                <li key={d.day} className="relative flex flex-1 flex-col" title={`${label(d.day)}: ${d.views} views, ${d.clicks} clicks`}>
+                  <span className="flex h-36 items-end gap-px">
+                    <span className="block w-1/2 rounded-t bg-radar-purple" style={{ height: `${(d.views / max) * 100}%`, minHeight: d.views ? 2 : 0 }} />
+                    <span className="block w-1/2 rounded-t bg-spotlight-yellow" style={{ height: `${(d.clicks / max) * 100}%`, minHeight: d.clicks ? 2 : 0 }} />
+                  </span>
+                  {tick && (
+                    <span aria-hidden="true" className="absolute top-full left-1/2 mt-1 -translate-x-1/2 text-[11px] whitespace-nowrap text-radar-purple/70">
+                      <span className="mx-auto mb-0.5 block h-1.5 w-px bg-radar-purple/30" />
+                      {label(d.day)}
+                    </span>
+                  )}
+                  <span className="sr-only">
+                    {label(d.day)}: {d.views} page views, {d.clicks} ticket clicks
+                  </span>
+                </li>
+              );
+            })}
           </ul>
-          <div className="flex justify-between text-xs text-radar-purple/70">
-            <span>{label(daily[0].day)}</span>
-            <span>{label(daily[daily.length - 1].day)}</span>
-          </div>
         </>
       )}
     </section>
