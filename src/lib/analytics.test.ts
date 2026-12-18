@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { podcastPlatform, ticketsClickEvent } from "./analytics-events";
-import { consentDefaultsScript, consentFor, DEFAULT_CONSENT, parseChoice } from "./consent";
+import { consentDefaultsScript, consentFor, consentSeenScript, DEFAULT_CONSENT, parseChoice } from "./consent";
 
 describe("consent", () => {
   it("starts with every signal denied", () => {
@@ -36,6 +36,23 @@ describe("consent", () => {
     const calls = w.dataLayer.map((a) => Array.from(a as ArrayLike<unknown>));
     expect(calls[0].slice(0, 2)).toEqual(["consent", "default"]);
     expect(calls[1]).toEqual(["consent", "update", consentFor("granted")]);
+  });
+});
+
+describe("consentSeenScript", () => {
+  const run = (saved: string | null) => {
+    const attrs: Record<string, string> = {};
+    const document = { documentElement: { setAttribute: (k: string, v: string) => (attrs[k] = v) } };
+    const localStorage = { getItem: () => saved };
+    new Function("document", "localStorage", consentSeenScript())(document, localStorage);
+    return attrs;
+  };
+  it("marks a visitor who already chose", () => {
+    expect(run("granted")["data-cr-consent"]).toBe("1");
+    expect(run("denied")["data-cr-consent"]).toBe("1");
+  });
+  it("leaves a first-time visitor unmarked", () => {
+    expect(run(null)["data-cr-consent"]).toBeUndefined();
   });
 });
 

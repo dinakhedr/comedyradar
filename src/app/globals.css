@@ -114,3 +114,6 @@ select:not([multiple]):not([size]):not(.appearance-none) {
 select:not([multiple]):not([size]):not(.appearance-none):disabled {
   cursor: not-allowed;
 }
+
+/* Cookie banner: in the first HTML for speed; hidden at first paint for visitors who already chose (see consentSeenScript). */
+html[data-cr-consent] .cr-cookie-first { display: none; }

@@ -55,16 +55,18 @@ export function CookieBanner() {
     window.dispatchEvent(new Event(CHANGE_EVENT));
   };
 
-  // Hidden while the page is rendered on the server; shown until the visitor chooses.
-  const open = saved !== SERVER && (saved === null || reopened);
-  const current = saved === SERVER ? null : saved;
+  // In the first HTML so it paints with the page (phone speed). For a visitor who
+  // already chose, CSS hides it until the page code runs and removes it.
+  const firstPaint = saved === SERVER;
+  const open = firstPaint || saved === null || reopened;
+  const current = firstPaint ? null : saved;
   if (!open) return null;
 
   return (
     <section
       role="region"
       aria-label="Cookie choices"
-      className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-[560px] rounded-card border-2 border-plum-line bg-radar-plum p-5 text-white shadow-2xl md:bottom-6 md:p-6"
+      className={`${firstPaint ? "cr-cookie-first " : ""}fixed inset-x-3 bottom-3 z-50 mx-auto max-w-[560px] rounded-card border-2 border-plum-line bg-radar-plum p-5 text-white shadow-2xl md:bottom-6 md:p-6`}
     >
       <h2 className="text-lg font-extrabold">Cookies on Comedy Radar</h2>
       <p className="mt-2 text-small leading-relaxed text-lavender">
