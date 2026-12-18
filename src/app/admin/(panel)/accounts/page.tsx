@@ -3,8 +3,8 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { inputCls, labelCls } from "@/components/auth/field-classes";
-import { card, outlineBtn, StatTile, Tag } from "@/components/dashboard/ui";
-import { EditIcon } from "@/components/icons";
+import { card, outlineBtn, Tag, TopNumberCard } from "@/components/dashboard/ui";
+import { EditIcon, LockIcon, MailIcon, PeopleIcon, ShieldIcon, StarIcon, UserIcon } from "@/components/icons";
 import {
   ACCOUNT_STATUSES,
   ACCOUNT_TYPES,
@@ -70,6 +70,16 @@ function statusTag(a: AdminAccountRow) {
   return <Tag tone="yellow">Active</Tag>;
 }
 const typeLabel = (a: AdminAccountRow) => (a.super_admin ? "Super admin" : accountRoleLabel(a.type));
+/** One colour per account type (Dina, 18 Dec 2026): Super admin dark purple, Manager yellow,
+ *  Member purple, Moderator light pink. Used for the Type pill and the stripe at the start of each row. */
+const TYPE_COLOURS: Record<string, { pill: string; stripe: string }> = {
+  "Super admin": { pill: "bg-radar-purple text-white", stripe: "shadow-[inset_6px_0_0_#2B0B4F]" },
+  Manager: { pill: "bg-spotlight-yellow text-radar-purple", stripe: "shadow-[inset_6px_0_0_#FFD60A]" },
+  Member: { pill: "bg-[#C9B0F2] text-radar-purple", stripe: "shadow-[inset_6px_0_0_#C9B0F2]" },
+  Moderator: { pill: "bg-[#FFD3E2] text-radar-purple", stripe: "shadow-[inset_6px_0_0_#FFD3E2]" },
+};
+const typeColours = (a: AdminAccountRow) => TYPE_COLOURS[typeLabel(a)] ?? TYPE_COLOURS.Member;
+const n = (v: number | null | undefined) => (v ?? 0).toLocaleString("en");
 
 function ProfilesCell({ a }: { a: AdminAccountRow }) {
   if (a.profiles.length === 0)
@@ -119,18 +129,15 @@ async function Content({
       )}
       <section
         aria-label="Numbers"
-        className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 xl:grid-cols-6"
+        className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6"
       >
-        <StatTile
-          label="Accounts"
-          value={data.stats.total}
-          note={`${data.stats.new_7} new this week`}
-        />
-        <StatTile label="Members" value={data.stats.members ?? 0} />
-        <StatTile label="Moderators" value={data.stats.moderators ?? 0} />
-        <StatTile label="Managers" value={data.stats.managers} />
-        <StatTile label="Email not confirmed" value={data.stats.unconfirmed} />
-        <StatTile label="Suspended" value={data.stats.suspended} />
+        {/* Same card parts as the dashboard, icon on top so six fit in one row (Dina picked B, 18 Dec 2026). */}
+        <TopNumberCard label="Accounts" value={n(data.stats.total)} note={`${data.stats.new_7} new this week`} icon={<PeopleIcon size={22} />} tile="bg-[#E6DAF7]" />
+        <TopNumberCard label="Members" value={n(data.stats.members)} note="No pages yet" icon={<UserIcon size={22} />} tile="bg-[#C9B0F2]" />
+        <TopNumberCard label="Moderators" value={n(data.stats.moderators)} note="Work on a page's shows" icon={<ShieldIcon size={22} />} tile="bg-[#FFD3E2]" />
+        <TopNumberCard label="Managers" value={n(data.stats.managers)} note="Run a page and its team" icon={<StarIcon size={22} />} tile="bg-spotlight-yellow" />
+        <TopNumberCard label="Email not confirmed" value={n(data.stats.unconfirmed)} note="Can't sign in yet" icon={<MailIcon size={22} />} tile="bg-[#DDF5E5]" />
+        <TopNumberCard label="Suspended" value={n(data.stats.suspended)} note="Can't change anything" icon={<LockIcon size={22} />} tile="bg-[#ECE7F2]" />
       </section>
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
@@ -220,7 +227,7 @@ async function Content({
               <table className="w-full min-w-[760px] text-left text-sm">
                 <thead>
                   <tr className="border-b border-radar-purple/15 text-xs tracking-wider text-radar-purple/70 uppercase">
-                    <th className="px-4 py-2 font-extrabold md:px-2">
+                    <th className="py-2 pr-2 pl-5 font-extrabold">
                       Account
                     </th>
                     <th className={th}>Type</th>
@@ -239,24 +246,19 @@ async function Content({
                       key={a.id}
                       className="border-b border-radar-purple/10 align-top"
                     >
-                      <td className="max-w-64 px-4 py-2 md:px-2">
+                      <td className={`max-w-64 py-2 pr-2 pl-5 ${typeColours(a).stripe}`}>
                         <Link
                           href={`/admin/accounts/${a.id}`}
                           className="font-extrabold break-words hover:underline"
                         >
                           {a.name ?? a.email ?? "No name"}
                         </Link>
-                        {a.super_admin && (
-                          <span className="ml-1.5 align-middle">
-                            <Tag tone="purple">Super admin</Tag>
-                          </span>
-                        )}
                         <span className="block text-xs break-all text-radar-purple/70">
                           {a.email}
                         </span>
                       </td>
                       <td className="px-2 py-2 text-xs">
-                        {typeLabel(a)}
+                        <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-extrabold whitespace-nowrap ${typeColours(a).pill}`}>{typeLabel(a)}</span>
                         {a.team_member && (
                           <span className="block text-radar-purple/70">
                             Team member
