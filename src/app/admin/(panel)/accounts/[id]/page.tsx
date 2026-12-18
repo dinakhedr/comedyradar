@@ -238,46 +238,67 @@ async function Content({ params, searchParams }: { params: PageProps<"/admin/acc
           {a.profiles.length === 0 ? (
             <p className="text-sm text-radar-purple/75">No pages yet.</p>
           ) : (
-            <ul className="flex flex-col">
-              {a.profiles.map((p) => (
-                <li key={`${p.kind}-${p.slug}`} className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-radar-purple/10 py-3 first:border-t-0">
-                  <div className="flex min-w-40 flex-1 flex-col items-start gap-1">
-                    <Link href={publicPagePath(p.kind, p.slug)} className="font-extrabold break-words hover:underline">
-                      {p.name}
-                    </Link>
-                    <span className="flex flex-wrap items-center gap-1.5">
-                      <Tag tone="outline">{kindLabel(p.kind)}</Tag>
-                      {p.via_team && <span className="text-xs font-bold text-radar-purple/70">through a team</span>}
-                    </span>
-                  </div>
-                  {p.access_id ? (
-                    <div className="flex shrink-0 items-center gap-1.5">
-                      <form action={changeAccountAccess} className="flex items-center gap-1.5">
-                        {hidden}
-                        <input type="hidden" name="access" value={p.access_id} />
-                        <select name="role" defaultValue={p.role} aria-label={`Role on ${p.name}`} className={`${inputCls} min-h-11 w-40! bg-white`}>
-                          <option value="manager">{ROLE_LABELS.manager}</option>
-                          <option value="moderator">{ROLE_LABELS.moderator}</option>
-                        </select>
-                        <SubmitButton className={`${outlineBtn} shrink-0 whitespace-nowrap`} aria-label={`Save role on ${p.name}`}>
-                          Save role
-                        </SubmitButton>
-                      </form>
-                      <form action={changeAccountAccess}>
-                        {hidden}
-                        <input type="hidden" name="access" value={p.access_id} />
-                        <input type="hidden" name="role" value="remove" />
-                        <SubmitButton className={trashBtn} aria-label={`Remove access to ${p.name}`} title="Remove access">
-                          <TrashIcon size={20} />
-                        </SubmitButton>
-                      </form>
-                    </div>
-                  ) : (
-                    <Tag tone={p.role === "manager" ? "purple" : "outline"}>{ROLE_LABELS[p.role]}</Tag>
-                  )}
-                </li>
-              ))}
-            </ul>
+            // A table with Page, Type and Role columns, like the mockup Dina approved (18 Dec 2026).
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[520px] border-collapse text-[15px]">
+                <thead>
+                  <tr className="text-left text-xs font-extrabold tracking-wider text-radar-purple/70 uppercase">
+                    <th scope="col" className="pr-3 pb-2">Page</th>
+                    <th scope="col" className="pr-3 pb-2">Type</th>
+                    <th scope="col" className="pr-3 pb-2">Role</th>
+                    <th scope="col" className="pb-2">
+                      <span className="sr-only">Actions</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {a.profiles.map((p) => (
+                    <tr key={`${p.kind}-${p.slug}`} className="border-t border-radar-purple/10 align-middle">
+                      <td className="py-3 pr-3">
+                        <Link href={publicPagePath(p.kind, p.slug)} className="font-extrabold break-words hover:underline">
+                          {p.name}
+                        </Link>
+                        {p.via_team && <span className="block text-xs font-bold text-radar-purple/70">through a team</span>}
+                      </td>
+                      <td className="py-3 pr-3">
+                        <Tag tone="outline">{kindLabel(p.kind)}</Tag>
+                      </td>
+                      <td className="py-3 pr-3">
+                        {p.access_id ? (
+                          <form id={`acc-role-${p.access_id}`} action={changeAccountAccess}>
+                            {hidden}
+                            <input type="hidden" name="access" value={p.access_id} />
+                            <select name="role" defaultValue={p.role} aria-label={`Role on ${p.name}`} className={`${inputCls} min-h-11 w-36! bg-white`}>
+                              <option value="manager">{ROLE_LABELS.manager}</option>
+                              <option value="moderator">{ROLE_LABELS.moderator}</option>
+                            </select>
+                          </form>
+                        ) : (
+                          <Tag tone={p.role === "manager" ? "purple" : "outline"}>{ROLE_LABELS[p.role]}</Tag>
+                        )}
+                      </td>
+                      <td className="py-3 text-right whitespace-nowrap">
+                        {p.access_id && (
+                          <div className="inline-flex items-center gap-1.5">
+                            <SubmitButton form={`acc-role-${p.access_id}`} className={`${outlineBtn} whitespace-nowrap`} aria-label={`Save role on ${p.name}`}>
+                              Save role
+                            </SubmitButton>
+                            <form action={changeAccountAccess}>
+                              {hidden}
+                              <input type="hidden" name="access" value={p.access_id} />
+                              <input type="hidden" name="role" value="remove" />
+                              <SubmitButton className={trashBtn} aria-label={`Remove access to ${p.name}`} title="Remove access">
+                                <TrashIcon size={20} />
+                              </SubmitButton>
+                            </form>
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
           {(a.team.length > 0 || a.member_of.length > 0) && (
             <p className="text-sm">
