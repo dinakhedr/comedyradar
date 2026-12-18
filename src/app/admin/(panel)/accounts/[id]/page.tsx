@@ -241,15 +241,16 @@ async function Content({ params, searchParams }: { params: PageProps<"/admin/acc
             <ul className="flex flex-col">
               {a.profiles.map((p) => (
                 <li key={`${p.kind}-${p.slug}`} className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-radar-purple/10 py-3 first:border-t-0">
-                  <div className="flex min-w-40 flex-1 flex-col items-start gap-1">
+                  {/* Name, then the type pill in its own column so the pills line up (Dina, 18 Dec 2026). */}
+                  <div className="flex min-w-32 flex-1 flex-col items-start gap-0.5">
                     <Link href={publicPagePath(p.kind, p.slug)} className="font-extrabold break-words hover:underline">
                       {p.name}
                     </Link>
-                    <span className="flex flex-wrap items-center gap-1.5">
-                      <Tag tone="outline">{kindLabel(p.kind)}</Tag>
-                      {p.via_team && <span className="text-xs font-bold text-radar-purple/70">through a team</span>}
-                    </span>
+                    {p.via_team && <span className="text-xs font-bold text-radar-purple/70">through a team</span>}
                   </div>
+                  <span className="w-24 shrink-0">
+                    <Tag tone="outline">{kindLabel(p.kind)}</Tag>
+                  </span>
                   {p.access_id ? (
                     <div className="flex shrink-0 items-center gap-1.5">
                       <form action={changeAccountAccess} className="flex items-center gap-1.5">
