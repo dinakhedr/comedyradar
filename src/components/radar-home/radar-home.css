@@ -22,6 +22,18 @@
 .rh-seam i { position: absolute; top: -4px; left: -10px; width: 8px; height: 8px; border-radius: 50%; background: #ffd60a; box-shadow: 0 0 12px 3px rgba(255, 214, 10, 0.6); animation: rh-seamrun 9s linear infinite; }
 @keyframes rh-seamrun { from { left: -10px; } to { left: calc(100% + 10px); } }
 
+/* ---------- City band (homepage intro text, option B) ---------- */
+.rh-cb { background: #3d1470; border-top: 1px solid #5a2a86; border-bottom: 1px solid #5a2a86; padding: 40px 80px; }
+.rh-cb-in { max-width: 1280px; margin: 0 auto; display: grid; grid-template-columns: 5fr 7fr; gap: 48px; align-items: start; }
+.rh-cb-h { margin: 0; font-family: var(--font-display); font-weight: 400; text-transform: uppercase; letter-spacing: 0.03em; font-size: 36px; line-height: 1.08; color: #fff; text-wrap: balance; }
+.rh-cb-body { display: flex; flex-direction: column; gap: 18px; }
+.rh-cb-p { margin: 0; font-size: 18px; line-height: 1.55; color: #f1eafb; }
+.rh-cb-pills { display: flex; flex-wrap: wrap; gap: 10px; }
+.rh-cb-pill { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid #7a4aa6; color: #fff !important; font-weight: 700; font-size: 15px; white-space: nowrap; transition: border-color 0.15s, color 0.15s, background 0.15s; }
+.rh-cb-pill:hover { border-color: #ffd60a; color: #ffd60a !important; }
+.rh-cb-all { border-color: #ffd60a; background: #ffd60a; color: #2b0b4f !important; font-weight: 800; }
+.rh-cb-all:hover { background: #fff; border-color: #fff; color: #2b0b4f !important; }
+
 /* ---------- Shared pieces ---------- */
 .rh-h2 { margin: 0; font-size: 56px; line-height: 1; }
 .rh-see { font-weight: 800; font-size: 17px; color: #ffd60a !important; }
@@ -38,7 +50,8 @@
 .rh-pin { flex: none; }
 
 /* ---------- Hero ---------- */
-.rh-hero { position: relative; isolation: isolate; min-height: clamp(640px, 100svh, 760px); box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; background: radial-gradient(ellipse 60% 45% at 50% 82%, rgba(90, 42, 134, 0.45), transparent 70%); }
+/* The hero fills the whole first screen so the city band below starts under the fold (Dina, 2026-12-18). */
+.rh-hero { position: relative; isolation: isolate; min-height: max(640px, 100svh); box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; background: radial-gradient(ellipse 60% 45% at 50% 82%, rgba(90, 42, 134, 0.45), transparent 70%); }
 /* The hero is a flex column, so the header needs full width to spread out like on every other page. */
 .rh-hero > header { width: 100%; box-sizing: border-box; }
 .rh-hero-bg { position: absolute; inset: 0; z-index: -1; pointer-events: none; -webkit-mask-image: linear-gradient(180deg, #000 72%, transparent 99%); mask-image: linear-gradient(180deg, #000 72%, transparent 99%); }
@@ -279,6 +292,7 @@
 
 /* ---------- Tablet: keep the desktop design, a little tighter ---------- */
 @media (max-width: 1279px) {
+  .rh-cb { padding-left: 32px; padding-right: 32px; }
   .rh-sec, .rh-nl { padding-left: 32px; padding-right: 32px; }
   .rh-h1 { font-size: 64px; }
   .rh-lede { font-size: 22px; }
@@ -308,6 +322,14 @@
 
 /* ---------- Phone ---------- */
 @media (max-width: 767px) {
+  .rh-cb { padding: 26px 16px; }
+  .rh-cb-in { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+  .rh-cb-h { font-size: 24px; line-height: 1.1; }
+  .rh-cb-body { align-items: center; gap: 14px; }
+  .rh-cb-p { font-size: 15px; line-height: 1.5; }
+  .rh-cb-pills { flex-wrap: nowrap; justify-content: center; gap: 6px; max-width: 100%; }
+  .rh-cb-pill { flex: none; padding: 0 10px; font-size: 13px; }
+  .rh-cb-pill:not(.rh-cb-all):nth-child(n + 4) { display: none; }
   .rh-sec { padding: 48px 18px 56px; }
   .rh-h2 { font-size: 34px; }
   .rh-see { font-size: 15px; }
