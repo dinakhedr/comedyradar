@@ -621,3 +621,34 @@ export function GridIcon({ className, size = 18 }: IconProps) {
     </svg>
   );
 }
+
+/** A calendar, for date numbers. */
+export function CalendarIcon({ className, size = 20 }: IconProps) {
+  return (
+    <svg {...base(size)} strokeWidth={2.2} className={className}>
+      <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
+      <path d="M3.5 10 H20.5 M8 3 V7 M16 3 V7" />
+    </svg>
+  );
+}
+
+/** An eye, for page views. */
+export function EyeIcon({ className, size = 20 }: IconProps) {
+  return (
+    <svg {...base(size)} strokeWidth={2.2} className={className}>
+      <path d="M2 12 C5 6.5 9 4.5 12 4.5 C15 4.5 19 6.5 22 12 C19 17.5 15 19.5 12 19.5 C9 19.5 5 17.5 2 12 Z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  );
+}
+
+/** A crossed-out link, for dates without a ticket link. */
+export function LinkOffIcon({ className, size = 20 }: IconProps) {
+  return (
+    <svg {...base(size)} strokeWidth={2.2} className={className}>
+      <path d="M10 14 A4 4 0 0 0 15.7 14 L19 10.7 A4 4 0 0 0 13.3 5 L12 6.3" />
+      <path d="M14 10 A4 4 0 0 0 8.3 10 L5 13.3 A4 4 0 0 0 10.7 19 L12 17.7" />
+      <path d="M4 4 L20 20" />
+    </svg>
+  );
+}
