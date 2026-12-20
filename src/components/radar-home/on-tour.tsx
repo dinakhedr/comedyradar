@@ -30,6 +30,8 @@ const delay = (bearing: number) => `${((bearing / 360) * SWEEP_S).toFixed(2)}s`;
  * Refined 2026-12-12 (Dina's pick B): two-column tiles with the poster, who, the
  * tour name and one chip with the next date and city. The whole tile opens the
  * tour; no show count and no "View tour" button.
+ * Tiles show the tour's vertical poster when it has one (Dina, 2026-12-20: same tiles,
+ * only the poster changes); otherwise the horizontal poster as before.
  * Radar refined 2026-12-18 (Dina's pick A, to stop dots and names overlapping): one dot
  * per country with its upcoming show count, Egypt and its count in the middle, dots
  * eased in from the rim and apart, each name straight beside its dot at one even gap.
@@ -122,12 +124,15 @@ export async function RadarOnTour() {
               const next = cityGeo(t.next_city_name);
               const bearing = next && next.country !== "EG" ? radarPoint(next).bearing : 0;
               const nx = cairoParts(new Date(t.next_show_at));
-              const thumb = t.poster_url ?? t.owner_photo_url;
+              // The vertical poster where the tour has one (Dina, 2026-12-20), else the
+              // horizontal poster cropped as before, else the owner's photo or initials.
+              const tall = t.poster_tall_url ?? null;
+              const thumb = tall ?? t.poster_url ?? t.owner_photo_url;
               const tint = TINTS[i % TINTS.length];
               return (
                 <Link key={t.id} className="rh-ottrow" href={`/tours/${t.slug}`} style={{ animationDelay: delay(bearing) }}>
                   <span
-                    className="rh-otthumb rh-disp"
+                    className={`rh-otthumb rh-disp${tall ? " rh-ottall" : ""}`}
                     style={thumb ? undefined : { color: tint, background: `radial-gradient(ellipse 70% 70% at 70% 20%, ${tint}66, transparent 65%), linear-gradient(160deg, #4A1470, #1C0636)` }}
                   >
                     {thumb ? (

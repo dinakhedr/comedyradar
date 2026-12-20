@@ -207,6 +207,9 @@
 @keyframes rh-otrowlit { 0% { box-shadow: 0 0 0 2px #ffd60a, 0 0 28px rgba(255, 214, 10, 0.35); } 22% { box-shadow: 0 0 0 2px #ffd60a, 0 0 0 rgba(255, 214, 10, 0); } 32%, 100% { box-shadow: 0 0 0 1.5px #5a2a86, 0 0 0 rgba(255, 214, 10, 0); } }
 .rh-otthumb { flex: 0 0 auto; width: 72px; height: 92px; border-radius: 12px; overflow: hidden; background: linear-gradient(160deg, #4a1470, #1c0636); display: flex; align-items: flex-end; padding: 7px; box-sizing: border-box; color: #ff4d8d; font-size: 18px; line-height: 1; }
 .rh-otthumb img { width: 72px; height: 92px; margin: -7px; object-fit: cover; display: block; max-width: none; }
+/* The vertical poster (4:5) fits the slot whole (Dina, 2026-12-20). */
+.rh-ottall { width: 74px; }
+.rh-ottall img { width: 74px; }
 .rh-otinfo { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 5px; }
 .rh-otown { font-family: var(--font-display); font-weight: 400; letter-spacing: 0.02em; text-transform: uppercase; color: #ffd60a; line-height: 1.05; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rh-ottn { font-weight: 800; color: #fff; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 15px; }
@@ -426,6 +429,8 @@
   .rh-ottrow { flex-direction: column; gap: 6px; padding: 8px 8px 10px; border-radius: 16px; }
   .rh-otthumb { width: 100%; height: 104px; border-radius: 10px; padding: 8px; font-size: 20px; }
   .rh-otthumb img { width: calc(100% + 16px); height: 104px; margin: -8px; }
+  .rh-ottall { position: relative; height: auto; aspect-ratio: 4 / 5; }
+  .rh-ottall img { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; }
   .rh-otinfo { gap: 6px; }
   .rh-otown { font-size: 14px; padding: 0 2px; }
   .rh-ottn { font-size: 13px; padding: 0 2px; }
