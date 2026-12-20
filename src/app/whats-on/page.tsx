@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { WhatsOnFeatured, WhatsOnFeaturedSkeleton } from "@/components/whats-on/featured";
+import { WhatsOnCalendarCard } from "@/components/whats-on/calendar-card";
 import { WhatsOnHero } from "@/components/whats-on/hero";
 import { WhatsOnNewsletter } from "@/components/whats-on/newsletter";
 import { WhatsOnShortcuts, WhatsOnShortcutsSkeleton } from "@/components/whats-on/shortcuts";
-import { CalendarIcon, GlobeIcon } from "@/components/icons";
+import { GlobeIcon } from "@/components/icons";
 import Link from "next/link";
 
 const title = "What's on";
@@ -31,13 +32,7 @@ export default function WhatsOnPage() {
           <WhatsOnFeatured />
         </Suspense>
         <div className="px-[22px]">
-          <Link
-            href="/shows/calendar"
-            className="group flex min-h-[108px] items-center justify-center gap-3.5 rounded-[26px] bg-spotlight-yellow text-radar-purple shadow-[0_10px_24px_rgba(0,0,0,0.3)] transition-transform hover:-translate-y-0.5 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none motion-reduce:hover:translate-y-0"
-          >
-            <CalendarIcon size={48} />
-            <span className="font-display text-[21px] uppercase tracking-[0.03em]">Show full calendar</span>
-          </Link>
+          <WhatsOnCalendarCard />
         </div>
         <div className="px-[22px]">
           <Suspense fallback={<WhatsOnShortcutsSkeleton />}>
