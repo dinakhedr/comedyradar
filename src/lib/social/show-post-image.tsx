@@ -428,7 +428,7 @@ export function ShowPostImage({ name, title, startsAt, timeZone, venue, area = "
           </div>
         </div>
       </div>
-      <SiteFooter width={1080} height={116} size={44} />
+      <SiteFooter width={1080} height={116} size={38} />
     </div>
   );
 }

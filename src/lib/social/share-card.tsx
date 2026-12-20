@@ -116,7 +116,7 @@ export function ShareCard({ title, sub, logo }: ShareCardInput) {
           </div>
         </div>
       </div>
-      <SiteFooter width={1200} height={84} size={30} />
+      <SiteFooter width={1200} height={84} size={26} />
     </div>
   );
 }

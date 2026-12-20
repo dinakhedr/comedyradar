@@ -179,7 +179,7 @@ export function ComedianFeature({ name, firstName, photo, logo, frame = DEFAULT_
           </svg>
         </div>
       </div>
-      <SiteFooter width={1080} height={116} size={44} />
+      <SiteFooter width={1080} height={116} size={38} />
     </div>
   );
 }
