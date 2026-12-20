@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasPoster, pickPosters, posterFits, tallPosterFits, shrinkTo } from "./posters";
+import { hasPoster, missingPosters, pickPosters, posterAfterSave, posterFits, postersNeeded, tallPosterFits, shrinkTo, WIDE_MISSING } from "./posters";
 
 describe("pickPosters", () => {
   it("uses each poster in its place when both are there", () => {
@@ -62,5 +62,31 @@ describe("tallPosterFits", () => {
     expect(tallPosterFits(1376, 768)).toBe(false);
     expect(tallPosterFits(1000, 1000)).toBe(false);
     expect(tallPosterFits(100, 0)).toBe(false);
+  });
+});
+
+describe("required posters (Dina, 2026-12-20)", () => {
+  it("are needed when publishing, not for a draft", () => {
+    expect(postersNeeded({ admin: false, intent: "publish", status: "", onTour: false })).toBe(true);
+    expect(postersNeeded({ admin: false, intent: "draft", status: "", onTour: false })).toBe(false);
+  });
+  it("follow the status the super admin picks", () => {
+    expect(postersNeeded({ admin: true, intent: "", status: "published", onTour: false })).toBe(true);
+    expect(postersNeeded({ admin: true, intent: "", status: "draft", onTour: false })).toBe(false);
+  });
+  it("are not needed for a tour date, which uses the tour's posters", () => {
+    expect(postersNeeded({ admin: false, intent: "publish", status: "", onTour: true })).toBe(false);
+  });
+  it("name each missing poster with its size", () => {
+    expect(missingPosters({ wide: true, tall: true })).toEqual({});
+    expect(missingPosters({ wide: false, tall: true })).toEqual({ poster: WIDE_MISSING });
+    expect(missingPosters({ wide: true, tall: false }).poster_tall).toContain("896 × 1200 px");
+  });
+  it("count a kept poster unless it was removed", () => {
+    expect(posterAfterSave(null, false, "https://x/p.jpg")).toBe(true);
+    expect(posterAfterSave(null, true, "https://x/p.jpg")).toBe(false);
+    expect(posterAfterSave(null, false, null, "https://x/copy.jpg")).toBe(true);
+    expect(posterAfterSave(new Blob(["x"]), true)).toBe(true);
+    expect(posterAfterSave(null, false, "", null)).toBe(false);
   });
 });

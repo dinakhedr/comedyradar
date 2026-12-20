@@ -6,6 +6,7 @@ import { requireSuperAdmin } from "@/lib/data/admin";
 import { findAnyPerformer } from "@/lib/data/admin-create";
 import { getMyProfiles, getMyVenues, requireAccount } from "@/lib/data/dashboard";
 import { photoError, text, UUID } from "@/lib/profile-server";
+import { missingPosters, posterAfterSave, postersNeeded } from "@/lib/posters";
 import { checkShow, type ShowErrors, type ShowInput } from "@/lib/show-forms";
 import { checkShowSlug } from "@/lib/show-slug";
 import { insertShow, insertShowAt, performerHome, placeShow, publishShow, savePerformers, savePosters } from "@/lib/show-server";
@@ -79,12 +80,35 @@ async function storeShow(form: FormData, accountId: string, admin: boolean): Pro
   const typedSlug = text(form.get("slug"));
   const link = slugEdited ? checkShowSlug(typedSlug) : { slug: null };
   const input = { ...fields, slug: typedSlug, slug_edited: slugEdited ? "1" : "" };
-  // Two posters: wide (everywhere) and tall (the show page). Both optional.
+  // Two posters: wide (everywhere) and tall (the show page). Both required to publish
+  // (Dina, 2026-12-20); a draft may be saved without them, and a tour date uses the tour's.
   const { file, error: posterErr } = photoError(form, "poster");
   const { file: tallFile, error: tallErr } = photoError(form, "poster_tall");
-  if (!values || posterErr || tallErr || link.error) {
+  const supabase = await createClient();
+  // Duplicate: the copy keeps the posters of the show it came from (read with the same access rules).
+  const copyFrom = showId ? "" : text(form.get("copy_from"));
+  type Kept = { poster_url: string | null; poster_tall_url: string | null };
+  let copied: Kept | null = null;
+  if (copyFrom && UUID.test(copyFrom)) {
+    const { data } = await supabase.from("shows").select("poster_url, poster_tall_url").eq("id", copyFrom).maybeSingle();
+    copied = (data as Kept | null) ?? null;
+  }
+  let missing: { poster?: string; poster_tall?: string } = {};
+  const onTour = !!text(form.get("tour_id")) && !text(form.get("added_by_venue_id"));
+  if (postersNeeded({ admin, intent, status: text(form.get("status")), onTour })) {
+    let current: Kept | null = null;
+    if (showId) {
+      const { data } = await supabase.from("shows").select("poster_url, poster_tall_url").eq("id", showId).maybeSingle();
+      current = (data as Kept | null) ?? null;
+    }
+    missing = missingPosters({
+      wide: posterAfterSave(file, form.get("poster_remove") === "1", current?.poster_url, copied?.poster_url),
+      tall: posterAfterSave(tallFile, form.get("poster_tall_remove") === "1", current?.poster_tall_url, copied?.poster_tall_url),
+    });
+  }
+  if (!values || posterErr || tallErr || link.error || missing.poster || missing.poster_tall) {
     return {
-      errors: { ...errors, ...(posterErr ? { poster: posterErr } : {}), ...(tallErr ? { poster_tall: tallErr } : {}), ...(link.error ? { slug: link.error } : {}) },
+      errors: { ...errors, ...missing, ...(posterErr ? { poster: posterErr } : {}), ...(tallErr ? { poster_tall: tallErr } : {}), ...(link.error ? { slug: link.error } : {}) },
       message: "Please check the highlighted fields.",
       attempt: Date.now(),
       input,
@@ -108,7 +132,6 @@ async function storeShow(form: FormData, accountId: string, admin: boolean): Pro
     return { errors: { performer: anyone ? "Please choose a comedian or group." : "Please choose one of your profiles." }, message: "Please check the highlighted fields.", attempt: Date.now(), input };
   }
 
-  const supabase = await createClient();
   const place = await placeShow(supabase, myVenue ? myVenue.city_id : values.city_id, await performerHome(supabase, performer));
   if (!place) return { errors: { city_id: "Please choose the city." }, message: "Please check the highlighted fields.", attempt: Date.now(), input };
 
@@ -173,13 +196,6 @@ async function storeShow(form: FormData, accountId: string, admin: boolean): Pro
   const opening = admin ? new Set(form.getAll("opening_act").map(String)) : undefined;
   await savePerformers(supabase, accountId, id, performer, form.getAll("member_ids").map(String), new Set(form.getAll("keep_lineup").map(String)), special, opening);
 
-  // Duplicate: the copy keeps the posters of the show it came from (read with the same access rules).
-  const copyFrom = showId ? "" : text(form.get("copy_from"));
-  let copied: { poster_url: string | null; poster_tall_url: string | null } | null = null;
-  if (copyFrom && UUID.test(copyFrom)) {
-    const { data } = await supabase.from("shows").select("poster_url, poster_tall_url").eq("id", copyFrom).maybeSingle();
-    copied = (data as typeof copied) ?? null;
-  }
   // A venue Manager's posters live in the venue's folder (they can't write in the performer's).
   await savePosters(supabase, form, "shows", id, myVenue ? { kind: "venue", id: myVenue.id } : performer, `show-${id}`, file, tallFile, copied);
 

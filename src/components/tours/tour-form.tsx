@@ -10,7 +10,7 @@ import { errorCls, FormMessage, inputCls, labelCls } from "@/components/auth/fie
 import { card, outlineBtn, yellowBtn } from "@/components/dashboard/ui";
 import { CloseIcon, EditIcon } from "@/components/icons";
 import { MemberPicker } from "@/components/profiles/create-form";
-import { PosterFields } from "@/components/shows/poster-fields";
+import { PosterFields, usePosterCheck } from "@/components/shows/poster-fields";
 import { Field } from "@/components/shows/show-form";
 import { TourCard } from "@/components/tour-card";
 import type { ManagedProfile } from "@/lib/dashboard";
@@ -80,6 +80,7 @@ export function TourForm({
   const [description, setDescription] = useState(tour?.description ?? "");
   // The card preview shows the wide poster, or the tall one if that is all there is.
   const [poster, setPoster] = useState<string | null>(tour?.poster_url ?? tour?.poster_tall_url ?? null);
+  const posterCheck = usePosterCheck({ wide: tour?.poster_url ?? null, tall: tour?.poster_tall_url ?? null }, { admin: !!admin, onTour: false });
   const nextKey = useRef(1);
   // Opened from "+ Add a date": section 4 (price, language, age, doors) starts like the last date on the tour.
   const [prefill] = useState(() => (copy ? nextDateDefaults([copy]) : focusDates && tour ? nextDateDefaults(tour.dates) : { row: {}, same: {} }));
@@ -178,7 +179,7 @@ export function TourForm({
   // Publish checklist (spec 11.4 item 8).
   const total = (tour?.dates.length ?? 0) + filled.length + imports.size;
   const checklist = [
-    { ok: !!name.trim() && !!poster, label: "Name and a poster" },
+    { ok: !!name.trim() && posterCheck.both, label: "Name and both posters" },
     { ok: total > 0, label: "At least one date" },
     { ok: total > 0 && filled.every((r) => r.ticket_status !== "on_sale" || !!r.ticket_url.trim()), label: "Ticket links for dates on sale" },
     { ok: filled.every((r) => !!r.venue_id), label: "Venues" },
@@ -188,7 +189,7 @@ export function TourForm({
   const publishLabel = live ? "Save changes" : picked?.verified ? "Publish tour" : "Send for review";
 
   return (
-    <form action={action} className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start" noValidate>
+    <form action={action} onSubmit={posterCheck.onSubmit} className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start" noValidate>
       {tour && <input type="hidden" name="tour_id" value={tour.id} />}
       <div className="flex min-w-0 flex-col gap-6">
         <FormMessage message={state.message} />
@@ -223,13 +224,18 @@ export function TourForm({
           <Field label="Description" error={e.description} optional hint="Shown on the tour page and on each date.">
             {(id, d) => <textarea id={id} name="description" rows={4} maxLength={2000} value={description} onChange={(ev) => setDescription(ev.target.value)} aria-describedby={d} className={`${inputCls} py-3`} />}
           </Field>
-          <PosterFields
-            page="tour"
-            wide={tour?.poster_url ?? null}
-            tall={tour?.poster_tall_url ?? null}
-            errors={{ poster: e.poster, poster_tall: e.poster_tall }}
-            onChange={({ wide, tall }) => setPoster(wide ?? tall)}
-          />
+          <div>
+            <PosterFields
+              page="tour"
+              wide={tour?.poster_url ?? null}
+              tall={tour?.poster_tall_url ?? null}
+              errors={posterCheck.errors({ poster: e.poster, poster_tall: e.poster_tall })}
+              onChange={(p) => {
+                setPoster(p.wide ?? p.tall);
+                posterCheck.onPosters(p);
+              }}
+            />
+          </div>
         </section>
 
         {/* 3. Tour dates */}
