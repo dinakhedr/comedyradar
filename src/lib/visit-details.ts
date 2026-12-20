@@ -65,7 +65,7 @@ export function sourceOf(
   if (!host) return "direct";
   const own = (ownHost ?? "").toLowerCase().replace(/^www\./, "");
   if (own && host === own) return "comedy_radar";
-  if (isHost(host, "comedyradarnetwork.vercel.app")) return "comedy_radar";
+  if (isHost(host, "comedyradar.net") || isHost(host, "comedyradarnetwork.vercel.app")) return "comedy_radar";
   if (isHost(host, "instagram.com")) return "instagram";
   if (isHost(host, "facebook.com") || isHost(host, "fb.com") || isHost(host, "fb.me") || isHost(host, "messenger.com"))
     return "facebook";

@@ -1,5 +1,5 @@
 /** The public address of the site, used for links in shares, calendars and SEO. */
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://comedyradarnetwork.vercel.app").replace(/\/$/, "");
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.comedyradar.net").replace(/\/$/, "");
 
 /** Comedy Radar's only social account. */
 export const INSTAGRAM_HANDLE = "@comedy_radar";
