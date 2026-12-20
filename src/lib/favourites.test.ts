@@ -1,0 +1,23 @@
+import { describe, expect, it } from "vitest";
+import { sortFavourites } from "./favourites";
+
+describe("sortFavourites", () => {
+  it("puts comedians with a show first, soonest first, then the rest A to Z", () => {
+    const out = sortFavourites([
+      { name: "Zed", next: null },
+      { name: "Late", next: "2027-01-08T18:00:00+00:00" },
+      { name: "Amr", next: null },
+      { name: "Soon", next: "2026-12-25T18:00:00+00:00" },
+    ]);
+    expect(out.map((c) => c.name)).toEqual(["Soon", "Late", "Amr", "Zed"]);
+  });
+
+  it("does not change the list it was given", () => {
+    const list = [
+      { name: "B", next: null },
+      { name: "A", next: null },
+    ];
+    sortFavourites(list);
+    expect(list[0].name).toBe("B");
+  });
+});

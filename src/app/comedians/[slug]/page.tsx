@@ -8,6 +8,7 @@ import { NewsletterBand } from "@/components/newsletter-band";
 import { CountryFlag } from "@/components/country-flag";
 import { CoverImage } from "@/components/placeholder-image";
 import { ShareButton } from "@/components/share-button";
+import { FavouriteButton } from "@/components/favourites/favourite-button";
 import { ShowCard } from "@/components/show-card";
 import { KeepWithLastWord, VerifiedHeaderMark } from "@/components/verified/verified-seal";
 import { SiteFooter } from "@/components/site-footer";
@@ -220,10 +221,9 @@ async function ComedianContent({
             <CoverImage src={c.photo_url} alt={c.name} iconSize={96} tone="deep" className="h-full w-full" />
           </span>
           <div className="flex flex-col items-center gap-3.5 md:items-start md:gap-4">
+            {/* No "Comedian" pill (Dina, 2026-12-20): only the country and "Performing this month". */}
+            {(c.country_name || thisMonth) && (
             <div className="flex flex-wrap justify-center gap-1.5 md:justify-start md:gap-2">
-              <Badge tone="pink" size="md">
-                Comedian
-              </Badge>
               {c.country_name && (
                 <Badge tone="purple" size="md">
                   {c.country_code && <CountryFlag code={c.country_code} className="w-[13px]" />}
@@ -236,6 +236,7 @@ async function ComedianContent({
                 </Badge>
               )}
             </div>
+            )}
             <h1 className="font-display text-[40px] leading-none md:text-[60px]">
               {/* Seal right after the last word, nudged up to the middle of the capitals (Dina, 2026-12-19). */}
               <KeepWithLastWord text={c.name}>
@@ -269,6 +270,7 @@ async function ComedianContent({
               </div>
             )}
             <div className="flex flex-wrap items-center justify-center gap-2.5 md:justify-start">
+              <FavouriteButton comedianId={c.id} name={c.name} />
               <ShareButton
                 title={c.name}
                 url={`${SITE_URL}/comedians/${c.slug}`}
