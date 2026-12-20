@@ -82,16 +82,15 @@ export function signalBadge(show: ShowRow): BadgeInfo | null {
   return null;
 }
 
-/** Type badge on a Spotlight slide (GROUP SHOW or CLUB SHOW, LINEUP, VISITING, ON TOUR, SOLO). */
-export function typeBadge(show: ShowRow): BadgeInfo {
+/** Type badge on a Spotlight slide (GROUP SHOW or CLUB SHOW, VISITING, ON TOUR). No LINEUP or SOLO pill (Dina, 2026-12-20). */
+export function typeBadge(show: ShowRow): BadgeInfo | null {
   if (show.headliner_type === "group") {
     if (show.headliner_is_organiser) return { label: "Organiser show", tone: "orange" };
     return show.headliner_is_club ? { label: "Club show", tone: "teal" } : { label: "Group show", tone: "yellow" };
   }
   if (show.zone === "inbound") return { label: "Visiting", tone: "purple" };
   if (show.zone === "outbound") return { label: "On tour", tone: "purple" };
-  if (show.performer_count > 1) return { label: "Lineup", tone: "purple" };
-  return { label: "Solo", tone: "purple" };
+  return null;
 }
 
 export function showHref(show: Pick<ShowRow, "slug">) {

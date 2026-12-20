@@ -24,16 +24,15 @@ describe("showBadges", () => {
     const badges = showBadges(base, [{ kind: "group", is_club: true }], now);
     expect(badges[1]).toEqual({ label: "Club show", tone: "teal", icon: "group" });
   });
-  it("cancelled replaces the signal; lineup and visiting", () => {
+  it("cancelled replaces the signal; no lineup pill; visiting", () => {
     const labels = showBadges({ ...base, status: "cancelled", zone: "inbound" }, [{ kind: "comedian" }, { kind: "comedian" }], now).map(
       (b) => b.label,
     );
-    expect(labels).toEqual(["Cancelled", "Lineup", "Visiting"]);
+    expect(labels).toEqual(["Cancelled", "Visiting"]);
   });
   it("uses the card icons", () => {
     expect(showBadges({ ...base, signal: "new", created_at: "2026-11-25", zone: "outbound" }, [{ kind: "comedian" }], now).map((b) => b.icon)).toEqual([
       "new",
-      "solo",
       "tour",
     ]);
   });
