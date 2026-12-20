@@ -234,3 +234,19 @@ export const STATIC_SITEMAP: { path: string; changeFrequency: "daily" | "weekly"
   { path: "/terms", changeFrequency: "yearly", priority: 0.1 },
   { path: "/privacy", changeFrequency: "yearly", priority: 0.1 },
 ];
+
+/**
+ * HTTP Link header naming the main (canonical) address of a city page, or null for any other path.
+ *
+ * Filtered city addresses such as /shows/city/frankfurt?comedian=x&lang=english show
+ * the same page as /shows/city/frankfurt. The page's own canonical tag comes from
+ * generateMetadata, which Next.js streams into the <body> for Googlebot, and Search
+ * Console counted 47 filtered city addresses as "Duplicate without user-selected
+ * canonical" (2026-12-20). Google also reads a canonical from this header, which every
+ * crawler gets before any HTML. Visitors see no change.
+ */
+export function cityCanonicalLinkHeader(pathname: string, siteUrl: string): string | null {
+  const match = /^\/shows\/city\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/.exec(pathname);
+  if (!match) return null;
+  return `<${siteUrl.replace(/\/$/, "")}/shows/city/${match[1]}>; rel="canonical"`;
+}

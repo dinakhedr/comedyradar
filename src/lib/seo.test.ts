@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   breadcrumbJsonLd,
+  cityCanonicalLinkHeader,
   itemListJsonLd,
   nameWithArabic,
   showPageTitle,
@@ -125,5 +126,24 @@ describe("search titles (SEO task, 2026-12-18)", () => {
     const l = itemListJsonLd("Shows", [{ name: "A", path: "/shows/a" }]);
     expect(l.numberOfItems).toBe(1);
     expect(l.itemListElement[0].url).toMatch(/\/shows\/a$/);
+  });
+});
+
+describe("cityCanonicalLinkHeader", () => {
+  const site = "https://www.comedyradar.net";
+  it("names the plain city page for a city page", () => {
+    expect(cityCanonicalLinkHeader("/shows/city/frankfurt", site)).toBe(
+      '<https://www.comedyradar.net/shows/city/frankfurt>; rel="canonical"',
+    );
+    expect(cityCanonicalLinkHeader("/shows/city/new-cairo/", site + "/")).toBe(
+      '<https://www.comedyradar.net/shows/city/new-cairo>; rel="canonical"',
+    );
+  });
+  it("leaves other paths and odd slugs alone", () => {
+    expect(cityCanonicalLinkHeader("/shows", site)).toBeNull();
+    expect(cityCanonicalLinkHeader("/shows/city", site)).toBeNull();
+    expect(cityCanonicalLinkHeader("/shows/city/berlin/extra", site)).toBeNull();
+    expect(cityCanonicalLinkHeader("/shows/city/a>b", site)).toBeNull();
+    expect(cityCanonicalLinkHeader("/comedians/frankfurt", site)).toBeNull();
   });
 });
