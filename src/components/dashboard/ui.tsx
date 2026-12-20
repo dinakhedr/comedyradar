@@ -69,7 +69,12 @@ export function NumberCard({ label, value, note, icon, tile, trend, compact }: {
           <span className="font-display text-[32px] leading-none">{value}</span>
           {trend}
         </span>
-        {note && <span className={`text-xs text-radar-purple/70${one}`}>{note}</span>}
+        {note ? (
+          <span className={`text-xs text-radar-purple/70${one}`}>{note}</span>
+        ) : (
+          // An empty caption line keeps a compact card's title and number level with its neighbours'.
+          compact && <span aria-hidden="true" className="invisible text-xs">&nbsp;</span>
+        )}
       </div>
     </div>
   );
