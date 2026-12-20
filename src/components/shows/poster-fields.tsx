@@ -2,12 +2,43 @@
 
 import { useEffect, useRef, useState } from "react";
 import { errorCls } from "@/components/auth/fields";
-import { shrinkTo, TALL_GUIDE, WIDE_GUIDE } from "@/lib/posters";
+import type { FormEvent } from "react";
+import { missingPosters, POSTER_FILES, postersNeeded, shrinkTo, TALL_SIZE, WIDE_SIZE } from "@/lib/posters";
+
+type PosterErrors = { poster?: string; poster_tall?: string };
+
+/**
+ * Checks both posters in the browser before a publish is sent (Dina, 2026-12-20), so a missing one
+ * is named at once and the poster already picked is not lost on a round trip. The server checks again.
+ */
+export function usePosterCheck(start: { wide: string | null; tall: string | null }, opts: { admin: boolean; onTour: boolean }) {
+  const [posters, setPosters] = useState(start);
+  const [missing, setMissing] = useState<PosterErrors>({});
+  const onPosters = (p: { wide: string | null; tall: string | null }) => {
+    setPosters(p);
+    setMissing((m) => ({ ...(p.wide ? {} : m.poster ? { poster: m.poster } : {}), ...(p.tall ? {} : m.poster_tall ? { poster_tall: m.poster_tall } : {}) }));
+  };
+  const onSubmit = (ev: FormEvent<HTMLFormElement>) => {
+    const by = (ev.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
+    const status = new FormData(ev.currentTarget).get("status");
+    const intent = by?.name === "intent" ? by.value : "publish";
+    if (!postersNeeded({ admin: opts.admin, intent, status: typeof status === "string" ? status : "", onTour: opts.onTour })) return setMissing({});
+    const miss = missingPosters({ wide: !!posters.wide, tall: !!posters.tall });
+    setMissing(miss);
+    if (miss.poster || miss.poster_tall) {
+      ev.preventDefault();
+      ev.currentTarget.querySelector("[data-posters]")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  };
+  const errors = (server: PosterErrors): PosterErrors => ({ poster: missing.poster ?? server.poster, poster_tall: missing.poster_tall ?? server.poster_tall });
+  return { onPosters, onSubmit, errors, both: !!posters.wide && !!posters.tall };
+}
 
 /**
  * The two poster boxes on the show and tour forms (Dina, 2026-11-27):
  * wide (1376 × 768, used everywhere) and tall (896 × 1200, 3:4, used only on the single page).
- * Both optional; if only one is added the site uses it everywhere, uncropped.
+ * Both required to publish (Dina, 2026-12-20, option C: sizes as plain text, and written large
+ * inside each empty box). A tour date may leave them empty: it uses the tour's posters.
  * Sends `poster` / `poster_tall` files, and `poster_remove` / `poster_tall_remove`
  * when an existing poster is taken off.
  */
@@ -16,6 +47,7 @@ export function PosterFields({
   tall,
   errors,
   page,
+  required = true,
   onChange,
 }: {
   wide: string | null;
@@ -23,6 +55,8 @@ export function PosterFields({
   errors?: { poster?: string; poster_tall?: string };
   /** "show" or "tour": which single page the tall poster is for. */
   page: "show" | "tour";
+  /** False for a tour date: it may use the tour's posters. */
+  required?: boolean;
   onChange?: (posters: { wide: string | null; tall: string | null }) => void;
 }) {
   const [w, setW] = useState(wide);
@@ -36,16 +70,23 @@ export function PosterFields({
   }, [w, t]);
 
   return (
-    <div className="flex flex-col gap-3">
+    <div data-posters className="flex flex-col gap-3">
       <div>
-        <p className="font-extrabold">Posters</p>
-        <p className="text-sm text-radar-purple/75">Add one or both. If you only have one, we fit it everywhere without cutting it.</p>
+        <p className="font-extrabold">
+          Posters {required && <span className="text-sm font-extrabold text-[#b3124e]">Both required</span>}
+        </p>
+        <p className="text-sm text-radar-purple/75">
+          {required ? "Add a wide and a tall poster, each at its own size." : "Optional for a tour date: without its own posters it uses the tour's."}
+        </p>
       </div>
       <div className="grid gap-5 sm:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] sm:items-start">
         <PosterBox
           name="poster"
           label="Wide poster"
-          guide={WIDE_GUIDE}
+          size={WIDE_SIZE}
+          shape="Landscape"
+          inside={{ size: WIDE_SIZE.replace(" px", ""), note: "pixels, landscape" }}
+          required={required}
           where="homepage Spotlight, show cards, lists, search and tour banners"
           ratio="aspect-[1376/768]"
           url={w}
@@ -55,7 +96,10 @@ export function PosterFields({
         <PosterBox
           name="poster_tall"
           label="Tall poster"
-          guide={TALL_GUIDE}
+          size={TALL_SIZE}
+          shape="Portrait 3:4"
+          inside={{ size: TALL_SIZE.replace(" px", ""), note: "pixels, portrait 3:4" }}
+          required={required}
           where={`the ${page} page only`}
           ratio="aspect-[3/4]"
           url={t}
@@ -71,7 +115,10 @@ export function PosterFields({
 function PosterBox({
   name,
   label,
-  guide,
+  size,
+  shape,
+  inside,
+  required,
   where,
   ratio,
   url,
@@ -80,7 +127,10 @@ function PosterBox({
 }: {
   name: string;
   label: string;
-  guide: string;
+  size: string;
+  shape: string;
+  inside: { size: string; note: string };
+  required: boolean;
   where: string;
   ratio: string;
   url: string | null;
@@ -129,12 +179,20 @@ function PosterBox({
     <div className="flex min-w-0 flex-col gap-2">
       <div>
         <label htmlFor={id} className="font-extrabold">
-          {label} <span className="text-sm font-bold text-radar-purple/60">(optional)</span>
+          {label}{" "}
+          {required ? (
+            <span className="text-[#b3124e]" aria-hidden="true">
+              *
+            </span>
+          ) : (
+            <span className="text-sm font-bold text-radar-purple/60">(optional)</span>
+          )}
         </label>
-        <p id={guideId} className="text-sm leading-snug text-radar-purple/80">
-          <strong className="text-radar-purple">{guide}</strong>
-          <br />
-          JPG, PNG or WebP, up to 10 MB.
+        <p id={guideId} className="flex flex-col leading-snug">
+          <strong className="text-[17px] font-black text-radar-purple">{size}</strong>
+          <span className="text-[15px] font-semibold text-radar-purple/80">
+            {shape}. {POSTER_FILES}
+          </span>
         </p>
       </div>
       <input
@@ -145,6 +203,7 @@ function PosterBox({
         accept="image/jpeg,image/png,image/webp"
         aria-describedby={error ? `${guideId} ${errId}` : guideId}
         aria-invalid={error ? true : undefined}
+        aria-required={required || undefined}
         onChange={(ev) => void pick(ev.target.files)}
         className="sr-only"
       />
@@ -187,10 +246,12 @@ function PosterBox({
             }
           }}
           className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed p-3 text-center text-[15px] font-bold text-radar-purple/75 ${ratio} ${
-            over ? "border-radar-purple bg-lavender" : "border-[#b9a3d8] bg-[#faf7fe] hover:bg-lavender"
+            over ? "border-radar-purple bg-lavender" : error ? "border-[#b3124e] bg-[#fff4f8] hover:bg-lavender" : "border-[#b9a3d8] bg-[#faf7fe] hover:bg-lavender"
           }`}
         >
-          <span className="rounded-[10px] border-2 border-radar-purple bg-white px-4 py-2 font-extrabold text-radar-purple">Choose image</span>
+          <span className="text-[28px] leading-none font-black tracking-wide text-radar-purple sm:text-[34px]">{inside.size}</span>
+          <span className="text-sm font-extrabold text-radar-purple/75">{inside.note}</span>
+          <span className="mt-1 rounded-[10px] border-2 border-radar-purple bg-white px-4 py-2 font-extrabold text-radar-purple">Choose image</span>
           <span>or drop it here</span>
         </label>
       )}

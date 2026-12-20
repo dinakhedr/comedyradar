@@ -10,7 +10,7 @@ import { PerformerPicker } from "@/components/shows/performer-picker";
 import { CityPicker } from "@/components/shows/city-picker";
 import { ShowCard } from "@/components/show-card";
 import { MicLineIcon, StarIcon } from "@/components/icons";
-import { PosterFields } from "./poster-fields";
+import { PosterFields, usePosterCheck } from "./poster-fields";
 import type { ShowRow } from "@/lib/data/types";
 import type { ManagedProfile } from "@/lib/dashboard";
 import type { CityOption, EditableShow, MyVenueOption, TourOption, VenueOption } from "@/lib/data/my-shows";
@@ -110,6 +110,8 @@ export function ShowForm({
   const [free, setFree] = useState(back ? back.free_entry === "on" : (src?.free_entry ?? false));
   // The card preview shows the wide poster, or the tall one if that is all there is.
   const [poster, setPoster] = useState<string | null>(src?.poster_url ?? src?.poster_tall_url ?? null);
+  // The tour picked below: a tour date may use the tour's posters, so its own are optional.
+  const [tourPick, setTourPick] = useState(back?.tour_id ?? src?.tour_id ?? "");
   const [lineup, setLineup] = useState(show?.lineup ?? []);
   const lineupStart = admin && !show && copy ? copy.lineup.map((m) => ({ id: m.id, name: m.name })) : [];
   // Comedians tagged with "Add comedians to the lineup", for the live preview.
@@ -160,6 +162,8 @@ export function ShowForm({
   }, [cities]);
   const picked = choices.find((p) => `${p.kind === "group" ? "g" : "c"}:${p.id}` === performer);
   const pickedTours = venueShow ? [] : tours.filter((t) => (picked?.kind === "group" ? t.group_id === picked.id : t.comedian_id === picked?.id));
+  const onTour = !!tourPick && pickedTours.some((t) => t.id === tourPick);
+  const posterCheck = usePosterCheck({ wide: src?.poster_url ?? null, tall: src?.poster_tall_url ?? null }, { admin: !!admin, onTour });
   const city = cities.find((c) => c.id === (venueShow ? venueShow.city_id : cityId));
 
   // Page link (Dina, 2026-12-15): follows the title (or the performer when the title is Arabic only)
@@ -207,7 +211,7 @@ export function ShowForm({
   const publishLabel = show && show.status !== "draft" ? "Save changes" : verifiedPick ? "Publish" : "Send for review";
 
   return (
-    <form key={state.attempt ?? 0} action={action} className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start" noValidate>
+    <form key={state.attempt ?? 0} action={action} onSubmit={posterCheck.onSubmit} className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start" noValidate>
       {show && <input type="hidden" name="show_id" value={show.id} />}
       {!show && copy && <input type="hidden" name="copy_from" value={copy.id} />}
       <div className="flex min-w-0 flex-col gap-6">
@@ -412,13 +416,19 @@ export function ShowForm({
           <Field label="Description" error={e.description} optional>
             {(id, d) => <textarea id={id} name="description" rows={4} maxLength={2000} defaultValue={back?.description ?? src?.description ?? ""} aria-describedby={d} className={`${inputCls} py-3`} />}
           </Field>
-          <PosterFields
-            page="show"
-            wide={src?.poster_url ?? null}
-            tall={src?.poster_tall_url ?? null}
-            errors={{ poster: e.poster, poster_tall: e.poster_tall }}
-            onChange={({ wide, tall }) => setPoster(wide ?? tall)}
-          />
+          <div>
+            <PosterFields
+              page="show"
+              required={!onTour}
+              wide={src?.poster_url ?? null}
+              tall={src?.poster_tall_url ?? null}
+              errors={posterCheck.errors({ poster: e.poster, poster_tall: e.poster_tall })}
+              onChange={(p) => {
+                setPoster(p.wide ?? p.tall);
+                posterCheck.onPosters(p);
+              }}
+            />
+          </div>
         </section>
 
         <section aria-labelledby="whenwhere" className={`${card} flex flex-col gap-4`}>
@@ -620,7 +630,7 @@ export function ShowForm({
           {pickedTours.length > 0 && (
             <Field label="Part of a tour" optional error={e.tour_id}>
               {(id) => (
-                <select id={id} name="tour_id" defaultValue={back?.tour_id ?? src?.tour_id ?? ""} className={inputCls}>
+                <select id={id} name="tour_id" defaultValue={back?.tour_id ?? src?.tour_id ?? ""} onChange={(ev) => setTourPick(ev.target.value)} className={inputCls}>
                   <option value="">Not part of a tour</option>
                   {pickedTours.map((t) => (
                     <option key={t.id} value={t.id}>

@@ -6,6 +6,7 @@ import { requireSuperAdmin } from "@/lib/data/admin";
 import { findAnyPerformer } from "@/lib/data/admin-create";
 import { getMyProfiles, requireAccount } from "@/lib/data/dashboard";
 import { slugify } from "@/lib/profile-forms";
+import { missingPosters, posterAfterSave, postersNeeded } from "@/lib/posters";
 import { photoError, text, UUID } from "@/lib/profile-server";
 import { insertShow, insertShowAt, performerHome, placeShow, publishShow, savePerformers, savePosters, type Db, type Performer } from "@/lib/show-server";
 import { createClient } from "@/lib/supabase/server";
@@ -86,12 +87,26 @@ async function storeTour(form: FormData, accountId: string, admin: boolean): Pro
   const names = new Map(((cityRows ?? []) as { id: string; name: string }[]).map((c) => [c.id, c.name]));
 
   const checked = checkTour(tourInput, dates, same, { now: new Date(), cityName: (id) => names.get(id) ?? null, needDates: !tourId && importIds.length === 0 });
-  // Two posters: wide (everywhere) and tall (the tour page). Both optional.
+  // Two posters: wide (everywhere) and tall (the tour page). Both required to publish
+  // (Dina, 2026-12-20); a draft may be saved without them.
   const { file, error: posterErr } = photoError(form, "poster");
   const { file: tallFile, error: tallErr } = photoError(form, "poster_tall");
-  if (!checked.values || !checked.performer || posterErr || tallErr) {
+  let missing: { poster?: string; poster_tall?: string } = {};
+  if (postersNeeded({ admin, intent, status: text(form.get("status")), onTour: false })) {
+    type Kept = { poster_url: string | null; poster_tall_url: string | null };
+    let current: Kept | null = null;
+    if (tourId) {
+      const { data } = await supabase.from("tours").select("poster_url, poster_tall_url").eq("id", tourId).maybeSingle();
+      current = (data as Kept | null) ?? null;
+    }
+    missing = missingPosters({
+      wide: posterAfterSave(file, form.get("poster_remove") === "1", current?.poster_url),
+      tall: posterAfterSave(tallFile, form.get("poster_tall_remove") === "1", current?.poster_tall_url),
+    });
+  }
+  if (!checked.values || !checked.performer || posterErr || tallErr || missing.poster || missing.poster_tall) {
     return fail({
-      errors: { ...checked.errors, ...(posterErr ? { poster: posterErr } : {}), ...(tallErr ? { poster_tall: tallErr } : {}) },
+      errors: { ...checked.errors, ...missing, ...(posterErr ? { poster: posterErr } : {}), ...(tallErr ? { poster_tall: tallErr } : {}) },
       dateErrors: checked.dateErrors,
     });
   }
