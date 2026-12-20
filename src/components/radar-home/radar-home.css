@@ -295,23 +295,18 @@
 
 @media (min-width: 1280px) { .rh-lede { white-space: nowrap; max-width: none; } }
 
-/* Zoomed out or very large screens (Dina, 2026-12-20): the beams and rings are in percent, so they grow
-   with the screen, while the pill, headline, line and mic were in fixed pixels and looked small and high.
-   --rh-u is 1px up to a 1837 x 1000 window (her laptop at 80%) and grows with the smaller of width and
-   height beyond that, so the hero keeps the same proportions at any zoom. Below that size nothing changes. */
-@media (min-width: 1280px) {
-  .rh-hero { --rh-u: clamp(1px, min(0.0544vw, 0.1svh), 4px); }
-  .rh-hero-body { padding: max(56px, calc(14.4svh - 88px)) 24px calc(250 * var(--rh-u)); }
-  .rh-scan-pill { gap: calc(12 * var(--rh-u)); padding: calc(8 * var(--rh-u)) calc(19 * var(--rh-u)) calc(8 * var(--rh-u)) calc(10 * var(--rh-u)); }
-  .rh-radar { width: calc(29 * var(--rh-u)); height: calc(29 * var(--rh-u)); }
-  .rh-radar::before { inset: calc(7 * var(--rh-u)); }
-  .rh-scan-label { font-size: calc(12 * var(--rh-u)); }
-  .rh-scan-div { height: calc(19 * var(--rh-u)); }
-  .rh-scan-city { font-size: calc(20 * var(--rh-u)); }
-  .rh-h1 { margin: calc(36 * var(--rh-u)) 0 calc(10 * var(--rh-u)); max-width: calc(980 * var(--rh-u)); font-size: calc(84 * var(--rh-u)); }
-  .rh-lede { font-size: calc(26 * var(--rh-u)); }
-  .rh-mic { left: calc(50% - 28.5 * var(--rh-u)); bottom: calc(120 * var(--rh-u)); width: calc(57 * var(--rh-u)); height: calc(156 * var(--rh-u)); }
-  .rh-pool { bottom: calc(70 * var(--rh-u)); height: calc(80 * var(--rh-u)); }
+/* Zoomed out or very large screens (Dina, 2026-12-20): the hero keeps the size it has on her laptop at 80%
+   (about 1840 x 1000) instead of stretching with the window, so the pill, headline, line, beams and mic stay
+   in scale with the sections below. Up to 1920 x 1100 nothing changes. */
+.rh-hero { min-height: max(640px, min(100svh, 1100px)); }
+.rh-hero-bg { left: 50%; right: auto; width: min(100%, 1920px); translate: -50% 0; }
+@media (min-width: 1921px) {
+  .rh-hero-bg {
+    -webkit-mask-image: linear-gradient(180deg, #000 72%, transparent 99%), linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(180deg, #000 72%, transparent 99%), linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+    mask-composite: intersect;
+  }
 }
 
 /* ---------- Tablet: keep the desktop design, a little tighter ---------- */
