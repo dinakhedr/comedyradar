@@ -240,11 +240,6 @@ async function ComedianContent({
                 <VerifiedHeaderMark kind="comedian" slug={c.slug} size={30} className="ml-2.5 -translate-y-[0.12em] align-middle md:ml-4" iconClassName="h-[30px] w-[30px] md:h-11 md:w-11" />
               </KeepWithLastWord>
             </h1>
-            {c.name_ar && (
-              <p dir="rtl" lang="ar" className="self-start text-lg font-bold text-lavender">
-                {c.name_ar}
-              </p>
-            )}
             {bio.length > 0 && (
               <div className="flex max-w-[680px] flex-col gap-2 text-[15px] leading-6 text-lavender md:text-[17px] md:leading-[27px]">
                 {bio.map((p, i) => (
