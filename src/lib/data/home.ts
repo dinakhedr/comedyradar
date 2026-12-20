@@ -263,3 +263,31 @@ export async function getTrackItems(limit: number): Promise<TrackItem[]> {
     .sort((a, b) => b.upcoming_count - a.upcoming_count || Date.parse(b.created_at) - Date.parse(a.created_at))
     .slice(0, limit);
 }
+
+/**
+ * Featured on What's on (Dina, 2026-12-20): upcoming published shows switched on with
+ * the sparkle icon in Admin > Shows and tours, soonest first. None switched on: none.
+ */
+export async function getWhatsOnFeatured(limit = 12): Promise<ShowRow[]> {
+  "use cache";
+  cacheLife(LISTING_CACHE);
+  cacheTag("shows");
+  const db = createPublicClient();
+  if (!db) return [];
+  const picked = await db
+    .from("shows")
+    .select("id")
+    .eq("on_whats_on", true)
+    .in("status", ["published", "sold_out"])
+    .gte("starts_at", new Date().toISOString())
+    .limit(limit);
+  if (picked.error) {
+    console.error("getWhatsOnFeatured", picked.error.message);
+    return [];
+  }
+  const ids = ((picked.data ?? []) as { id: string }[]).map((r) => r.id);
+  if (ids.length === 0) return [];
+  const { data, error } = await db.from("v_upcoming_shows").select(SHOW_COLUMNS).in("id", ids).order("starts_at").limit(limit);
+  if (error) console.error("getWhatsOnFeatured shows", error.message);
+  return await comediansOnly((data ?? []) as unknown as ShowRow[]);
+}

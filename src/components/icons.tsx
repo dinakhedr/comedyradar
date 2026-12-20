@@ -240,6 +240,16 @@ export function HomeIcon({ className, size = 20, filled = false }: IconProps & {
   );
 }
 
+/** Two small stars, for Featured on What's on (Dina, 2026-12-20, option A). */
+export function SparkleIcon({ className, size = 20, filled = false }: IconProps & { filled?: boolean }) {
+  return (
+    <svg {...base(size)} fill={filled ? "currentColor" : "none"} strokeWidth={2} className={className}>
+      <path d="M10 3 L11.8 7.7 L16.5 9.5 L11.8 11.3 L10 16 L8.2 11.3 L3.5 9.5 L8.2 7.7 Z" />
+      <path d="M18 14 L18.9 16.1 L21 17 L18.9 17.9 L18 20 L17.1 17.9 L15 17 L17.1 16.1 Z" />
+    </svg>
+  );
+}
+
 /** A clipboard with a tick, for the Review queue. */
 export function ClipboardCheckIcon({ className, size = 20 }: IconProps) {
   return (

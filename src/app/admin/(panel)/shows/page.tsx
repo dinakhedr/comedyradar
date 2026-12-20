@@ -17,6 +17,7 @@ import {
 import { askDeleteShows } from "@/app/actions/admin-delete";
 import { updateVenue } from "@/app/actions/admin-settings";
 import { HomepageSwitch } from "@/components/admin/homepage-switch";
+import { WhatsOnSwitch } from "@/components/admin/whats-on-switch";
 import { LogoPicker } from "@/components/admin/logo-picker";
 import { CitiesFilter, ComedianFilter } from "@/components/admin/show-filters";
 import { StatusSelect } from "@/components/admin/status-select";
@@ -651,6 +652,7 @@ function DatesTable({
                       onTitle="On the homepage (Coming up). Click to take it off"
                       offTitle="Not on the homepage. Click to put it in Coming up"
                     />
+                    <WhatsOnSwitch id={r.id} on={r.on_whats_on === true} name={r.title} />
                     <Link
                       href={`/admin/shows/${r.id}/edit`}
                       className={iconBtn}
