@@ -31,13 +31,14 @@ Rules for every template:
 - Site address (Dina, 2026-12-20, option C): every template except the venue logo ends with the
   site band from `src/lib/social/site-tag.tsx` (`SiteFooter`): full width, 116px tall on the
   1080 × 1350 posts (84px on the 1200 × 630 share card), a 6px #FFD60A line on top, #2B0B4F fill,
-  and a yellow globe icon + "comedyradar.net" (Nunito 800, white, 44px; 30px on the share card)
-  centred. The Comedians milestone has no band: the same tag (`SiteTag`) takes the place of
-  "ON THE RADAR" in its purple floor. Layout changes made room for the band: Comedian Feature
-  CTA band 170px tall, 116px from the bottom (root padding bottom 286); Show root padding
-  40/72/128; Groups label top 845 and "ON THE RADAR" 968; Shows ticket at (80, 170) and label
-  at (150, 812); Venues radar drawn at 92% and 30px higher, number top 300, ribbon at (−30, 712);
-  share card padding 40px 80px, title margin top 36. These override the numbers below.
+  and a yellow globe icon + "comedyradar.net" (Nunito 800, white, 38px; 26px on the share card)
+  centred. The Comedians milestone has no band: the same tag (`SiteTag`, 38px) takes the place of
+  "ON THE RADAR" in its purple floor. Room for the band: Comedian Feature CTA band 170px tall,
+  116px from the bottom (root padding bottom 286); Show root padding 40/72/128; share card
+  padding 40px 80px, title margin top 36. Groups, Shows and Venues milestones keep their own
+  numbers below, but the whole pink scene is drawn at (1350 − 116 − 188) / (1350 − 188) = 90%,
+  moved up 58px, so it sits centred between the logo strip and the band; the Venues ribbon is
+  1280px wide at (−100, 728) so it still runs off both edges. These override the numbers below.
 
 To try a template locally: `SOCIAL_OUT=/some/folder npx vitest run src/lib/social/render.test.ts`
 saves the test PNGs (add `SOCIAL_PHOTO=data:image/jpeg;base64,...` for a real photo).
