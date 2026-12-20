@@ -506,10 +506,9 @@ async function Content({
           tile="bg-[#DDF5E5]"
         />
         <NumberCard
-          label="Revenue"
+          label="Revenue (EGP)"
           compact
-          value={`EGP ${n(data.stats.revenue)}`}
-          note="Free at launch"
+          value={n(data.stats.revenue)}
           icon={<MoneyIcon size={26} />}
           tile="bg-[#FFF1B8]"
         />
