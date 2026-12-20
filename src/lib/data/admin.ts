@@ -309,6 +309,8 @@ export type AdminShowRow = {
   tour_id: string | null;
   /** Listed in the homepage "Coming up" section (on by default). */
   on_homepage: boolean;
+  /** Listed in Featured on What's on (off by default; read from the shows table). */
+  on_whats_on?: boolean;
   /** The show's own poster (null = it uses the tour poster). */
   poster_url: string | null;
   tour_poster_url: string | null;
@@ -446,6 +448,16 @@ export async function getAdminShows(f: {
       if (!r.performers) continue;
       r.performers = r.performers.split(", ").filter((n) => !names.has(n)).join(", ") || null;
     }
+  }
+  // The "Featured on What's on" flag, read from the shows table (the super admin can read every show).
+  if (rows.length > 0) {
+    const { data: wo, error: e3 } = await supabase
+      .from("shows")
+      .select("id, on_whats_on")
+      .in("id", rows.map((r) => r.id));
+    if (e3) console.error("admin shows what's on flag", e3.message);
+    const on = new Set(((wo ?? []) as unknown as { id: string; on_whats_on: boolean }[]).filter((r) => r.on_whats_on).map((r) => r.id));
+    for (const r of rows) r.on_whats_on = on.has(r.id);
   }
   return shows;
 }

@@ -1,26 +1,17 @@
 import Link from "next/link";
-import { getHomeSettings, getSpotlight } from "@/lib/data/home";
-import { getShowsPage } from "@/lib/data/shows";
-import type { ShowRow } from "@/lib/data/types";
+import { getWhatsOnFeatured } from "@/lib/data/home";
 import { showCardDate } from "@/lib/dates";
 import { pageNow } from "@/lib/page-clock";
 import { showHref } from "@/lib/show-display";
-import { DEFAULT_FILTERS } from "@/lib/shows-filters";
 import { PosterImage } from "../placeholder-image";
 
-const MAX_FEATURED = 8;
-
 /**
- * Featured: a row of show posters people can swipe. The shows picked in
- * Admin > Spotlight first; with none picked, this week's shows; with none at all,
- * no section.
+ * Featured: a row of show posters people can swipe. Only the shows switched on with
+ * the sparkle icon in Admin > Shows and tours (Dina, 2026-12-20); with none, no section.
+ * Each frame has the tall poster's own 3:4 shape, so no edge is cut.
  */
 export async function WhatsOnFeatured() {
-  const settings = await getHomeSettings();
-  const slides = await getSpotlight(settings.spotlightSlides);
-  let shows: ShowRow[] = slides.map((s) => s.show);
-  if (shows.length === 0) shows = (await getShowsPage({ ...DEFAULT_FILTERS, when: "week" })).shows;
-  shows = shows.slice(0, MAX_FEATURED);
+  const shows = await getWhatsOnFeatured();
   if (shows.length === 0) return null;
   const now = await pageNow();
 
@@ -40,7 +31,7 @@ export async function WhatsOnFeatured() {
                   alt=""
                   iconSize={32}
                   tall
-                  className="h-[164px] w-[132px] rounded-[14px]"
+                  className="h-[176px] w-[132px] rounded-[14px]"
                 />
                 <span className={`text-xs font-extrabold ${d.tonight ? "text-laugh-pink" : "text-spotlight-yellow"}`}>
                   {d.tonight ? `Tonight, ${d.time}` : `${d.day} ${d.month}, ${d.time}`}
@@ -60,7 +51,7 @@ export function WhatsOnFeaturedSkeleton() {
   return (
     <div aria-hidden="true" className="flex gap-3 overflow-hidden px-[22px]">
       {Array.from({ length: 3 }).map((_, i) => (
-        <div key={i} className="h-[230px] w-[132px] shrink-0 animate-pulse rounded-[14px] bg-radar-plum motion-reduce:animate-none" />
+        <div key={i} className="h-[242px] w-[132px] shrink-0 animate-pulse rounded-[14px] bg-radar-plum motion-reduce:animate-none" />
       ))}
     </div>
   );

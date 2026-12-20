@@ -74,6 +74,13 @@ export async function setShowHomepage(id: string, on: boolean): Promise<boolean>
   return quiet("admin_set_show_homepage", { p_id: id, p_on: on });
 }
 
+/** A show (single or tour date) in Featured on What's on, or not (sparkle icon, Dina 2026-12-20). */
+export async function setShowWhatsOn(id: string, on: boolean): Promise<boolean> {
+  await requireSuperAdmin();
+  if (!UUID.test(id) || typeof on !== "boolean") return false;
+  return quiet("admin_set_show_whats_on", { p_id: id, p_on: on });
+}
+
 /** A tour in the homepage "On tour" section, or not. Tours with no upcoming dates drop off by themselves. */
 export async function setTourHomepage(id: string, on: boolean): Promise<boolean> {
   await requireSuperAdmin();
