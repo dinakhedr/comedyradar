@@ -9,7 +9,7 @@ import { CountryFlag } from "@/components/country-flag";
 import { CoverImage } from "@/components/placeholder-image";
 import { ShareButton } from "@/components/share-button";
 import { ShowCard } from "@/components/show-card";
-import { VerifiedHeaderMark } from "@/components/verified/verified-seal";
+import { KeepWithLastWord, VerifiedHeaderMark } from "@/components/verified/verified-seal";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { ClaimPageBox } from "@/components/claim-page-box";
@@ -234,11 +234,12 @@ async function ComedianContent({
                 </Badge>
               )}
             </div>
-            <div className="flex items-center justify-center gap-2.5 md:justify-start md:gap-4">
-              <h1 className="font-display text-[40px] leading-none md:text-[60px]">{c.name}</h1>
-              <VerifiedHeaderMark kind="comedian" slug={c.slug} size={30} className="md:hidden" />
-              <VerifiedHeaderMark kind="comedian" slug={c.slug} size={44} className="hidden md:inline-flex" />
-            </div>
+            <h1 className="font-display text-[40px] leading-none md:text-[60px]">
+              {/* Seal right after the last word, nudged up to the middle of the capitals (Dina, 2026-12-19). */}
+              <KeepWithLastWord text={c.name}>
+                <VerifiedHeaderMark kind="comedian" slug={c.slug} size={30} className="ml-2.5 -translate-y-[0.12em] align-middle md:ml-4" iconClassName="h-[30px] w-[30px] md:h-11 md:w-11" />
+              </KeepWithLastWord>
+            </h1>
             {c.name_ar && (
               <p dir="rtl" lang="ar" className="self-start text-lg font-bold text-lavender">
                 {c.name_ar}

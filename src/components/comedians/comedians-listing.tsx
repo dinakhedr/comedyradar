@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Badge } from "../badge";
-import { VerifiedMark } from "../verified/verified-seal";
+import { KeepWithLastWord, VerifiedMark } from "../verified/verified-seal";
 import { SearchIcon } from "../icons";
 import { Pagination } from "../pagination";
 import { CountryFlag } from "../country-flag";
@@ -41,9 +41,10 @@ function ComedianCard({ c }: { c: ComedianListItem }) {
       <div className="flex flex-1 flex-col gap-1.5 p-3 md:gap-2 md:px-[18px] md:pt-4 md:pb-[18px]">
         <h2 className="text-base leading-snug font-extrabold md:text-[19px]">
           <Link href={`/comedians/${c.slug}`} className="after:absolute after:inset-0 hover:text-spotlight-yellow">
-            {c.name}
+            <KeepWithLastWord text={c.name}>
+              <VerifiedMark kind="comedian" slug={c.slug} size={17} className="ml-1.5" />
+            </KeepWithLastWord>
           </Link>
-          <VerifiedMark kind="comedian" slug={c.slug} size={17} className="ml-1.5" />
         </h2>
         <p className="text-xs text-lavender-text md:text-small">
           {group ? (
