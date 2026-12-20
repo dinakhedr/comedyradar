@@ -478,7 +478,7 @@ async function Content({
       {/* Creator-style number cards: the admin standard (Dina, 20 Dec 2026). Short one-line titles. */}
       <section
         aria-label="Numbers"
-        className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:gap-4 lg:grid-cols-3 min-[1100px]:grid-cols-5"
+        className="grid grid-cols-1 gap-3 md:gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3 min-[1100px]:grid-cols-5"
       >
         <NumberCard
           label="Live now"
