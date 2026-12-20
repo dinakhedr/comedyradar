@@ -32,8 +32,7 @@ export function showBadges(
     const g = performers[0];
     badges.push(groupShowBadge({ headliner_is_club: g.is_club, headliner_is_organiser: g.is_organiser }));
   }
-  else if (performers.length > 1) badges.push({ label: "Lineup", tone: "plum", icon: "lineup" });
-  else if (performers.length) badges.push({ label: "Solo", tone: "plum", icon: "solo" });
+  // No LINEUP or SOLO pill (Dina, 2026-12-20).
   if (show.zone === "outbound") badges.push({ label: "On tour", tone: "plum", icon: "tour" });
   else if (show.zone === "inbound") badges.push({ label: "Visiting", tone: "pink", icon: "visiting" });
   else badges.push({ label: "In Egypt", tone: "plum", icon: "place" });

@@ -7,11 +7,11 @@ const groups = [{ id: "g1", name: "HighFive" }];
 
 describe("comedianShowBadge", () => {
   it("picks the right label", () => {
-    expect(comedianShowBadge({ ...base, group_ids: ["g1"] }, groups).label).toBe("With HighFive");
-    expect(comedianShowBadge({ ...base, zone: "outbound" }, groups).label).toBe("On tour");
-    expect(comedianShowBadge({ ...base, performer_count: 3 }, groups).label).toBe("Lineup");
-    expect(comedianShowBadge(base, groups).label).toBe("Solo");
-    expect(comedianShowBadge({ ...base, status: "sold_out", group_ids: ["g1"] }, groups).label).toBe("Sold out");
+    expect(comedianShowBadge({ ...base, group_ids: ["g1"] }, groups)?.label).toBe("With HighFive");
+    expect(comedianShowBadge({ ...base, zone: "outbound" }, groups)?.label).toBe("On tour");
+    expect(comedianShowBadge({ ...base, performer_count: 3 }, groups)).toBeUndefined();
+    expect(comedianShowBadge(base, groups)).toBeUndefined();
+    expect(comedianShowBadge({ ...base, status: "sold_out", group_ids: ["g1"] }, groups)?.label).toBe("Sold out");
   });
 });
 

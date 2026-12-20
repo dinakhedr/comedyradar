@@ -243,9 +243,11 @@ function Slide({
               {signal.label}
             </Badge>
           )}
-          <Badge tone={type.tone} size="md">
-            {type.label}
-          </Badge>
+          {type && (
+            <Badge tone={type.tone} size="md">
+              {type.label}
+            </Badge>
+          )}
         </div>
         <h3 className="font-display text-[28px] leading-[1.05] md:text-display-lg">
           <Link href={showHref(show)} className="hover:text-spotlight-yellow">

@@ -43,6 +43,10 @@ describe("club shows", () => {
   it("say Club show in teal on the Spotlight slide", () => {
     expect(typeBadge(show({ headliner_type: "group", headliner_is_club: true }))).toEqual({ label: "Club show", tone: "teal" });
   });
+  it("show no Solo or Lineup pill on the Spotlight slide", () => {
+    expect(typeBadge(show())).toBeNull();
+    expect(typeBadge(show({ performer_count: 3 }))).toBeNull();
+  });
 });
 
 describe("lineup on the card", () => {
