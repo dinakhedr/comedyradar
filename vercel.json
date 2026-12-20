@@ -10,7 +10,7 @@
         }
       ],
       "destination": "https://www.comedyradar.net/:path*",
-      "permanent": true
+      "statusCode": 301
     }
   ],
   "schedules": {
