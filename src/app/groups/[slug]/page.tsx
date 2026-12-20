@@ -14,6 +14,7 @@ import { KeepWithLastWord, VerifiedHeaderMark } from "@/components/verified/veri
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { ClaimPageBox } from "@/components/claim-page-box";
+import { isClaimedPage } from "@/lib/data/claimed";
 import { SocialLinks } from "@/components/social-links";
 import { TourWideCard } from "@/components/tour-wide-card";
 import { getGroup, type GroupDetail } from "@/lib/data/group";
@@ -97,6 +98,7 @@ async function GroupContent({
   if (!g) notFound();
   const pastOf: PastFor = { kind: "group", id: g.id };
   const past = await getPastShows(pastOf, false);
+  const claimed = await isClaimedPage("group", g.id);
 
   const now = await pageNow();
   const bio = paragraphs(g.bio);
@@ -350,7 +352,9 @@ async function GroupContent({
         </section>
       )}
 
-      <ClaimPageBox kind="group" slug={g.slug} groupKind={groupKind(g)} className={`${container} pb-10 md:pb-14`} />
+      {!claimed && (
+        <ClaimPageBox kind="group" slug={g.slug} groupKind={groupKind(g)} className={`${container} pb-10 md:pb-14`} />
+      )}
     </>
   );
 }

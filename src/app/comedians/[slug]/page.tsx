@@ -13,6 +13,7 @@ import { KeepWithLastWord, VerifiedHeaderMark } from "@/components/verified/veri
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { ClaimPageBox } from "@/components/claim-page-box";
+import { isClaimedPage } from "@/lib/data/claimed";
 import { SocialLinks } from "@/components/social-links";
 import { TourWideCard } from "@/components/tour-wide-card";
 import { TrackedLink } from "@/components/analytics/tracked-link";
@@ -183,6 +184,7 @@ async function ComedianContent({
   if (!c) notFound();
   const pastOf: PastFor = { kind: "comedian", id: c.id, groupIds: c.groups.map((g) => g.id) };
   const past = await getPastShows(pastOf, false);
+  const claimed = await isClaimedPage("comedian", c.id);
 
   const now = await pageNow();
   const month = whenRange("month", now);
@@ -398,7 +400,9 @@ async function ComedianContent({
         </section>
       )}
 
-      <ClaimPageBox kind="comedian" slug={c.slug} className={`${container} pb-10 md:pb-14`} />
+      {!claimed && (
+        <ClaimPageBox kind="comedian" slug={c.slug} className={`${container} pb-10 md:pb-14`} />
+      )}
     </>
   );
 }

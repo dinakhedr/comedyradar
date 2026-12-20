@@ -12,6 +12,7 @@ import { ShowCard } from "@/components/show-card";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { ClaimPageBox } from "@/components/claim-page-box";
+import { isClaimedPage } from "@/lib/data/claimed";
 import { VenueLogo, venuePlace } from "@/components/venue-logo";
 import { getRenamedVenueSlug, getVenue, type VenueDetail } from "@/lib/data/venue";
 import { getPastShows, type PastFor } from "@/lib/data/past-shows";
@@ -100,6 +101,7 @@ async function VenueContent({
   if (!v) notFound();
   const pastOf: PastFor = { kind: "venue", slug: v.slug };
   const past = await getPastShows(pastOf, false);
+  const claimed = await isClaimedPage("venue", v.id);
   const now = await pageNow();
   const directions = web(v.map_url);
   const links = [
@@ -196,7 +198,9 @@ async function VenueContent({
         now={now}
       />
 
-      <ClaimPageBox kind="venue" slug={v.slug} className={`${container} pb-10 md:pb-14`} />
+      {!claimed && (
+        <ClaimPageBox kind="venue" slug={v.slug} className={`${container} pb-10 md:pb-14`} />
+      )}
     </>
   );
 }
