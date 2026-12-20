@@ -4,13 +4,27 @@ import { useEffect, useSyncExternalStore } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 /**
- * The signed-in member's favourite comedians, kept in the browser so public pages stay
- * cached for everyone (Dina, 2026-12-20). Loaded once per page visit, shared by every heart
- * on the page (comedian page, comedian cards, top bar), and updated straight away on a tap.
+ * The signed-in member's favourite comedians, groups and venues, kept in the browser so public
+ * pages stay cached for everyone (Dina, 2026-12-20; groups and venues 2026-12-21). Loaded once
+ * per page visit, shared by every heart on the page (pages, cards, top bar), and updated
+ * straight away on a tap.
  */
+export type FavouriteKind = "comedian" | "group" | "venue";
+
+const TABLES: Record<FavouriteKind, { table: string; column: string }> = {
+  comedian: { table: "favourites", column: "comedian_id" },
+  group: { table: "favourite_groups", column: "group_id" },
+  venue: { table: "favourite_venues", column: "venue_id" },
+};
+const KINDS = Object.keys(TABLES) as FavouriteKind[];
+
+/** One key per saved item: "comedian:<id>", "group:<id>" or "venue:<id>". */
+export const favKey = (kind: FavouriteKind, id: string) => `${kind}:${id}`;
+
 export type FavouritesState = {
   /** "loading" until the session and list are read; "signed-out" for visitors. */
   status: "loading" | "signed-out" | "ready";
+  /** Keys made by favKey. */
   ids: ReadonlySet<string>;
 };
 
@@ -34,9 +48,16 @@ async function load() {
   const supabase = createClient();
   const { data } = await supabase.auth.getClaims();
   if (!data?.claims?.sub) return set({ status: "signed-out", ids: new Set() });
-  const { data: rows, error } = await supabase.from("favourites").select("comedian_id").limit(2000);
-  if (error) console.error("favourites", error.message);
-  set({ status: "ready", ids: new Set((rows ?? []).map((r: { comedian_id: string }) => r.comedian_id)) });
+  // Each list is read on its own, so one missing table never hides the others.
+  const lists = await Promise.all(
+    KINDS.map(async (kind) => {
+      const { table, column } = TABLES[kind];
+      const { data: rows, error } = await supabase.from(table).select(column).limit(2000);
+      if (error) console.error("favourites", table, error.message);
+      return ((rows ?? []) as unknown as Record<string, string>[]).map((r) => favKey(kind, r[column]));
+    }),
+  );
+  set({ status: "ready", ids: new Set(lists.flat()) });
 }
 
 export function loadFavourites(): Promise<void> {
@@ -52,19 +73,21 @@ export function useFavourites(): FavouritesState {
   return useSyncExternalStore(subscribe, () => state, () => EMPTY);
 }
 
-/** Saves or removes one comedian. Shows the change at once and puts it back if saving fails. */
-export async function setFavourite(comedianId: string, on: boolean): Promise<boolean> {
+/** Saves or removes one item. Shows the change at once and puts it back if saving fails. */
+export async function setFavourite(kind: FavouriteKind, id: string, on: boolean): Promise<boolean> {
   const before = state;
   const ids = new Set(before.ids);
-  if (on) ids.add(comedianId);
-  else ids.delete(comedianId);
+  const key = favKey(kind, id);
+  if (on) ids.add(key);
+  else ids.delete(key);
   set({ status: "ready", ids });
   const supabase = createClient();
+  const { table, column } = TABLES[kind];
   const { error } = on
-    ? await supabase.from("favourites").upsert({ comedian_id: comedianId }, { onConflict: "account_id,comedian_id", ignoreDuplicates: true })
-    : await supabase.from("favourites").delete().eq("comedian_id", comedianId);
+    ? await supabase.from(table).upsert({ [column]: id } as Record<string, string> as never, { onConflict: `account_id,${column}`, ignoreDuplicates: true })
+    : await supabase.from(table).delete().eq(column, id);
   if (error) {
-    console.error("favourites", error.message);
+    console.error("favourites", table, error.message);
     set(before);
     return false;
   }

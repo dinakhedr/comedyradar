@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Badge } from "../badge";
+import { FavouriteButton } from "../favourites/favourite-button";
 import { KeepWithLastWord, VerifiedMark } from "../verified/verified-seal";
 import { SearchIcon } from "../icons";
 import { Avatar } from "../lineup-card";
@@ -93,12 +94,17 @@ function GroupCard({ g }: { g: GroupListItem }) {
             "No upcoming shows yet"
           )}
         </p>
-        <Link
-          href={`/groups/${g.slug}`}
-          className="mt-auto flex min-h-11 items-center justify-center rounded-button bg-spotlight-yellow px-5 text-sm font-extrabold text-radar-purple hover:bg-white md:self-start md:text-[15px]"
-        >
-          View group
-        </Link>
+        {/* "View group ›" link like the comedian cards, heart at the far right (Dina, 2026-12-21). */}
+        <div className="mt-auto flex items-center justify-between gap-2 pt-1">
+          <Link
+            href={`/groups/${g.slug}`}
+            aria-label={`View ${g.name}`}
+            className="inline-flex min-h-11 items-center text-[13px] font-extrabold text-spotlight-yellow hover:underline md:text-sm"
+          >
+            View group ›
+          </Link>
+          <FavouriteButton kind="group" id={g.id} name={g.name} shape="card" />
+        </div>
       </div>
     </article>
   );

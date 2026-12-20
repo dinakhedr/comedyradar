@@ -9,6 +9,7 @@ import { NewsletterBand } from "@/components/newsletter-band";
 import { CountryFlag } from "@/components/country-flag";
 import { CoverImage } from "@/components/placeholder-image";
 import { ShareButton } from "@/components/share-button";
+import { FavouriteButton } from "@/components/favourites/favourite-button";
 import { ShowCard } from "@/components/show-card";
 import { KeepWithLastWord, VerifiedHeaderMark } from "@/components/verified/verified-seal";
 import { SiteFooter } from "@/components/site-footer";
@@ -182,6 +183,7 @@ async function GroupContent({
                 </div>
               )}
               <div className="flex flex-wrap items-center gap-2.5">
+                <FavouriteButton kind="group" id={g.id} name={g.name} />
                 <ShareButton
                   title={g.name}
                   url={`${SITE_URL}/groups/${g.slug}`}

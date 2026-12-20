@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FavouriteButton } from "../favourites/favourite-button";
 import { KeepWithLastWord, VerifiedMark } from "../verified/verified-seal";
 import { VenueLogo, venuePlace } from "../venue-logo";
 import { flagOf } from "@/lib/countries";
@@ -30,9 +31,13 @@ function VenueCard({ v }: { v: VenueListItem }) {
         {v.country_name}{" "}
         <span aria-hidden="true">{flagOf(v.country_code)}</span>
       </p>
-      <p className={`text-[13px] md:text-sm ${v.upcoming ? "font-extrabold text-spotlight-yellow" : "text-lavender-text"}`}>
-        {v.upcoming === 0 ? "No shows right now" : v.upcoming === 1 ? "1 show coming up" : `${v.upcoming} shows coming up`}
-      </p>
+      {/* Heart at the far right of the shows line, like the comedian cards (Dina, 2026-12-21). */}
+      <div className="mt-auto flex items-center justify-between gap-2">
+        <p className={`text-[13px] md:text-sm ${v.upcoming ? "font-extrabold text-spotlight-yellow" : "text-lavender-text"}`}>
+          {v.upcoming === 0 ? "No shows right now" : v.upcoming === 1 ? "1 show coming up" : `${v.upcoming} shows coming up`}
+        </p>
+        <FavouriteButton kind="venue" id={v.id} name={v.name} shape="card" />
+      </div>
     </article>
   );
 }
