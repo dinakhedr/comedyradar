@@ -478,7 +478,7 @@ async function Content({
       {/* Creator-style number cards: the admin standard (Dina, 20 Dec 2026). Short one-line titles. */}
       <section
         aria-label="Numbers"
-        className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:gap-4 lg:grid-cols-3 min-[1440px]:grid-cols-5"
+        className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:gap-4 lg:grid-cols-3 min-[1100px]:grid-cols-5"
       >
         <NumberCard
           label="Live now"
@@ -492,7 +492,7 @@ async function Content({
           label="Scheduled"
           compact
           value={n(data.stats.scheduled)}
-          note="Starting later"
+          note={<Tag tone="pink">Coming soon</Tag>}
           icon={<ClockIcon size={26} />}
           tile="bg-[#E6DAF7]"
         />
@@ -516,6 +516,7 @@ async function Content({
           label="Revenue (EGP)"
           compact
           value={n(data.stats.revenue)}
+          note={<Tag tone="pink">Coming soon</Tag>}
           icon={<MoneyIcon size={26} />}
           tile="bg-[#FFF1B8]"
         />
