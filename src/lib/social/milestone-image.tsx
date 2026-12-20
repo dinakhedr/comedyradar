@@ -289,10 +289,17 @@ function Venues({ n, cities }: { n: string; cities: string }) {
       </div>
       {cities && (
         <Centered top={960} style={{ alignItems: "center", gap: 22, fontFamily: "Luckiest Guy", fontSize: 58, letterSpacing: 5, lineHeight: 1, color: WHITE }}>
-          <svg width="52" height="60" viewBox="0 0 24 24" style={{ marginTop: -10 }}>
-            <path d="M12 1C7.6 1 4 4.6 4 9c0 6 8 14 8 14s8-8 8-14c0-4.4-3.6-8-8-8z" fill={PINK} />
-            <circle cx="12" cy="9" r="3.2" fill={PURPLE} />
-          </svg>
+          {/* The pin as an image: an inline SVG here did not draw inside the scaled scene (Dina, 2026-12-20). */}
+          {/* eslint-disable-next-line @next/next/no-img-element -- drawn by next/og, not a web page */}
+          <img
+            src={svgImg(
+              `<svg xmlns="http://www.w3.org/2000/svg" width="52" height="60" viewBox="0 0 24 24"><path d="M12 1C7.6 1 4 4.6 4 9c0 6 8 14 8 14s8-8 8-14c0-4.4-3.6-8-8-8z" fill="${PINK}"/><circle cx="12" cy="9" r="3.2" fill="${PURPLE}"/></svg>`,
+            )}
+            alt=""
+            width={52}
+            height={60}
+            style={{ width: 52, height: 60, marginTop: -10, flexShrink: 0 }}
+          />
           <div style={{ display: "flex", paddingTop: 6 }}>{citiesLine(cities)}</div>
         </Centered>
       )}
