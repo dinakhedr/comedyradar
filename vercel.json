@@ -1,5 +1,18 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "comedyradarnetwork\\.vercel\\.app"
+        }
+      ],
+      "destination": "https://comedyradar.net/:path*",
+      "permanent": true
+    }
+  ],
   "schedules": {
     "instagram-followers": {
       "schedule": "1 0,12 * * *",

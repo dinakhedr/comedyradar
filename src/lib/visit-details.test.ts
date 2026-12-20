@@ -27,6 +27,8 @@ describe("sourceOf", () => {
   });
   it("counts moves inside the site and no referrer as direct", () => {
     expect(sourceOf("https://comedyradarnetwork.vercel.app/shows", null, MAC, null)).toBe("comedy_radar");
+    expect(sourceOf("https://www.comedyradar.net/shows", null, MAC, null)).toBe("comedy_radar");
+    expect(sourceOf("https://comedyradar.net/", null, MAC, null)).toBe("comedy_radar");
     expect(sourceOf("https://preview-x.vercel.app/", null, MAC, "preview-x.vercel.app")).toBe("comedy_radar");
     expect(sourceOf("", null, MAC, null)).toBe("direct");
     expect(sourceOf("not a url", null, MAC, null)).toBe("direct");
