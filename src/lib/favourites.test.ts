@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sortFavourites } from "./favourites";
+import { favouriteTab, sortFavourites } from "./favourites";
 
 describe("sortFavourites", () => {
   it("puts comedians with a show first, soonest first, then the rest A to Z", () => {
@@ -19,5 +19,14 @@ describe("sortFavourites", () => {
     ];
     sortFavourites(list);
     expect(list[0].name).toBe("B");
+  });
+});
+
+describe("favouriteTab", () => {
+  it("opens the tab named in the link, and Comedians for anything else", () => {
+    expect(favouriteTab("groups")).toBe("groups");
+    expect(favouriteTab(["venues"])).toBe("venues");
+    expect(favouriteTab("shows")).toBe("comedians");
+    expect(favouriteTab(undefined)).toBe("comedians");
   });
 });

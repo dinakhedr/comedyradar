@@ -76,7 +76,7 @@ function ComedianCard({ c }: { c: ComedianListItem }) {
           <span aria-hidden="true" className="text-[13px] font-extrabold text-spotlight-yellow md:text-sm">
             View profile ›
           </span>
-          <FavouriteButton comedianId={c.id} name={c.name} shape="card" className="-my-1.5" />
+          <FavouriteButton id={c.id} name={c.name} shape="card" />
         </div>
       </div>
     </article>

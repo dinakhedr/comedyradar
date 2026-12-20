@@ -1655,4 +1655,44 @@ select pg_temp.check(not has_table_privilege('anon', 'public.favourites', 'selec
                      and not has_table_privilege('authenticated', 'public.favourites', 'update'),
   'visitors cannot read favourites and nobody can edit a row');
 
+-- Favourite groups and venues (Dina, 2026-12-21): same rules as favourite comedians.
+insert into public.comedy_groups (id, name, slug, status) values ('60000000-0000-0000-0000-0000000000f2', 'Fav Pending Group', 'fav-pending-group', 'pending');
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+insert into public.favourite_groups (group_id) select id from public.comedy_groups where slug = 'style-test';
+insert into public.favourite_venues (venue_id) values ('50000000-0000-0000-0000-0000000000e1');
+select pg_temp.check((select count(*) = 1 from public.favourite_groups) and (select count(*) = 1 from public.favourite_venues),
+  'a member can save a published group and venue');
+do $$
+begin
+  insert into public.favourite_groups (group_id) values ('60000000-0000-0000-0000-0000000000f2');
+  raise exception 'FAILED: a member saved a group that is not published';
+exception when insufficient_privilege then
+  raise notice 'ok - a group that is not published cannot be saved';
+end $$;
+do $$
+begin
+  insert into public.favourite_venues (account_id, venue_id) values ('00000000-0000-0000-0000-00000000000a', '50000000-0000-0000-0000-0000000000e2');
+  raise exception 'FAILED: a member saved a venue for someone else';
+exception when insufficient_privilege then
+  raise notice 'ok - a member cannot save venues for someone else';
+end $$;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select pg_temp.check((select count(*) = 0 from public.favourite_groups) and (select count(*) = 0 from public.favourite_venues),
+  'a member cannot see other members'' favourite groups and venues');
+delete from public.favourite_groups;
+delete from public.favourite_venues;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select pg_temp.check((select count(*) = 1 from public.favourite_groups) and (select count(*) = 1 from public.favourite_venues),
+  'a member cannot remove other members'' favourite groups and venues');
+delete from public.favourite_groups;
+delete from public.favourite_venues;
+select pg_temp.check((select count(*) = 0 from public.favourite_groups) and (select count(*) = 0 from public.favourite_venues),
+  'a member can remove their own favourite groups and venues');
+reset role;
+select pg_temp.check(not has_table_privilege('anon', 'public.favourite_groups', 'select')
+                     and not has_table_privilege('anon', 'public.favourite_venues', 'select')
+                     and not has_table_privilege('authenticated', 'public.favourite_venues', 'update'),
+  'visitors cannot read favourite groups or venues');
+
 rollback;

@@ -57,7 +57,16 @@ export function ShowsToursTabs({ active, shows, tours }: { active: "shows" | "to
 }
 
 /** Underlined link tabs with a count pill, styled like the Overview's tabs; links keep the filters. */
-export function LinkTabs({ label, tabs }: { label: string; tabs: { href: string; label: string; count: number; on: boolean }[] }) {
+export function LinkTabs({
+  label,
+  tabs,
+  accent = "yellow",
+}: {
+  label: string;
+  tabs: { href: string; label: string; count: number; on: boolean }[];
+  /** Colour of the open tab's count pill: yellow (admin, dashboard) or pink (My favourites). */
+  accent?: "yellow" | "pink";
+}) {
   return (
     <nav aria-label={label} className="-mx-1 flex gap-1 overflow-x-auto border-b border-radar-purple/15 px-1">
       {tabs.map((t) => (
@@ -71,7 +80,9 @@ export function LinkTabs({ label, tabs }: { label: string; tabs: { href: string;
         >
           {t.label}
           <span
-            className={`inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-full px-1.5 text-xs font-extrabold text-radar-purple ${t.on ? "bg-spotlight-yellow" : "bg-lavender"}`}
+            className={`inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-full px-1.5 text-xs font-extrabold ${
+              t.on ? (accent === "pink" ? "bg-laugh-pink text-white" : "bg-spotlight-yellow text-radar-purple") : "bg-lavender text-radar-purple"
+            }`}
           >
             {t.count}
           </span>

@@ -270,7 +270,7 @@ async function ComedianContent({
               </div>
             )}
             <div className="flex flex-wrap items-center justify-center gap-2.5 md:justify-start">
-              <FavouriteButton comedianId={c.id} name={c.name} />
+              <FavouriteButton id={c.id} name={c.name} />
               <ShareButton
                 title={c.name}
                 url={`${SITE_URL}/comedians/${c.slug}`}

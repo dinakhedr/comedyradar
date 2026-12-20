@@ -8,6 +8,7 @@ import { NewsletterBand } from "@/components/newsletter-band";
 import { IconLink } from "@/components/icon-link";
 import { FacebookIcon, GlobeIcon, InstagramIcon } from "@/components/icons";
 import { ShareButton } from "@/components/share-button";
+import { FavouriteButton } from "@/components/favourites/favourite-button";
 import { ShowCard } from "@/components/show-card";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -159,6 +160,7 @@ async function VenueContent({
                   <Icon />
                 </IconLink>
               ))}
+              <FavouriteButton kind="venue" id={v.id} name={v.name} />
               <ShareButton title={v.name} url={`${SITE_URL}/venues/${v.slug}`} label={`Share ${v.name}`} />
             </div>
           </div>
