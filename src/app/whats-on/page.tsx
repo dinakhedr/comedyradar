@@ -12,7 +12,7 @@ const title = "What's on";
 const description = "Comedy Radar shortcuts: featured shows, the shows calendar, this week and the coming months, comedians, clubs and venues.";
 
 /**
- * The page linked from the @comedy_radar Instagram bio, in place of Linktree
+ * The page linked from the @comedy_radar Instagram bio
  * (Dina, 2026-12-20, canvas "Chosen: F with your edits"). It is not linked from the
  * site's menus and stays out of search results and the sitemap.
  */
