@@ -140,11 +140,6 @@ async function VenueContent({
                 <VerifiedHeaderMark kind="venue" slug={v.slug} size={30} className="ml-2.5 -translate-y-[0.12em] align-middle md:ml-4" iconClassName="h-[30px] w-[30px] md:h-11 md:w-11" />
               </KeepWithLastWord>
             </h1>
-            {v.name_ar && (
-              <p dir="rtl" lang="ar" className="self-start text-lg font-bold text-lavender">
-                {v.name_ar}
-              </p>
-            )}
             {v.address && <p className="text-base text-lavender md:text-lg">{v.address}</p>}
             <div className="flex flex-wrap items-center gap-2.5">
               {directions && (
