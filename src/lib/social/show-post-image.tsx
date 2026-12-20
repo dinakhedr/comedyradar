@@ -3,6 +3,7 @@
  * Every value here comes from docs/social-templates.md (template 2): change both together.
  * Satori only understands flexbox and inline styles, so there are no classes.
  */
+import { SiteFooter } from "./site-tag";
 import { arabicGlyphs, hasArabic, isRtl, wordsLeftToRight, wrapLines } from "./arabic";
 import { coverPlacement, DEFAULT_POSTER_FRAME, INFO_WIDTH, showDateParts, showNameLayout, type PosterFrame } from "./show-post";
 
@@ -186,7 +187,7 @@ export function ShowPostImage({ name, title, startsAt, timeZone, venue, area = "
         overflow: "hidden",
         display: "flex",
         flexDirection: "column",
-        padding: "64px 72px 64px",
+        padding: "40px 72px 128px",
       }}
     >
       <Radar />
@@ -427,6 +428,7 @@ export function ShowPostImage({ name, title, startsAt, timeZone, venue, area = "
           </div>
         </div>
       </div>
+      <SiteFooter width={1080} height={116} size={44} />
     </div>
   );
 }

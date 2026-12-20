@@ -3,6 +3,7 @@
  * Every value here comes from docs/social-templates.md: change both together.
  * Satori only understands flexbox and inline styles, so there are no classes.
  */
+import { SiteFooter } from "./site-tag";
 import { DEFAULT_FRAME, fitFontSize, photoPlacement, possessive, splitName, type PhotoFrame } from "./text";
 
 export const FEATURE_SIZE = { width: 1080, height: 1350 } as const;
@@ -57,7 +58,7 @@ export function ComedianFeature({ name, firstName, photo, logo, frame = DEFAULT_
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
-        padding: "48px 72px 220px",
+        padding: "48px 72px 286px",
       }}
     >
       {/* 1. Logo row */}
@@ -136,8 +137,8 @@ export function ComedianFeature({ name, firstName, photo, logo, frame = DEFAULT_
           position: "absolute",
           left: 0,
           right: 0,
-          bottom: 0,
-          height: 220,
+          bottom: 116,
+          height: 170,
           background: YELLOW,
           padding: "0 72px",
           display: "flex",
@@ -178,6 +179,7 @@ export function ComedianFeature({ name, firstName, photo, logo, frame = DEFAULT_
           </svg>
         </div>
       </div>
+      <SiteFooter width={1080} height={116} size={44} />
     </div>
   );
 }

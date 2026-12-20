@@ -6,6 +6,7 @@
  * on top. Satori only understands flexbox and inline styles, so shapes are SVG.
  */
 import type { ReactNode } from "react";
+import { SiteFooter, SiteTag } from "./site-tag";
 import { citiesLine, MILESTONE_LABEL, MILESTONE_SIZE, milestoneNumberSize, type MilestoneType } from "./milestone";
 
 const PURPLE = "#2B0B4F";
@@ -118,7 +119,7 @@ function Comedians({ n }: { n: string }) {
         {MILESTONE_LABEL.comedians}
       </Centered>
       <Centered top={1068}>
-        <OnTheRadar color={YELLOW} />
+        <SiteTag size={44} />
       </Centered>
     </>
   );
@@ -158,10 +159,10 @@ function Groups({ n }: { n: string }) {
       {small(40, 90, -12, YELLOW, "HAHA", 64)}
       {small(800, 80, 10, WHITE, "LOL", 60)}
       <BigNumber type="groups" n={n} top={320} color={YELLOW} shadow={`0 16px 0 ${PINK}`} />
-      <Centered top={885} style={{ fontFamily: "Luckiest Guy", fontSize: 120, lineHeight: 1, color: PURPLE }}>
+      <Centered top={845} style={{ fontFamily: "Luckiest Guy", fontSize: 120, lineHeight: 1, color: PURPLE }}>
         {MILESTONE_LABEL.groups}
       </Centered>
-      <Centered top={1012}>
+      <Centered top={968}>
         <OnTheRadar color={WHITE} />
       </Centered>
     </>
@@ -183,7 +184,7 @@ function Shows({ n }: { n: string }) {
         images inside a turned box, so the stars and radar waves are part of
         the ticket's own SVG, and the words are placed at fixed points.
       */}
-      <div style={{ ...abs(80, 195), width: 920, height: 600, transform: "rotate(-7deg)" }}>
+      <div style={{ ...abs(80, 170), width: 920, height: 600, transform: "rotate(-7deg)" }}>
         <svg width="942" height="622" viewBox="0 0 942 622" style={{ position: "absolute", left: 0, top: 0 }}>
           <rect x={22} y={22} width={920} height={600} rx={28} fill={PURPLE} />
           <rect x={0} y={0} width={920} height={600} rx={28} fill={YELLOW} />
@@ -212,7 +213,7 @@ function Shows({ n }: { n: string }) {
       </div>
       <div
         style={{
-          ...abs(150, 845),
+          ...abs(150, 812),
           width: 780,
           height: 160,
           background: PURPLE,
@@ -239,32 +240,35 @@ function Venues({ n, cities }: { n: string; cities: string }) {
   return (
     <>
       <svg width={W} height={H - TOP} viewBox={`0 0 ${W} ${H - TOP}`} style={{ position: "absolute", left: 0, top: TOP }}>
-        <circle cx={540} cy={570} r={530} fill={PURPLE} />
-        <circle cx={540} cy={570} r={518} fill={YELLOW} />
-        <circle cx={540} cy={570} r={500} fill={PURPLE} />
-        <path d="M540 570 L540 70 A500 500 0 0 1 973 320 Z" fill={PINK} opacity="0.28" />
-        <g fill="none" stroke={LAVENDER} strokeWidth="3" opacity="0.22">
-          <circle cx={540} cy={570} r={160} />
-          <circle cx={540} cy={570} r={300} />
-          <circle cx={540} cy={570} r={440} />
-          <line x1={540} y1={70} x2={540} y2={1070} />
-          <line x1={40} y1={570} x2={1040} y2={570} />
+        {/* Radar at 92%, lifted 30px, to clear the site band at the bottom (Dina, 2026-12-20). */}
+        <g transform="translate(540 540) scale(0.92) translate(-540 -570)">
+          <circle cx={540} cy={570} r={530} fill={PURPLE} />
+          <circle cx={540} cy={570} r={518} fill={YELLOW} />
+          <circle cx={540} cy={570} r={500} fill={PURPLE} />
+          <path d="M540 570 L540 70 A500 500 0 0 1 973 320 Z" fill={PINK} opacity="0.28" />
+          <g fill="none" stroke={LAVENDER} strokeWidth="3" opacity="0.22">
+            <circle cx={540} cy={570} r={160} />
+            <circle cx={540} cy={570} r={300} />
+            <circle cx={540} cy={570} r={440} />
+            <line x1={540} y1={70} x2={540} y2={1070} />
+            <line x1={40} y1={570} x2={1040} y2={570} />
+          </g>
+          {pin(780, 220, 1, PINK)}
+          {pin(230, 300, 0.8, YELLOW)}
+          {pin(890, 400, 0.7, YELLOW)}
+          {pin(220, 630, 0.7, LAVENDER)}
         </g>
-        {pin(780, 220, 1, PINK)}
-        {pin(230, 300, 0.8, YELLOW)}
-        {pin(890, 400, 0.7, YELLOW)}
-        {pin(220, 630, 0.7, LAVENDER)}
       </svg>
       <BigNumber
         type="venues"
         n={n}
-        top={315}
+        top={300}
         color={YELLOW}
         shadow={`6px 6px 0 ${PINK}, 12px 12px 0 ${PINK}, 18px 18px 0 ${PINK_DEEP}, 24px 24px 0 ${PINK_DEEP}`}
       />
       <div
         style={{
-          ...abs(-30, 750),
+          ...abs(-30, 712),
           width: 1140,
           height: 170,
           background: YELLOW,
@@ -305,6 +309,7 @@ export function MilestoneImage({ type, number, cities = "", logo }: MilestoneInp
       <div style={{ position: "absolute", left: 0, top: STRIP, width: W, height: LINE, background: YELLOW, display: "flex" }} />
       {/* eslint-disable-next-line @next/next/no-img-element -- drawn by next/og, not a web page */}
       <img src={logo} alt="" width={340} height={158} style={{ position: "absolute", left: (W - 340) / 2, top: 12, width: 340, height: 158 }} />
+      {type !== "comedians" && <SiteFooter width={W} height={116} size={44} />}
     </div>
   );
 }

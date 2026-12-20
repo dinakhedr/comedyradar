@@ -7,6 +7,7 @@
  */
 import { SHARE_SIZE, hasArabic } from "@/lib/seo";
 import { fitFontSize } from "./text";
+import { SiteFooter } from "./site-tag";
 
 const PURPLE = "#2B0B4F";
 const PLUM = "#4A1470";
@@ -93,10 +94,10 @@ export function ShareCard({ title, sub, logo }: ShareCardInput) {
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={radarSvg()} width={1040} height={1040} alt="" style={{ position: "absolute", left: 440, top: -205 }} />
-      <div style={{ display: "flex", flexDirection: "column", padding: "64px 80px", width: "100%" }}>
+      <div style={{ display: "flex", flexDirection: "column", padding: "40px 80px", width: "100%" }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={logo} width={387} height={180} alt="" />
-        <div style={{ display: "flex", flexDirection: "column", marginTop: 56, maxWidth: 820 }}>
+        <div style={{ display: "flex", flexDirection: "column", marginTop: 36, maxWidth: 820 }}>
           <div
             style={{
               display: "flex",
@@ -115,6 +116,7 @@ export function ShareCard({ title, sub, logo }: ShareCardInput) {
           </div>
         </div>
       </div>
+      <SiteFooter width={1200} height={84} size={30} />
     </div>
   );
 }
