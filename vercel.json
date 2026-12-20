@@ -2,6 +2,17 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "redirects": [
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "comedyradarnetwork\\.vercel\\.app"
+        }
+      ],
+      "destination": "https://www.comedyradar.net/",
+      "statusCode": 301
+    },
+    {
       "source": "/:path*",
       "has": [
         {
