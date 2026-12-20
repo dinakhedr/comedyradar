@@ -167,9 +167,6 @@ function Groups({ n }: { n: string }) {
       <Centered top={885} style={{ fontFamily: "Luckiest Guy", fontSize: 120, lineHeight: 1, color: PURPLE }}>
         {MILESTONE_LABEL.groups}
       </Centered>
-      <Centered top={1012}>
-        <OnTheRadar color={WHITE} />
-      </Centered>
     </>
   );
 }
@@ -238,7 +235,7 @@ function Shows({ n }: { n: string }) {
 }
 
 /** Venues: the number on a purple radar screen, a yellow VENUES ribbon, pin + cities. */
-function Venues({ n, cities }: { n: string; cities: string }) {
+function Venues({ n }: { n: string }) {
   const pin = (x: number, y: number, s: number, fill: string) => (
     <path key={`${x}-${y}`} transform={`translate(${x} ${y}) scale(${s})`} d="M0 0c-14 0-24 10-24 23 0 17 24 40 24 40s24-23 24-40c0-13-10-23-24-23z" fill={fill} />
   );
@@ -287,23 +284,35 @@ function Venues({ n, cities }: { n: string; cities: string }) {
       >
         {MILESTONE_LABEL.venues}
       </div>
-      {cities && (
-        <Centered top={960} style={{ alignItems: "center", gap: 22, fontFamily: "Luckiest Guy", fontSize: 58, letterSpacing: 5, lineHeight: 1, color: WHITE }}>
-          {/* The pin as an image: an inline SVG here did not draw inside the scaled scene (Dina, 2026-12-20). */}
-          {/* eslint-disable-next-line @next/next/no-img-element -- drawn by next/og, not a web page */}
-          <img
-            src={svgImg(
-              `<svg xmlns="http://www.w3.org/2000/svg" width="52" height="60" viewBox="0 0 24 24"><path d="M12 1C7.6 1 4 4.6 4 9c0 6 8 14 8 14s8-8 8-14c0-4.4-3.6-8-8-8z" fill="${PINK}"/><circle cx="12" cy="9" r="3.2" fill="${PURPLE}"/></svg>`,
-            )}
-            alt=""
-            width={52}
-            height={60}
-            style={{ width: 52, height: 60, marginTop: -10, flexShrink: 0 }}
-          />
-          <div style={{ display: "flex", paddingTop: 6 }}>{citiesLine(cities)}</div>
-        </Centered>
-      )}
     </>
+  );
+}
+
+/**
+ * Lines with small images ("ON THE RADAR" waves, the cities pin) are drawn outside the scaled
+ * scene: images inside the transformed scene did not draw on the live site (Dina, 2026-12-20).
+ * sceneTop maps a top from the unscaled layout to where it lands in the scaled scene.
+ */
+const sceneTop = (top: number) => Math.round((TOP + H) / 2 + SCENE_SHIFT + (top + TOP - (TOP + H) / 2) * SCENE_SCALE - TOP);
+
+/** "📍 N CITIES" under the Venues ribbon, at the scene's 90% size. */
+function CitiesLine({ cities }: { cities: string }) {
+  const pinW = Math.round(52 * SCENE_SCALE);
+  const pinH = Math.round(60 * SCENE_SCALE);
+  return (
+    <Centered top={sceneTop(960)} style={{ alignItems: "center", gap: 20, fontFamily: "Luckiest Guy", fontSize: Math.round(58 * SCENE_SCALE), letterSpacing: 4, lineHeight: 1, color: WHITE }}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- drawn by next/og, not a web page */}
+      <img
+        src={svgImg(
+          `<svg xmlns="http://www.w3.org/2000/svg" width="52" height="60" viewBox="0 0 24 24"><path d="M12 1C7.6 1 4 4.6 4 9c0 6 8 14 8 14s8-8 8-14c0-4.4-3.6-8-8-8z" fill="${PINK}"/><circle cx="12" cy="9" r="3.2" fill="${PURPLE}"/></svg>`,
+        )}
+        alt=""
+        width={pinW}
+        height={pinH}
+        style={{ width: pinW, height: pinH, marginTop: -9, flexShrink: 0 }}
+      />
+      <div style={{ display: "flex", paddingTop: 5 }}>{citiesLine(cities)}</div>
+    </Centered>
   );
 }
 
@@ -317,9 +326,15 @@ export function MilestoneImage({ type, number, cities = "", logo }: MilestoneInp
         <div style={{ position: "absolute", left: 0, top: 0, width: W, height: H, display: "flex", transform: `translate(0px, ${SCENE_SHIFT}px) scale(${SCENE_SCALE})`, transformOrigin: `${W / 2}px ${(TOP + H) / 2}px` }}>
           {type === "groups" && <Groups n={number} />}
           {type === "shows" && <Shows n={number} />}
-          {type === "venues" && <Venues n={number} cities={cities} />}
+          {type === "venues" && <Venues n={number} />}
         </div>
       )}
+      {type === "groups" && (
+        <Centered top={sceneTop(1012)}>
+          <OnTheRadar color={WHITE} size={Math.round(58 * SCENE_SCALE)} />
+        </Centered>
+      )}
+      {type === "venues" && cities && <CitiesLine cities={cities} />}
       {/* Logo strip on top (Dina, 2026-12-09): purple, yellow line under it. */}
       <div style={{ position: "absolute", left: 0, top: 0, width: W, height: STRIP, background: PURPLE, display: "flex" }} />
       <div style={{ position: "absolute", left: 0, top: STRIP, width: W, height: LINE, background: YELLOW, display: "flex" }} />
