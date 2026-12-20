@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { VerifiedMark } from "../verified/verified-seal";
+import { KeepWithLastWord, VerifiedMark } from "../verified/verified-seal";
 import { VenueLogo, venuePlace } from "../venue-logo";
 import { flagOf } from "@/lib/countries";
 import { getVenuesListing } from "@/lib/data/venues";
@@ -19,9 +19,10 @@ function VenueCard({ v }: { v: VenueListItem }) {
       <VenueLogo src={v.logo_url} name={v.name} pinSize={48} className="w-full rounded-[14px]!" />
       <h2 className="text-[17px] leading-snug font-extrabold md:text-[19px]">
         <Link href={`/venues/${v.slug}`} className="after:absolute after:inset-0 hover:text-spotlight-yellow">
-          {v.name}
+          <KeepWithLastWord text={v.name}>
+            <VerifiedMark kind="venue" slug={v.slug} size={17} className="ml-1.5" />
+          </KeepWithLastWord>
         </Link>
-        <VerifiedMark kind="venue" slug={v.slug} size={17} className="ml-1.5" />
       </h2>
       <p className="text-[13px] text-lavender-text md:text-sm">
         {venuePlace(v.area, v.city.name)}

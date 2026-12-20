@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Badge } from "../badge";
-import { VerifiedMark } from "../verified/verified-seal";
+import { KeepWithLastWord, VerifiedMark } from "../verified/verified-seal";
 import { SearchIcon } from "../icons";
 import { Avatar } from "../lineup-card";
 import { CountryFlag } from "../country-flag";
@@ -50,11 +50,13 @@ function GroupCard({ g }: { g: GroupListItem }) {
           {g.styles.length > 2 && <Badge tone="purple">+{g.styles.length - 2}</Badge>}
           {!g.next_show_at && <Badge tone="outline">No dates yet</Badge>}
         </div>
-        <h2 className="font-display text-[24px] leading-tight md:text-[28px]">
+        {/* Slightly smaller name so the seal stays on its line (Dina, 2026-12-19). */}
+        <h2 className="font-display text-[22px] leading-tight md:text-[24px]">
           <Link href={`/groups/${g.slug}`} className="hover:text-spotlight-yellow">
-            {g.name}
+            <KeepWithLastWord text={g.name}>
+              <VerifiedMark kind="group" slug={g.slug} size={20} className="ml-1.5 -translate-y-[0.1em] align-middle" />
+            </KeepWithLastWord>
           </Link>
-          <VerifiedMark kind="group" slug={g.slug} size={22} className="ml-2" />
         </h2>
         {g.members.length > 0 && (
           <div className="flex items-center gap-2.5">

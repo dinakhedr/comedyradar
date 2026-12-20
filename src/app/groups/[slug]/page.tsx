@@ -10,7 +10,7 @@ import { CountryFlag } from "@/components/country-flag";
 import { CoverImage } from "@/components/placeholder-image";
 import { ShareButton } from "@/components/share-button";
 import { ShowCard } from "@/components/show-card";
-import { VerifiedHeaderMark } from "@/components/verified/verified-seal";
+import { KeepWithLastWord, VerifiedHeaderMark } from "@/components/verified/verified-seal";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { ClaimPageBox } from "@/components/claim-page-box";
@@ -164,11 +164,12 @@ async function GroupContent({
                   </div>
                 )}
               </div>
-              <div className="flex items-center gap-2.5 md:gap-4">
-                <h1 className="font-display text-[44px] leading-none md:text-[64px]">{g.name}</h1>
-                <VerifiedHeaderMark kind="group" slug={g.slug} size={30} className="md:hidden" />
-                <VerifiedHeaderMark kind="group" slug={g.slug} size={46} className="hidden md:inline-flex" />
-              </div>
+              <h1 className="font-display text-[44px] leading-none md:text-[64px]">
+                {/* Seal right after the last word, nudged up to the middle of the capitals (Dina, 2026-12-19). */}
+                <KeepWithLastWord text={g.name}>
+                  <VerifiedHeaderMark kind="group" slug={g.slug} size={30} className="ml-2.5 -translate-y-[0.12em] align-middle md:ml-4" iconClassName="h-[30px] w-[30px] md:h-[46px] md:w-[46px]" />
+                </KeepWithLastWord>
+              </h1>
               {g.name_ar && (
                 <p dir="rtl" lang="ar" className="self-start text-lg font-bold text-lavender">
                   {g.name_ar}

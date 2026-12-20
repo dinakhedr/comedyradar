@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { KeepWithLastWord, VerifiedMark } from "@/components/verified/verified-seal";
 import { contactHref } from "@/lib/contact";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
@@ -217,7 +218,9 @@ function LineupRow({ performers }: { performers: ShowDetail["performers"] }) {
         <li key={`${p.kind}:${p.id}`} className="flex items-center gap-3">
           <Avatar person={p} ring={actRing(p)} size="h-11 w-11 md:h-12 md:w-12" />
           <Link href={performerPageHref(p)} className="text-[17px] font-extrabold text-spotlight-yellow hover:text-white md:text-[19px]">
-            {p.name}
+            <KeepWithLastWord text={p.name}>
+              <VerifiedMark kind={p.kind} slug={p.slug} size={18} className="ml-1.5" />
+            </KeepWithLastWord>
           </Link>
         </li>
       ))}
@@ -245,7 +248,9 @@ function PerformerRow({ show }: { show: ShowDetail }) {
       <Avatar person={main} ring={actRing(main)} size="h-11 w-11 md:h-12 md:w-12" />
       <div className="flex min-w-0 flex-col">
         <Link href={href} className="text-[17px] font-extrabold text-spotlight-yellow hover:text-white md:text-[19px]">
-          {main.name}
+          <KeepWithLastWord text={main.name}>
+            <VerifiedMark kind={main.kind} slug={main.slug} size={18} className="ml-1.5" />
+          </KeepWithLastWord>
         </Link>
         <span className="text-[13px] text-lavender-text md:text-small">{sub}</span>
       </div>
@@ -286,7 +291,15 @@ function DetailsPanel({ show }: { show: ShowDetail }) {
       <div className="flex gap-3">
         <PinIcon />
         <div>
-          <p className={`text-[15px] font-extrabold md:text-base ${strike}`}>{show.venue?.name ?? "Venue to be announced"}</p>
+          <p className={`text-[15px] font-extrabold md:text-base ${strike}`}>
+            {show.venue ? (
+              <KeepWithLastWord text={show.venue.name}>
+                <VerifiedMark kind="venue" slug={show.venue.slug} size={16} className="ml-1.5" />
+              </KeepWithLastWord>
+            ) : (
+              "Venue to be announced"
+            )}
+          </p>
           <p className="text-[13px] text-lavender-text md:text-small">
             {place}
             {show.venue?.map_url && !cancelled && (

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { VerifiedHeaderMark } from "@/components/verified/verified-seal";
+import { KeepWithLastWord, VerifiedHeaderMark } from "@/components/verified/verified-seal";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
 import { Badge } from "@/components/badge";
@@ -134,11 +134,12 @@ async function VenueContent({
                 {venuePlace(v.area, v.city.name)}, {v.city.country_name}
               </Badge>
             </div>
-            <div className="flex items-center gap-2.5 md:gap-4">
-              <h1 className="font-display text-[40px] leading-none md:text-[60px]">{v.name}</h1>
-              <VerifiedHeaderMark kind="venue" slug={v.slug} size={30} className="md:hidden" />
-              <VerifiedHeaderMark kind="venue" slug={v.slug} size={44} className="hidden md:inline-flex" />
-            </div>
+            <h1 className="font-display text-[40px] leading-none md:text-[60px]">
+              {/* Seal right after the last word, nudged up to the middle of the capitals (Dina, 2026-12-19). */}
+              <KeepWithLastWord text={v.name}>
+                <VerifiedHeaderMark kind="venue" slug={v.slug} size={30} className="ml-2.5 -translate-y-[0.12em] align-middle md:ml-4" iconClassName="h-[30px] w-[30px] md:h-11 md:w-11" />
+              </KeepWithLastWord>
+            </h1>
             {v.name_ar && (
               <p dir="rtl" lang="ar" className="self-start text-lg font-bold text-lavender">
                 {v.name_ar}

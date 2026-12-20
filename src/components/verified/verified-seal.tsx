@@ -41,7 +41,18 @@ export function VerifiedSeal({ size = 16, className = "" }: { size?: number; cla
  * Profile page header: the seal with its note, shown on hover (computer) or tap / keyboard
  * focus (phone), as on the design canvas.
  */
-export function VerifiedSealWithNote({ size = 44, className = "", note = NOTE }: { size?: number; className?: string; note?: string }) {
+export function VerifiedSealWithNote({
+  size = 44,
+  className = "",
+  iconClassName = "",
+  note = NOTE,
+}: {
+  size?: number;
+  className?: string;
+  /** Responsive size, e.g. "h-[30px] w-[30px] md:h-11 md:w-11" (overrides size). */
+  iconClassName?: string;
+  note?: string;
+}) {
   return (
     <span
       tabIndex={0}
@@ -49,7 +60,7 @@ export function VerifiedSealWithNote({ size = 44, className = "", note = NOTE }:
       aria-label={`Verified. ${note}`}
       className={`group relative inline-flex shrink-0 cursor-help rounded-full outline-offset-4 focus-visible:outline-2 focus-visible:outline-spotlight-yellow ${className}`}
     >
-      <SealIcon size={size} />
+      <SealIcon size={size} className={iconClassName} />
       <span
         aria-hidden="true"
         className="pointer-events-none absolute top-full right-0 z-20 mt-2.5 hidden w-max max-w-[260px] rounded-[10px] bg-white px-3 py-2 font-sans text-[13px] leading-snug font-extrabold tracking-normal text-radar-purple normal-case shadow-lg group-hover:block group-focus:block md:text-sm"
@@ -80,7 +91,44 @@ export function VerifiedMark({
 }
 
 /** Profile header seal with note, only when verified. */
-export function VerifiedHeaderMark({ kind, slug, size = 44, className = "" }: { kind: VerifiedKind; slug: string; size?: number; className?: string }) {
+export function VerifiedHeaderMark({
+  kind,
+  slug,
+  size = 44,
+  className = "",
+  iconClassName = "",
+}: {
+  kind: VerifiedKind;
+  slug: string;
+  size?: number;
+  className?: string;
+  iconClassName?: string;
+}) {
   const verified = useIsVerified({ kind, slug });
-  return verified ? <VerifiedSealWithNote size={size} className={className} note={NOTES[kind]} /> : null;
+  return verified ? <VerifiedSealWithNote size={size} className={className} iconClassName={iconClassName} note={NOTES[kind]} /> : null;
+}
+
+/**
+ * Keeps the last word of a name and the seal after it on one line, so the seal never
+ * drops to a line of its own (Dina, 2026-12-19).
+ */
+export function KeepWithLastWord({ text, children }: { text: string; children: React.ReactNode }) {
+  const i = text.trimEnd().lastIndexOf(" ");
+  if (i < 0) {
+    return (
+      <span className="whitespace-nowrap">
+        {text}
+        {children}
+      </span>
+    );
+  }
+  return (
+    <>
+      {text.slice(0, i + 1)}
+      <span className="whitespace-nowrap">
+        {text.slice(i + 1)}
+        {children}
+      </span>
+    </>
+  );
 }
