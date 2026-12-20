@@ -33,10 +33,10 @@ export default function WhatsOnPage() {
         <div className="px-[22px]">
           <Link
             href="/shows/calendar"
-            className="group flex min-h-[108px] items-center justify-center gap-4 rounded-[26px] bg-spotlight-yellow text-radar-purple shadow-[0_10px_24px_rgba(0,0,0,0.3)] transition-transform hover:-translate-y-0.5 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+            className="group flex min-h-[108px] items-center justify-center gap-3.5 rounded-[26px] bg-spotlight-yellow text-radar-purple shadow-[0_10px_24px_rgba(0,0,0,0.3)] transition-transform hover:-translate-y-0.5 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none motion-reduce:hover:translate-y-0"
           >
-            <CalendarIcon size={60} />
-            <span className="font-display text-2xl uppercase tracking-[0.03em]">Shows calendar</span>
+            <CalendarIcon size={48} />
+            <span className="font-display text-[21px] uppercase tracking-[0.03em]">Show full calendar</span>
           </Link>
         </div>
         <div className="px-[22px]">
@@ -51,7 +51,7 @@ export default function WhatsOnPage() {
       <footer className="mt-auto flex justify-center px-[22px] pb-8">
         <Link href="/" className="inline-flex min-h-11 items-center gap-2 text-small font-bold text-lavender-text hover:text-spotlight-yellow">
           <GlobeIcon size={18} />
-          Visit the full website
+          Visit comedyradar.net
         </Link>
       </footer>
     </main>

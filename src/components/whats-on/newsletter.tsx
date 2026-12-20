@@ -45,7 +45,7 @@ export function WhatsOnNewsletter() {
               autoComplete="email"
               aria-invalid={state.status === "invalid" || undefined}
               aria-describedby="whats-on-newsletter-note"
-              className="min-h-11 min-w-0 flex-1 rounded-full bg-white px-4 text-small text-radar-purple placeholder:text-radar-purple/60"
+              className="min-h-11 min-w-0 flex-1 rounded-button bg-white px-4 text-small text-radar-purple placeholder:text-radar-purple/60"
             />
             {/* Bot trap: people never see or fill this field. */}
             <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
@@ -55,7 +55,7 @@ export function WhatsOnNewsletter() {
             <SubmitButton
               type="submit"
               disabled={pending}
-              className="min-h-11 rounded-full bg-spotlight-yellow px-4 text-small font-extrabold text-radar-purple hover:bg-white disabled:opacity-70"
+              className="min-h-11 rounded-button bg-spotlight-yellow px-4 text-small font-extrabold text-radar-purple hover:bg-white disabled:opacity-70"
             >
               {pending ? "Joining…" : "Join"}
             </SubmitButton>
