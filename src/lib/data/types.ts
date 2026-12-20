@@ -45,6 +45,8 @@ export type TourRow = {
   slug: string;
   name: string;
   poster_url: string | null;
+  /** The tour's own vertical (4:5) poster, where it has one; filled only by getActiveTours. */
+  poster_tall_url?: string | null;
   owner_type: "comedian" | "group";
   owner_name: string;
   owner_slug: string;

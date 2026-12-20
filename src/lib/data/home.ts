@@ -165,7 +165,16 @@ export async function getActiveTours(limit = 4): Promise<TourRow[]> {
     ({ data, error } = await db.from("v_tours").select(cols).order("next_show_at").limit(limit));
   }
   if (error) console.error("getActiveTours", error.message);
-  return (data ?? []) as unknown as TourRow[];
+  const tours = (data ?? []) as unknown as TourRow[];
+  // On tour tiles show the vertical poster (Dina, 2026-12-20). v_tours folds the two
+  // posters into one, so the vertical one is read from the tours table itself.
+  if (tours.length > 0) {
+    const tall = await db.from("tours").select("id, poster_tall_url").in("id", tours.map((t) => t.id));
+    if (tall.error) console.error("getActiveTours poster_tall_url", tall.error.message);
+    const byId = new Map(((tall.data ?? []) as { id: string; poster_tall_url: string | null }[]).map((r) => [r.id, r.poster_tall_url]));
+    for (const t of tours) t.poster_tall_url = byId.get(t.id) ?? null;
+  }
+  return tours;
 }
 
 /**
