@@ -1,6 +1,6 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { refresh, updateTag } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cleanPhone, emailMatches, isAccountAction } from "@/lib/admin-accounts";
@@ -126,6 +126,7 @@ export async function changeAccountAccess(form: FormData): Promise<void> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("admin_change_access", { p_access_id: access, p_role: role });
   if (error) console.error("admin_change_access", error.message);
+  if (!error) updateTag("profiles"); // claim box on public pages follows who has access
   refresh();
   back(form, !error && data === "ok" ? (role === "remove" ? "access_removed" : "access_saved") : "error");
 }
@@ -154,6 +155,7 @@ export async function grantAccountAccess(form: FormData): Promise<void> {
     p_role: role,
   });
   if (error) console.error("admin_grant_access", error.message);
+  if (!error) updateTag("profiles"); // claim box on public pages follows who has access
   refresh();
   back(form, !error && data === "ok" ? "access_added" : "error");
 }
@@ -182,6 +184,7 @@ export async function deleteAccount(form: FormData): Promise<void> {
   });
   if (error) console.error("admin_delete_account", error.message);
   if (error || data !== "ok") return again(data === "protected" ? "protected" : "error");
+  updateTag("profiles");
   refresh();
   redirect("/admin/accounts?msg=deleted");
 }
