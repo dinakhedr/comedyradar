@@ -2,8 +2,8 @@
 
 import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
-import { cairoInputToIso, intIn, isCurrency, MAX_SPOTLIGHT_SLIDES } from "@/lib/admin-spotlight";
-import { requireSuperAdmin } from "@/lib/data/admin";
+import { cairoInputToIso, endPriority, intIn, isCurrency, MAX_SPOTLIGHT_SLIDES } from "@/lib/admin-spotlight";
+import { getAdminSpotlight, requireSuperAdmin } from "@/lib/data/admin";
 import { text, UUID } from "@/lib/profile-server";
 import { createClient } from "@/lib/supabase/server";
 
@@ -48,15 +48,37 @@ export async function savePlacement(form: FormData): Promise<void> {
     p_client: text(form.get("client")).slice(0, 120),
     p_notes: text(form.get("notes")).slice(0, 500),
   });
-  back(
-    r === "ok"
-      ? "saved"
-      : r === "bad_dates"
-        ? "bad_dates"
-        : r === "not_found"
-          ? "no_show"
-          : "error",
-  );
+  if (r === "bad_dates") {
+    // Reopen the pop-up so the dates can be fixed.
+    return back("bad_dates", UUID.test(id) ? { edit: id } : { show });
+  }
+  back(r === "ok" ? "saved" : r === "not_found" ? "no_show" : "error");
+}
+
+/**
+ * Star in Admin > Shows and tours, after "Add to the Spotlight?" is confirmed (Dina, 20 Dec 2026):
+ * adds the show straight away, free, from now until the show starts, last in the Live now order,
+ * then opens the Spotlight list. Dates and payment can be changed later with the pencil.
+ */
+export async function quickAddPlacement(form: FormData): Promise<void> {
+  await requireSuperAdmin();
+  const show = text(form.get("show_id"));
+  if (!UUID.test(show)) return back("no_show");
+  const data = await getAdminSpotlight();
+  const r = await run("admin_save_placement", {
+    p_id: null,
+    p_show_id: show,
+    p_starts_at: null,
+    p_ends_at: null,
+    p_priority: endPriority(data.live.map((p) => p.priority)),
+    p_preferred_slide: null,
+    p_is_paid: false,
+    p_amount: null,
+    p_currency: "EGP",
+    p_client: "",
+    p_notes: "",
+  });
+  back(r === "ok" ? "added" : r === "bad_dates" || r === "not_found" ? "no_show" : "error");
 }
 
 /** Trash icon: deletes a placement for good, after the "Delete? Yes / Cancel" step. */
@@ -65,7 +87,8 @@ export async function deletePlacement(form: FormData): Promise<void> {
   const id = text(form.get("id"));
   if (!UUID.test(id)) return;
   const r = await run("admin_delete_placement", { p_id: id });
-  back(r === "deleted" ? "deleted" : "error");
+  // Stay on the tab the placement was deleted from (Active or Expired).
+  back(r === "deleted" ? "deleted" : "error", form.get("tab") === "expired" ? { tab: "expired" } : {});
 }
 
 /** Hides a placement from the homepage (it stays in the list), or shows it again. */

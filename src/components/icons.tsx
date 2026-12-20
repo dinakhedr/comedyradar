@@ -652,3 +652,23 @@ export function LinkOffIcon({ className, size = 20 }: IconProps) {
     </svg>
   );
 }
+
+export function BroadcastIcon({ className, size = 20 }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <circle cx="12" cy="12" r="2" />
+      <path d="M8.5 8.5 A5 5 0 0 0 8.5 15.5 M15.5 8.5 A5 5 0 0 1 15.5 15.5" />
+      <path d="M5.6 5.6 A9 9 0 0 0 5.6 18.4 M18.4 5.6 A9 9 0 0 1 18.4 18.4" />
+    </svg>
+  );
+}
+
+export function MoneyIcon({ className, size = 20 }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <rect x="3" y="6" width="18" height="12" rx="2" />
+      <circle cx="12" cy="12" r="2.5" />
+      <path d="M6 9 V9.01 M18 15 V15.01" />
+    </svg>
+  );
+}
