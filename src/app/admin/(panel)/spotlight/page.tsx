@@ -76,6 +76,10 @@ const one = (v: string | string[] | undefined) =>
   (Array.isArray(v) ? v[0] : v) ?? "";
 const MSG: Record<string, [string, boolean]> = {
   saved: ["Placement saved. The homepage updates within a few minutes.", true],
+  added: [
+    "Added to the Spotlight: it runs from now until the show starts. Use the pencil to change the dates or payment.",
+    true,
+  ],
   deleted: ["Placement deleted.", true],
   hidden: [
     "Placement hidden. It stays in the list but is off the homepage.",
@@ -86,7 +90,10 @@ const MSG: Record<string, [string, boolean]> = {
     "Check the dates: the placement must end after it starts, and before the show starts.",
     false,
   ],
-  no_show: ["Choose an upcoming published show first.", false],
+  no_show: [
+    "That show can't go in the Spotlight: it has started or isn't published.",
+    false,
+  ],
   error: ["Something went wrong. Please try again.", false],
 };
 /** The two tabs of All placements: Active = live and scheduled (hidden ones too), Expired = ended. */

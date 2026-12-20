@@ -18,6 +18,7 @@ import { askDeleteShows } from "@/app/actions/admin-delete";
 import { updateVenue } from "@/app/actions/admin-settings";
 import { HomepageSwitch } from "@/components/admin/homepage-switch";
 import { WhatsOnSwitch } from "@/components/admin/whats-on-switch";
+import { SpotlightAddButton } from "@/components/admin/spotlight-add-button";
 import { LogoPicker } from "@/components/admin/logo-picker";
 import { CitiesFilter, ComedianFilter } from "@/components/admin/show-filters";
 import { StatusSelect } from "@/components/admin/status-select";
@@ -35,7 +36,6 @@ import {
   CopyIcon,
   EditIcon,
   ExternalIcon,
-  StarIcon,
   SaveIcon,
   TrashIcon,
 } from "@/components/icons";
@@ -635,14 +635,11 @@ function DatesTable({
                       </a>
                     )}
                     {r.status === "published" && isFuture(r.starts_at) && (
-                      <Link
-                        href={`/admin/spotlight?show=${r.id}`}
-                        className={iconBtn}
-                        aria-label={`Add ${r.title} to the Spotlight`}
-                        title="Add to the Spotlight"
-                      >
-                        <StarIcon />
-                      </Link>
+                      <SpotlightAddButton
+                        id={r.id}
+                        title={r.title}
+                        when={[formatShowDate(new Date(r.starts_at)), r.city].filter(Boolean).join(" · ")}
+                      />
                     )}
                     <HomepageSwitch
                       id={r.id}
