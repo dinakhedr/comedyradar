@@ -636,7 +636,7 @@ function DatesTable({
                     )}
                     {r.status === "published" && isFuture(r.starts_at) && (
                       <Link
-                        href={`/admin/spotlight?show=${r.id}#new`}
+                        href={`/admin/spotlight?show=${r.id}`}
                         className={iconBtn}
                         aria-label={`Add ${r.title} to the Spotlight`}
                         title="Add to the Spotlight"

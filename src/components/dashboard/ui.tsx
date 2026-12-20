@@ -53,18 +53,23 @@ export function ProfileCard({ p }: { p: ManagedProfile }) {
   );
 }
 
-/** Number card with a large coloured icon tile on the left (Dina picked layout A, 18 Dec 2026). Used on Overview and Shows. */
-export function NumberCard({ label, value, note, icon, tile, trend }: { label: string; value: string; note?: string; icon: React.ReactNode; tile: string; trend?: React.ReactNode }) {
+/**
+ * Number card with a large coloured icon tile on the left (Dina picked layout A, 18 Dec 2026). Used on Overview and Shows.
+ * The standard for number cards in admin and super admin too (Dina, 20 Dec 2026). `compact` trims the padding and keeps
+ * the title and caption on one line, for rows of five (Admin > Spotlight).
+ */
+export function NumberCard({ label, value, note, icon, tile, trend, compact }: { label: string; value: string; note?: string; icon: React.ReactNode; tile: string; trend?: React.ReactNode; compact?: boolean }) {
+  const one = compact ? " truncate" : "";
   return (
-    <div className={`${card} flex items-center gap-4`}>
+    <div className={`${card} flex items-center ${compact ? "gap-3 md:p-5!" : "gap-4"}`}>
       <span className={`inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-radar-purple ${tile}`}>{icon}</span>
       <div className="flex min-w-0 flex-col gap-1">
-        <span className="text-sm font-bold text-radar-purple/80">{label}</span>
+        <span className={`text-sm font-bold text-radar-purple/80${one}`} title={compact ? label : undefined}>{label}</span>
         <span className="flex flex-wrap items-center gap-2">
           <span className="font-display text-[32px] leading-none">{value}</span>
           {trend}
         </span>
-        {note && <span className="text-xs text-radar-purple/70">{note}</span>}
+        {note && <span className={`text-xs text-radar-purple/70${one}`}>{note}</span>}
       </div>
     </div>
   );

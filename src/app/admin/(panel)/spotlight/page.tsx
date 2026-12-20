@@ -10,19 +10,24 @@ import {
 import { inputCls, labelCls } from "@/components/auth/field-classes";
 import {
   card,
+  NumberCard,
   outlineBtn,
-  StatTile,
   Tag,
   yellowBtn,
 } from "@/components/dashboard/ui";
+import { LinkTabs } from "@/components/dashboard/shows-tours";
 import {
+  BroadcastIcon,
+  ClockIcon,
   CloseIcon,
   EditIcon,
   ExternalIcon,
   EyeIcon,
   EyeOffIcon,
   MicLineIcon,
+  MoneyIcon,
   PeopleIcon,
+  TicketIcon,
   TrashIcon,
 } from "@/components/icons";
 import {
@@ -35,7 +40,6 @@ import {
 import {
   getAdminSpotlight,
   getSpotlightShow,
-  getSpotlightShowOptions,
   type AdminPlacement,
 } from "@/lib/data/admin";
 import { formatShowDate } from "@/lib/dates";
@@ -44,6 +48,7 @@ import { ErrorNote, SuccessNote } from "@/components/status-note";
 import { SubmitButton } from "@/components/submit-button";
 import { LinkPending } from "@/components/link-pending";
 import { SpotlightLiveCards } from "@/components/admin/spotlight-live-cards";
+import { SpotlightDialog } from "@/components/admin/spotlight-dialog";
 
 export const metadata: Metadata = { title: "Spotlight" };
 
@@ -84,6 +89,11 @@ const MSG: Record<string, [string, boolean]> = {
   no_show: ["Choose an upcoming published show first.", false],
   error: ["Something went wrong. Please try again.", false],
 };
+/** The two tabs of All placements: Active = live and scheduled (hidden ones too), Expired = ended. */
+type Tab = "active" | "expired";
+const tabHref = (t: Tab, extra = "") =>
+  `/admin/spotlight${t === "expired" ? `?tab=expired${extra ? `&${extra}` : ""}` : extra ? `?${extra}` : ""}`;
+const n = (v: number) => v.toLocaleString("en");
 const iconBtn =
   "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-button text-radar-purple hover:bg-lavender disabled:opacity-30";
 const th = "px-2 py-2 font-extrabold whitespace-nowrap";
@@ -164,7 +174,11 @@ function LiveNow({ live, slides }: { live: AdminPlacement[]; slides: number }) {
       {live.length === 0 ? (
         <p className="text-radar-purple/80">
           Nothing picked yet, so the homepage has no Spotlight section. Add a
-          placement below to show it.
+          show with the star in{" "}
+          <Link href="/admin/shows" className="font-bold underline">
+            Shows and tours
+          </Link>
+          .
         </p>
       ) : (
         <SpotlightLiveCards
@@ -187,7 +201,7 @@ function LiveNow({ live, slides }: { live: AdminPlacement[]; slides: number }) {
                 </p>
                 <div className="mt-auto flex items-center gap-1">
                   <Link
-                    href={`/admin/spotlight?edit=${p.id}#new`}
+                    href={`/admin/spotlight?edit=${p.id}`}
                     className={iconBtn}
                     aria-label={`Edit the placement of ${p.title}`}
                     title="Edit"
@@ -210,19 +224,16 @@ function LiveNow({ live, slides }: { live: AdminPlacement[]; slides: number }) {
 async function PlacementForm({
   edit,
   showId,
-  find,
   placements,
   newPriority,
 }: {
   edit: AdminPlacement | null;
   showId: string;
-  find: string;
   placements: AdminPlacement[];
   newPriority: number;
 }) {
-  const chosenId = edit?.show_id ?? showId;
-  // A chosen show is looked up by id: it can be later than the first 20
-  // shows the picker lists (search results, or the star in Shows and tours).
+  // A chosen show is looked up by id: the star in Shows and tours opens this
+  // pop-up with ?show=, and the pencil in the list with ?edit=.
   const chosen = edit
     ? {
         id: edit.show_id,
@@ -230,10 +241,9 @@ async function PlacementForm({
         starts_at: edit.show_at,
         city: edit.city,
       }
-    : chosenId
-      ? await getSpotlightShow(chosenId)
+    : showId
+      ? await getSpotlightShow(showId)
       : null;
-  const options = chosen ? [] : await getSpotlightShowOptions(find);
   const already = chosen
     ? placements.filter(
         (p) =>
@@ -242,84 +252,34 @@ async function PlacementForm({
     : 0;
 
   return (
-    <section
-      id="new"
-      aria-labelledby="new-title"
-      className={`${card} flex scroll-mt-6 flex-col gap-4`}
-    >
-      <div className="flex items-start justify-between gap-2">
+    <section className="flex flex-col gap-4 p-5 md:p-6">
+      <div className="flex items-center justify-between gap-2">
         <h2 id="new-title" className="text-heading font-extrabold">
           {edit ? "Edit placement" : "New placement"}
         </h2>
-        {(edit || chosen) && (
-          <Link
-            href="/admin/spotlight#new"
-            className={iconBtn}
-            aria-label="Start again"
-            title="Start again"
-          >
-            <CloseIcon size={20} />
-          </Link>
-        )}
+        <Link
+          href="/admin/spotlight"
+          scroll={false}
+          className={iconBtn}
+          aria-label="Close"
+          title="Close"
+        >
+          <CloseIcon size={20} />
+        </Link>
       </div>
 
       {!chosen ? (
         <div className="flex flex-col gap-3">
-          {chosenId && (
-            <ErrorNote>
-              That show can&apos;t go in the Spotlight: it has started or
-              isn&apos;t published.
-            </ErrorNote>
-          )}
-          <form
-            method="get"
-            action="/admin/spotlight#new"
-            className="flex items-end gap-2"
+          <ErrorNote>
+            That show can&apos;t go in the Spotlight: it has started or
+            isn&apos;t published.
+          </ErrorNote>
+          <Link
+            href="/admin/shows"
+            className={`${outlineBtn} self-start px-4 text-sm`}
           >
-            <div className="flex flex-1 flex-col gap-1">
-              <label htmlFor="sp-find" className={labelCls}>
-                Find a show
-              </label>
-              <input
-                id="sp-find"
-                name="find"
-                defaultValue={find}
-                placeholder="Show title"
-                className={`${inputCls} min-h-11`}
-              />
-            </div>
-            <button className={outlineBtn}>Search</button>
-          </form>
-          {options.length === 0 ? (
-            <p className="text-sm text-radar-purple/75">
-              No upcoming published shows match.
-            </p>
-          ) : (
-            <ul className="flex flex-col divide-y divide-radar-purple/10">
-              {options.map((o) => (
-                <li key={o.id} className="flex items-center gap-3 py-2">
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-bold break-words">
-                      {o.title}
-                    </span>
-                    <span className="block text-xs text-radar-purple/70">
-                      {formatShowDate(new Date(o.starts_at))} · {o.city}
-                    </span>
-                  </span>
-                  <Link
-                    href={`/admin/spotlight?show=${o.id}#new`}
-                    className={`${outlineBtn} min-h-11 px-3 text-sm`}
-                  >
-                    Choose
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-          <p className="text-xs text-radar-purple/70">
-            Only upcoming published shows can go in the Spotlight. All of them
-            are listed, soonest first.
-          </p>
+            Go to Shows and tours
+          </Link>
         </div>
       ) : (
         <form action={savePlacement} className="flex flex-col gap-4">
@@ -460,9 +420,14 @@ async function PlacementForm({
               className={inputCls}
             />
           </div>
-          <SubmitButton className={`${yellowBtn} self-start px-6`}>
-            {edit ? "Save placement" : "Add to the Spotlight"}
-          </SubmitButton>
+          <div className="flex flex-wrap gap-2">
+            <SubmitButton className={`${yellowBtn} px-6`}>
+              {edit ? "Save placement" : "Add to the Spotlight"}
+            </SubmitButton>
+            <Link href="/admin/spotlight" scroll={false} className={outlineBtn}>
+              Cancel
+            </Link>
+          </div>
         </form>
       )}
     </section>
@@ -482,11 +447,17 @@ async function Content({
     data.placements.find((p) => p.id === one(sp.edit) && p.state !== "ended") ??
     null;
   const showId = UUID.test(one(sp.show)) ? one(sp.show) : "";
-  const find = one(sp.find).slice(0, 80);
-  const rows = orderPlacements(
+  const badShow = !edit && !showId && one(sp.show) !== "";
+  const tab: Tab = one(sp.tab) === "expired" ? "expired" : "active";
+  const ordered = orderPlacements(
     data.placements,
     data.live.map((p) => p.id),
   );
+  const activeRows = ordered.filter((p) => p.state !== "ended");
+  const expiredRows = ordered
+    .filter((p) => p.state === "ended")
+    .sort((x, y) => y.ends_at.localeCompare(x.ends_at));
+  const rows = tab === "active" ? activeRows : expiredRows;
   const del = one(sp.del);
 
   return (
@@ -497,58 +468,105 @@ async function Content({
         ) : (
           <ErrorNote>{msg[0]}</ErrorNote>
         ))}
+      {/* Creator-style number cards: the admin standard (Dina, 20 Dec 2026). Short one-line titles. */}
       <section
         aria-label="Numbers"
-        className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 xl:grid-cols-5"
+        className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:gap-4 lg:grid-cols-3 min-[1440px]:grid-cols-5"
       >
-        <StatTile label="Live placements" value={data.stats.live} />
-        <StatTile label="Scheduled" value={data.stats.scheduled} />
-        <StatTile label="Views" value={data.stats.views} note="Last 30 days" />
-        <StatTile
-          label="Ticket clicks"
-          value={data.stats.clicks}
-          note="Last 30 days"
+        <NumberCard
+          label="Live now"
+          compact
+          value={n(data.stats.live)}
+          note="On the homepage"
+          icon={<BroadcastIcon size={26} />}
+          tile="bg-spotlight-yellow"
         />
-        <StatTile
-          label="Revenue (EGP)"
-          value={data.stats.revenue}
+        <NumberCard
+          label="Scheduled"
+          compact
+          value={n(data.stats.scheduled)}
+          note="Starting later"
+          icon={<ClockIcon size={26} />}
+          tile="bg-[#E6DAF7]"
+        />
+        <NumberCard
+          label="Views"
+          compact
+          value={n(data.stats.views)}
+          note="Last 30 days"
+          icon={<EyeIcon size={26} />}
+          tile="bg-[#FFD3E2]"
+        />
+        <NumberCard
+          label="Ticket clicks"
+          compact
+          value={n(data.stats.clicks)}
+          note="Last 30 days"
+          icon={<TicketIcon size={26} />}
+          tile="bg-[#DDF5E5]"
+        />
+        <NumberCard
+          label="Revenue"
+          compact
+          value={`EGP ${n(data.stats.revenue)}`}
           note="Free at launch"
+          icon={<MoneyIcon size={26} />}
+          tile="bg-[#FFF1B8]"
         />
       </section>
 
       <LiveNow live={data.live} slides={data.settings.slides} />
 
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 2xl:grid-cols-[minmax(0,1fr)_440px]">
-        <section
-          aria-labelledby="all"
-          className={`${card} flex min-w-0 flex-col gap-4`}
-        >
-          <h2 id="all" className="text-heading font-extrabold">
-            All placements
-          </h2>
-          {data.placements.length === 0 ? (
-            <p className="text-radar-purple/80">
-              No placements yet. The homepage shows a Spotlight only when you
-              add one here.
-            </p>
-          ) : (
-            <div className="relative -mx-4 overflow-x-auto md:mx-0">
-              <table className="w-full min-w-[820px] text-left text-sm">
-                <thead>
-                  <tr className="border-b border-radar-purple/15 text-xs tracking-wider text-radar-purple/70 uppercase">
-                    <th className="px-4 py-2 font-extrabold md:px-2">Show</th>
-                    <th className={th}>Dates</th>
+      <section
+        aria-labelledby="all"
+        className={`${card} flex min-w-0 flex-col gap-4`}
+      >
+        <h2 id="all" className="text-heading font-extrabold">
+          All placements
+        </h2>
+        <LinkTabs
+          label="Placement tabs"
+          tabs={[
+            {
+              href: tabHref("active"),
+              label: "Active",
+              count: activeRows.length,
+              on: tab === "active",
+            },
+            {
+              href: tabHref("expired"),
+              label: "Expired",
+              count: expiredRows.length,
+              on: tab === "expired",
+            },
+          ]}
+        />
+        {rows.length === 0 ? (
+          <p className="text-radar-purple/80">
+            {tab === "active"
+              ? "No live or scheduled placements. Add a show with the star in Shows and tours."
+              : "No expired placements yet."}
+          </p>
+        ) : (
+          <div className="relative -mx-4 overflow-x-auto md:mx-0">
+            <table className="w-full min-w-[820px] text-left text-sm">
+              <thead>
+                <tr className="border-b border-radar-purple/15 text-xs tracking-wider text-radar-purple/70 uppercase">
+                  <th className="px-4 py-2 font-extrabold md:px-2">Show</th>
+                  <th className={th}>Dates</th>
+                  {tab === "active" && (
                     <th className={`${th} text-right`}>Order</th>
-                    <th className={th}>Type</th>
-                    <th className={th}>Client</th>
-                    <th className={`${th} text-right`}>Views / clicks</th>
-                    <th className={th}>Status</th>
-                    <th className="px-2 py-2">
-                      <span className="sr-only">Actions</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
+                  )}
+                  <th className={th}>Type</th>
+                  <th className={th}>Client</th>
+                  <th className={`${th} text-right`}>Views / clicks</th>
+                  <th className={th}>Status</th>
+                  <th className="px-2 py-2">
+                    <span className="sr-only">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
                   {rows.map((p) => (
                     <tr
                       key={p.id}
@@ -568,16 +586,18 @@ async function Content({
                         {short(p.starts_at)}
                         <span className="block">to {short(p.ends_at)}</span>
                       </td>
-                      <td className="px-2 py-2 text-right font-extrabold">
-                        {p.order ?? (
-                          <span
-                            className="font-normal text-radar-purple/50"
-                            title="Not on the homepage carousel"
-                          >
-                            –
-                          </span>
-                        )}
-                      </td>
+                      {tab === "active" && (
+                        <td className="px-2 py-2 text-right font-extrabold">
+                          {p.order ?? (
+                            <span
+                              className="font-normal text-radar-purple/50"
+                              title="Not on the homepage carousel"
+                            >
+                              –
+                            </span>
+                          )}
+                        </td>
+                      )}
                       <td className="px-2 py-2">
                         <TypeTag paid={p.is_paid} />
                         {p.is_paid && p.amount != null && (
@@ -611,7 +631,7 @@ async function Content({
                             <>
                               <HideButton p={p} />
                               <Link
-                                href={`/admin/spotlight?edit=${p.id}#new`}
+                                href={`/admin/spotlight?edit=${p.id}`}
                                 className={iconBtn}
                                 aria-label={`Edit the placement of ${p.title}`}
                                 title="Edit"
@@ -628,6 +648,7 @@ async function Content({
                               className="flex items-center gap-2 pl-2"
                             >
                               <input type="hidden" name="id" value={p.id} />
+                              <input type="hidden" name="tab" value={tab} />
                               <span className="text-xs font-bold whitespace-nowrap text-[#d12a1f]">
                                 Delete?
                               </span>
@@ -638,7 +659,7 @@ async function Content({
                                 Yes
                               </SubmitButton>
                               <Link
-                                href={`/admin/spotlight#pl-${p.id}`}
+                                href={`${tabHref(tab)}#pl-${p.id}`}
                                 className={`${outlineBtn} min-h-11 px-3 text-sm`}
                               >
                                 Cancel
@@ -646,7 +667,7 @@ async function Content({
                             </form>
                           ) : (
                             <Link
-                              href={`/admin/spotlight?del=${p.id}#pl-${p.id}`}
+                              href={`${tabHref(tab, `del=${p.id}`)}#pl-${p.id}`}
                               className={`${iconBtn} hover:text-[#d12a1f]`}
                               aria-label={`Delete the placement of ${p.title}`}
                               title="Delete from the Spotlight"
@@ -660,24 +681,23 @@ async function Content({
                       </td>
                     </tr>
                   ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
 
-        <div className="flex min-w-0 flex-col gap-6">
+      {(edit || showId || badShow) && (
+        <SpotlightDialog labelledBy="new-title" closeHref="/admin/spotlight">
           <PlacementForm
-            key={edit?.id ?? showId ?? "new"}
+            key={edit?.id ?? showId}
             edit={edit}
-            showId={showId}
-            find={find}
+            showId={badShow ? "" : showId}
             placements={data.placements}
             newPriority={endPriority(data.live.map((p) => p.priority))}
           />
-
-        </div>
-      </div>
+        </SpotlightDialog>
+      )}
     </>
   );
 }

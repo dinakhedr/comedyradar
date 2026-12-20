@@ -48,15 +48,11 @@ export async function savePlacement(form: FormData): Promise<void> {
     p_client: text(form.get("client")).slice(0, 120),
     p_notes: text(form.get("notes")).slice(0, 500),
   });
-  back(
-    r === "ok"
-      ? "saved"
-      : r === "bad_dates"
-        ? "bad_dates"
-        : r === "not_found"
-          ? "no_show"
-          : "error",
-  );
+  if (r === "bad_dates") {
+    // Reopen the pop-up so the dates can be fixed.
+    return back("bad_dates", UUID.test(id) ? { edit: id } : { show });
+  }
+  back(r === "ok" ? "saved" : r === "not_found" ? "no_show" : "error");
 }
 
 /** Trash icon: deletes a placement for good, after the "Delete? Yes / Cancel" step. */
@@ -65,7 +61,8 @@ export async function deletePlacement(form: FormData): Promise<void> {
   const id = text(form.get("id"));
   if (!UUID.test(id)) return;
   const r = await run("admin_delete_placement", { p_id: id });
-  back(r === "deleted" ? "deleted" : "error");
+  // Stay on the tab the placement was deleted from (Active or Expired).
+  back(r === "deleted" ? "deleted" : "error", form.get("tab") === "expired" ? { tab: "expired" } : {});
 }
 
 /** Hides a placement from the homepage (it stays in the list), or shows it again. */
