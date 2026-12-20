@@ -4,7 +4,7 @@ import { getShowsPage } from "@/lib/data/shows";
 import { cairoParts } from "@/lib/dates";
 import { pageNow } from "@/lib/page-clock";
 import { DEFAULT_FILTERS, type ShowsWhen } from "@/lib/shows-filters";
-import { IdCardIcon, MapIcon, MicLineIcon, PeopleIcon, PinIcon, PlusIcon } from "../icons";
+import { IdCardIcon, MapIcon, MicLineIcon, PeopleIcon, PlusIcon } from "../icons";
 
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
@@ -21,10 +21,10 @@ const LABEL: Record<Tone, string> = {
 };
 
 /** One square app-style icon with its name under it, and a show count when there is one. */
-function AppIcon({ href, name, tone, count, prefetch, children }: { href: string; name: string; tone: Tone; count?: number; prefetch?: false; children: ReactNode }) {
+function AppIcon({ href, name, tone, count, children }: { href: string; name: string; tone: Tone; count?: number; children: ReactNode }) {
   const label = count ? `${name}, ${count} ${count === 1 ? "show" : "shows"}` : name;
   return (
-    <Link href={href} prefetch={prefetch} aria-label={label} className="group flex flex-col items-center gap-2 text-center hover:text-spotlight-yellow">
+    <Link href={href} aria-label={label} className="group flex flex-col items-center gap-2 text-center hover:text-spotlight-yellow">
       <span
         className={`relative flex h-[62px] w-[62px] items-center justify-center rounded-[18px] text-radar-purple shadow-[0_6px_16px_rgba(0,0,0,0.25)] transition-transform group-hover:-translate-y-0.5 group-focus-visible:outline-3 group-focus-visible:outline-offset-2 group-focus-visible:outline-white motion-reduce:transition-none motion-reduce:group-hover:translate-y-0 ${TILE[tone]}`}
       >
@@ -70,7 +70,7 @@ async function upcomingCount(when: ShowsWhen): Promise<number> {
 
 /**
  * Coming up (this week, this month and next month by name, each with its number of
- * shows, and Near me), Explore and For comedians. The month names follow Cairo time.
+ * shows), Explore and For comedians. The month names follow Cairo time.
  */
 export async function WhatsOnShortcuts() {
   const now = await pageNow();
@@ -89,9 +89,6 @@ export async function WhatsOnShortcuts() {
         </AppIcon>
         <AppIcon href="/shows?when=next" name={MONTH_NAMES[next]} tone="yellow" count={nextMonth}>
           <MonthMark text={MONTH_NAMES[next].slice(0, 3)} />
-        </AppIcon>
-        <AppIcon href="/whats-on/near" name="Near me" tone="yellow" prefetch={false}>
-          <PinIcon size={28} />
         </AppIcon>
       </Section>
       <Section title="Explore" tone="pink">
