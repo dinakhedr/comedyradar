@@ -6,6 +6,7 @@ import { LISTING_CACHE, SHOW_COLUMNS } from "./home";
 import type { Person } from "./show";
 import type { ShowRow, TourRow } from "./types";
 import { podcastLinks } from "./comedian-links";
+import { comediansOnly } from "./group-names";
 
 export type Podcast = {
   id: string;
@@ -100,7 +101,7 @@ export async function getComedian(slug: string): Promise<ComedianDetail | null> 
     db.from("v_upcoming_shows").select(SHOW_COLUMNS).or(showFilters.join(",")).order("starts_at").limit(40),
     db.from("v_tours").select(TOUR_COLUMNS).in("owner_id", [c.id, ...groupIds]).order("next_show_at"),
   ]);
-  const showRows = (shows.data ?? []) as unknown as ShowRow[];
+  const showRows = (await comediansOnly((shows.data ?? []) as unknown as ShowRow[]));
 
   const groups: ComedianGroup[] = rawGroups.map((g) => {
     const members = [...g.group_members]

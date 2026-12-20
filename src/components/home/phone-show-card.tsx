@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ShowRow } from "@/lib/data/types";
 import { showCardDate } from "@/lib/dates";
 import { langOf } from "@/lib/seo";
-import { cardBadge, isPastShow, lineupRest, pastBadge, performerHref, showCountry, showHref } from "@/lib/show-display";
+import { cardActs, cardBadge, isPastShow, pastBadge, performerHref, showCountry, showHref } from "@/lib/show-display";
 import { CountryFlag } from "../country-flag";
 import { CardPill } from "../badge";
 import { TicketIcon } from "../icons";
@@ -32,8 +32,8 @@ export function PhoneShowCard({ show, now }: { show: ShowRow; now: Date }) {
   const href = showHref(show);
   const performer = performerHref(show);
   // Same names as the computer card: the whole lineup only with "Show all comedians equally".
-  const rest = lineupRest(show);
-  const lead = show.headliner_is_organiser && rest.length > 0 ? null : show.headliner_name;
+  // Only comedians, never a group, club or organiser (Dina, 2026-12-18).
+  const { lead, rest } = cardActs(show);
   // Every country listed with its flag (Dina, 2026-12-15, option D): "[flag] Hama, Syria".
   const country = showCountry(show);
 

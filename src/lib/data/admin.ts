@@ -435,7 +435,19 @@ export async function getAdminShows(f: {
     p_kind: f.kind,
   });
   if (error) console.error("admin_shows", error.message);
-  return (data ?? EMPTY_SHOWS) as AdminShows;
+  const shows = (data ?? EMPTY_SHOWS) as AdminShows;
+  // Only comedians in the Performer line, never a group, club or organiser (Dina, 2026-12-18).
+  const rows = shows.rows ?? [];
+  if (rows.some((r) => r.performers)) {
+    const { data: groups, error: e2 } = await supabase.from("comedy_groups").select("name").limit(5000);
+    if (e2) console.error("admin_shows group names", e2.message);
+    const names = new Set(((groups ?? []) as { name: string }[]).map((g) => g.name));
+    for (const r of rows) {
+      if (!r.performers) continue;
+      r.performers = r.performers.split(", ").filter((n) => !names.has(n)).join(", ") || null;
+    }
+  }
+  return shows;
 }
 
 async function adminList<T>(

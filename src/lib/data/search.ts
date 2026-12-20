@@ -4,6 +4,7 @@ import { createPublicClient } from "@/lib/supabase/public";
 import { groupHits, isSearchable, orderProfiles, pickBestMatch, type Hit } from "@/lib/search";
 import { LISTING_CACHE, SHOW_COLUMNS } from "./home";
 import type { ShowRow, TourRow } from "./types";
+import { comediansOnly } from "./group-names";
 
 export type SearchGroup = {
   id: string;
@@ -141,7 +142,7 @@ export async function searchRadar(q: string): Promise<SearchResults> {
   const memberships = ((memberRows.data ?? []) as Membership[]).filter(current);
   const groupList = (groupRows.data ?? []) as { id: string; name: string; slug: string; photo_url: string | null; is_club: boolean | null; is_organiser: boolean | null }[];
   const groupName = new Map(groupList.map((g) => [g.id, g.name]));
-  const shows = (showRows.data ?? []) as unknown as ShowRow[];
+  const shows = (await comediansOnly((showRows.data ?? []) as unknown as ShowRow[]));
   const tours = (tourRows.data ?? []) as unknown as (TourRow & { owner_id: string })[];
 
   const groups: SearchGroup[] = groupList.map((g) => ({

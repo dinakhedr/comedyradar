@@ -10,6 +10,7 @@ import {
   type ShowsFilters,
 } from "@/lib/shows-filters";
 import { LISTING_CACHE, SHOW_COLUMNS } from "./home";
+import { comediansOnly } from "./group-names";
 import type { ShowRow } from "./types";
 
 export type ShowsPage = { shows: ShowRow[]; total: number };
@@ -97,19 +98,19 @@ export async function getShowsPage(f: ShowsFilters): Promise<ShowsPage> {
     // Past shows: newest first (Dina, 2026-12-09).
     const { data, error, count } = await q.order("starts_at", { ascending: false }).range(offset, offset + SHOWS_PER_PAGE - 1);
     if (error) console.error("getShowsPage past", error.message);
-    return { shows: (data ?? []) as unknown as ShowRow[], total: count ?? 0 };
+    return { shows: (await comediansOnly((data ?? []) as unknown as ShowRow[])), total: count ?? 0 };
   }
   if (f.sort === "trending") {
     const { data, error, count } = await q.order("starts_at").limit(TRENDING_LIMIT);
     if (error) console.error("getShowsPage", error.message);
-    const all = trendingSort((data ?? []) as unknown as ShowRow[]);
+    const all = trendingSort((await comediansOnly((data ?? []) as unknown as ShowRow[])));
     return { shows: all.slice(offset, offset + SHOWS_PER_PAGE), total: Math.min(count ?? all.length, all.length) };
   }
 
   q = f.sort === "new" ? q.order("created_at", { ascending: false }).order("starts_at") : q.order("starts_at");
   const { data, error, count } = await q.range(offset, offset + SHOWS_PER_PAGE - 1);
   if (error) console.error("getShowsPage", error.message);
-  return { shows: (data ?? []) as unknown as ShowRow[], total: count ?? 0 };
+  return { shows: (await comediansOnly((data ?? []) as unknown as ShowRow[])), total: count ?? 0 };
 }
 
 /** Every show of a calendar month (Pick dates filter = the whole month), soonest first, past days included. */
@@ -123,7 +124,7 @@ export async function getCalendarShows(f: ShowsFilters): Promise<ShowRow[]> {
   if (!found) return [];
   const { data, error } = await found.q.order("starts_at").limit(CALENDAR_LIMIT);
   if (error) console.error("getCalendarShows", error.message);
-  return (data ?? []) as unknown as ShowRow[];
+  return (await comediansOnly((data ?? []) as unknown as ShowRow[]));
 }
 
 /** The start of the first published show (the calendar's ‹ arrow stops at its month), or null. */

@@ -18,6 +18,7 @@ import { langOf } from "@/lib/seo";
 import {
   isPastShow,
   pastBadge,
+  cardActs,
   performerHref,
   showHref,
 } from "@/lib/show-display";
@@ -599,6 +600,8 @@ function PanelShow({ show, now }: { show: ShowRow; now: Date }) {
   const past = isPastShow(show, now);
   const badge = past ? pastBadge(show) : listBadge(show);
   const performer = performerHref(show);
+  // Only comedians, never a group, club or organiser (Dina, 2026-12-18).
+  const acts = cardActs(show);
   const place = [show.venue_name, show.city_name].filter(Boolean).join(", ");
   return (
     <article
@@ -650,18 +653,20 @@ function PanelShow({ show, now }: { show: ShowRow; now: Date }) {
             <Title show={show} />
           </Link>
         </h3>
-        {show.headliner_name && (
-          <p className="truncate text-[14px] font-bold">
-            {performer ? (
-              <Link
-                href={performer}
-                className="underline decoration-white/45 underline-offset-[3px] hover:decoration-white"
-              >
-                {show.headliner_name}
-              </Link>
-            ) : (
-              show.headliner_name
-            )}
+        {(acts.lead || acts.rest.length > 0) && (
+          <p className="truncate text-[14px] font-bold" title={[acts.lead, ...acts.rest].filter(Boolean).join(", ")}>
+            {acts.lead &&
+              (performer ? (
+                <Link
+                  href={performer}
+                  className="underline decoration-white/45 underline-offset-[3px] hover:decoration-white"
+                >
+                  {acts.lead}
+                </Link>
+              ) : (
+                acts.lead
+              ))}
+            {acts.rest.length > 0 && `${acts.lead ? ", " : ""}${acts.rest.join(", ")}`}
           </p>
         )}
         {place && (

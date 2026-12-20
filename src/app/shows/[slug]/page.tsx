@@ -235,13 +235,15 @@ function PerformerRow({ show }: { show: ShowDetail }) {
   // with "Show all comedians equally" ticked, the comedians follow side by side on the line below.
   const isGroup = main.kind === "group";
   // "Show all comedians equally" (Dina, 2026-12-01, option B): everyone side by side, like the main act.
-  if (show.equal_lineup && show.performers.length > 1 && !isGroup) return <LineupRow performers={show.performers} />;
+  // Only comedians in the lineup lines, never a group, club or organiser (Dina, 2026-12-18).
+  const comedians = show.performers.slice(1).filter((p) => p.kind === "comedian");
+  if (show.equal_lineup && comedians.length > 0 && !isGroup) return <LineupRow performers={[main, ...comedians]} />;
   const href = performerPageHref(main);
   const sub =
     main.kind === "group"
       ? `${GROUP_LABEL[groupKind(main)]}${main.members.length ? ` · ${main.members.length} comedians` : ""}`
-      : show.performers.length > 1
-        ? `With ${joinNames(show.performers.slice(1).map((p) => p.name))}`
+      : comedians.length > 0
+        ? `With ${joinNames(comedians.map((p) => p.name))}`
         : "Comedian";
   const lead = (
     <div className="flex items-center gap-3">
@@ -256,11 +258,11 @@ function PerformerRow({ show }: { show: ShowDetail }) {
       </div>
     </div>
   );
-  if (!(isGroup && show.equal_lineup && show.performers.length > 1)) return lead;
+  if (!(isGroup && show.equal_lineup && comedians.length > 0)) return lead;
   return (
     <div className="flex flex-col gap-4">
       {lead}
-      <LineupRow performers={show.performers.slice(1)} />
+      <LineupRow performers={comedians} />
     </div>
   );
 }
