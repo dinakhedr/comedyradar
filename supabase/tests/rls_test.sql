@@ -1617,4 +1617,42 @@ select pg_temp.check(has_table_privilege('anon', 'public.show_old_slugs', 'selec
                      and not has_table_privilege('authenticated', 'public.show_old_slugs', 'delete'),
   'old show links can be read but not changed by visitors');
 
+-- Favourite comedians (Dina, 2026-12-20): each member sees and changes only their own list.
+reset role;
+insert into public.comedians (id, name, slug, status) values
+  ('30000000-0000-0000-0000-0000000000f1', 'Fav Pending', 'fav-pending', 'pending');
+update public.comedians set status = 'published' where id = '30000000-0000-0000-0000-00000000000a';
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+insert into public.favourites (comedian_id) values ('30000000-0000-0000-0000-00000000000a');
+select pg_temp.check((select count(*) = 1 from public.favourites
+                      where account_id = '00000000-0000-0000-0000-00000000000b'),
+  'a member can save a published comedian');
+do $$
+begin
+  insert into public.favourites (comedian_id) values ('30000000-0000-0000-0000-0000000000f1');
+  raise exception 'FAILED: a member saved a comedian who is not published';
+exception when insufficient_privilege then
+  raise notice 'ok - a comedian who is not published cannot be saved';
+end $$;
+do $$
+begin
+  insert into public.favourites (account_id, comedian_id)
+  values ('00000000-0000-0000-0000-00000000000a', '30000000-0000-0000-0000-00000000000a');
+  raise exception 'FAILED: a member saved a favourite for someone else';
+exception when insufficient_privilege then
+  raise notice 'ok - a member cannot save favourites for someone else';
+end $$;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select pg_temp.check((select count(*) = 0 from public.favourites), 'a member cannot see other members'' favourites');
+delete from public.favourites;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+select pg_temp.check((select count(*) = 1 from public.favourites), 'a member cannot remove other members'' favourites');
+delete from public.favourites where comedian_id = '30000000-0000-0000-0000-00000000000a';
+select pg_temp.check((select count(*) = 0 from public.favourites), 'a member can remove their own favourite');
+reset role;
+select pg_temp.check(not has_table_privilege('anon', 'public.favourites', 'select')
+                     and not has_table_privilege('authenticated', 'public.favourites', 'update'),
+  'visitors cannot read favourites and nobody can edit a row');
+
 rollback;

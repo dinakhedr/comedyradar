@@ -22,7 +22,7 @@ export type AccountNavProps = {
 const TABS: { href: string; label: string; short: string; icon: Icon; soon?: boolean; also?: string[] }[] = [
   { href: "/account", label: "My profile", short: "Profile", icon: UserIcon },
   { href: "/account/claims", label: "My claims", short: "Claims", icon: FlagIcon },
-  { href: "/account/following", label: "Following", short: "Following", icon: HeartIcon, soon: true },
+  { href: "/account/favourites", label: "Favourites", short: "Favourites", icon: HeartIcon, also: ["/account/following"] },
   { href: "/account/security", label: "Password and security", short: "Security", icon: LockIcon, also: ["/account/delete"] },
 ];
 

@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { getCities } from "@/lib/data/home";
 import { getViewer } from "@/lib/data/viewer";
 import { StaffMark } from "@/components/analytics/staff-mark";
+import { HeaderHeart } from "@/components/favourites/header-heart";
 import { AccountMenu } from "./account-menu";
 import { countriesOf } from "@/lib/countries";
 import { CountrySelect } from "./country-select";
@@ -56,11 +57,19 @@ async function HeaderAccount() {
   return (
     <>
       {viewer.isSuperAdmin && <StaffMark />}
+      <HeaderHeart />
       <AccountMenu viewer={viewer} />
     </>
   );
 }
 
+/** Phones: the favourites heart (signed in) sits next to the menu button, one tap away. */
 async function HeaderMobileMenu() {
-  return <MobileMenu viewer={await getViewer()} />;
+  const viewer = await getViewer();
+  return (
+    <div className="flex items-center gap-2 md:hidden">
+      {viewer && <HeaderHeart />}
+      <MobileMenu viewer={viewer} />
+    </div>
+  );
 }

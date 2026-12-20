@@ -5,6 +5,7 @@ import { SearchIcon } from "../icons";
 import { Pagination } from "../pagination";
 import { CountryFlag } from "../country-flag";
 import { CoverImage } from "../placeholder-image";
+import { FavouriteButton } from "../favourites/favourite-button";
 import { ProfilesSwitch } from "../profiles-switch";
 import { NavSelect, type NavOption } from "../shows/nav-controls";
 import {
@@ -70,9 +71,13 @@ function ComedianCard({ c }: { c: ComedianListItem }) {
           )}
           {c.has_podcast && <Badge tone="outline">Podcast</Badge>}
         </div>
-        <span aria-hidden="true" className="mt-auto pt-1 text-[13px] font-extrabold text-spotlight-yellow md:text-sm">
-          View profile ›
-        </span>
+        {/* Heart at the far right of "View profile" (Dina, 2026-12-20). */}
+        <div className="mt-auto flex items-center justify-between gap-2 pt-1">
+          <span aria-hidden="true" className="text-[13px] font-extrabold text-spotlight-yellow md:text-sm">
+            View profile ›
+          </span>
+          <FavouriteButton comedianId={c.id} name={c.name} shape="card" className="-my-1.5" />
+        </div>
       </div>
     </article>
   );

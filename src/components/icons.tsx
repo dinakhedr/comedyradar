@@ -576,9 +576,9 @@ export function FlagIcon({ className, size = 20 }: IconProps) {
 }
 
 /** A heart, for Following. */
-export function HeartIcon({ className, size = 20 }: IconProps) {
+export function HeartIcon({ className, size = 20, filled = false }: IconProps & { filled?: boolean }) {
   return (
-    <svg {...base(size)} strokeWidth={2} className={className}>
+    <svg {...base(size)} strokeWidth={2} fill={filled ? "currentColor" : "none"} className={className}>
       <path d="M12 20 C12 20 4.5 15.4 4.5 9.8 A4 4 0 0 1 12 7.6 A4 4 0 0 1 19.5 9.8 C19.5 15.4 12 20 12 20 Z" />
     </svg>
   );

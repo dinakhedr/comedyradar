@@ -8,6 +8,7 @@ import { NewsletterBand } from "@/components/newsletter-band";
 import { CountryFlag } from "@/components/country-flag";
 import { CoverImage } from "@/components/placeholder-image";
 import { ShareButton } from "@/components/share-button";
+import { FavouriteButton } from "@/components/favourites/favourite-button";
 import { ShowCard } from "@/components/show-card";
 import { KeepWithLastWord, VerifiedHeaderMark } from "@/components/verified/verified-seal";
 import { SiteFooter } from "@/components/site-footer";
@@ -269,6 +270,7 @@ async function ComedianContent({
               </div>
             )}
             <div className="flex flex-wrap items-center justify-center gap-2.5 md:justify-start">
+              <FavouriteButton comedianId={c.id} name={c.name} />
               <ShareButton
                 title={c.name}
                 url={`${SITE_URL}/comedians/${c.slug}`}

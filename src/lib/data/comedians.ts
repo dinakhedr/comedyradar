@@ -15,6 +15,8 @@ export type ComedianListItem = ListedComedian & {
   /** Home country is not a Comedy Radar market (e.g. not Egypt): "Visiting from [Country]". */
   visiting: boolean;
   groups: Person[];
+  /** The soonest upcoming show (their own or their group's), for My favourites. */
+  next_show: { starts_at: string; city_name: string | null } | null;
 };
 export type ComediansListing = {
   comedians: ComedianListItem[];
@@ -42,14 +44,16 @@ export async function getComediansListing(): Promise<ComediansListing> {
       .eq("status", "published")
       .limit(LIMIT),
     db.from("comedy_groups").select("id", { count: "exact", head: true }).eq("status", "published"),
-    db.from("v_upcoming_shows").select("starts_at, comedian_ids, group_ids").limit(LIMIT * 5),
+    db.from("v_upcoming_shows").select("starts_at, city_name, comedian_ids, group_ids").limit(LIMIT * 5),
     db.from("v_tours").select("owner_id").not("next_show_at", "is", null).limit(LIMIT),
     db.from("podcast_hosts").select("comedian_id, link_status, podcasts!inner(status)").limit(LIMIT * 2),
   ]);
   if (comedians.error) console.error("getComediansListing", comedians.error.message);
 
   const monthEnd = whenRange("month", new Date()).to.getTime();
-  const showRows = (shows.data ?? []) as { starts_at: string; comedian_ids: string[] | null; group_ids: string[] | null }[];
+  const showRows = ((shows.data ?? []) as { starts_at: string; city_name: string | null; comedian_ids: string[] | null; group_ids: string[] | null }[])
+    .slice()
+    .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
   const touring = new Set(((tours.data ?? []) as { owner_id: string }[]).map((t) => t.owner_id));
   const podcasters = new Set(
     ((hosts.data ?? []) as unknown as { comedian_id: string; link_status: string; podcasts: { status: string } }[])
@@ -94,6 +98,7 @@ export async function getComediansListing(): Promise<ComediansListing> {
       this_month: mine.some((s) => Date.parse(s.starts_at) < monthEnd),
       on_tour: [...ids].some((id) => touring.has(id)),
       has_podcast: podcasters.has(c.id),
+      next_show: mine[0] ? { starts_at: mine[0].starts_at, city_name: mine[0].city_name } : null,
     };
   });
 
