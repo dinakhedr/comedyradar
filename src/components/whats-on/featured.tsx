@@ -4,6 +4,7 @@ import { showCardDate } from "@/lib/dates";
 import { pageNow } from "@/lib/page-clock";
 import { showHref } from "@/lib/show-display";
 import { PosterImage } from "../placeholder-image";
+import { FeaturedScroller } from "./featured-scroller";
 
 /**
  * Featured: a row of show posters people can swipe. Only the shows switched on with
@@ -20,7 +21,8 @@ export async function WhatsOnFeatured() {
       <h2 id="whats-on-featured" className="mb-2.5 px-[22px] text-xs font-extrabold tracking-[0.12em] text-spotlight-yellow uppercase">
         Featured
       </h2>
-      <ul className="flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-[22px] px-[22px] pb-1 [scrollbar-width:none]">
+      <FeaturedScroller>
+      <ul className="flex w-max snap-x snap-mandatory gap-3 scroll-px-[22px] px-[22px] pb-1">
         {shows.map((show) => {
           const d = showCardDate(new Date(show.starts_at), now);
           return (
@@ -43,6 +45,7 @@ export async function WhatsOnFeatured() {
           );
         })}
       </ul>
+      </FeaturedScroller>
     </section>
   );
 }

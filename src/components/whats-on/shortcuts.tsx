@@ -44,12 +44,24 @@ function MonthMark({ text }: { text: string }) {
   return <span className="font-display text-[18px] leading-none uppercase">{text}</span>;
 }
 
-function Section({ title, tone, children }: { title: string; tone: Tone; children: ReactNode }) {
+function Section({ title, tone, note, children }: { title: string; tone: Tone; note?: ReactNode; children: ReactNode }) {
   return (
     <section>
-      <h2 className={`mb-3 text-xs font-extrabold tracking-[0.12em] uppercase ${LABEL[tone]}`}>{title}</h2>
+      <h2 className={`${note ? "mb-1" : "mb-3"} text-xs font-extrabold tracking-[0.12em] uppercase ${LABEL[tone]}`}>{title}</h2>
+      {note && <p className="mb-3 text-xs leading-snug text-lavender">{note}</p>}
       <div className="grid grid-cols-4 gap-x-3 gap-y-3.5">{children}</div>
     </section>
+  );
+}
+
+/** A calendar with this week's row marked, for This week. */
+function WeekIcon({ size = 30 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="3.5" y="5" width="17" height="15" rx="2.5" />
+      <path d="M3.5 10 H20.5 M8 3 V7 M16 3 V7" />
+      <rect x="6" y="12.5" width="12" height="3.5" rx="1" fill="currentColor" stroke="none" />
+    </svg>
   );
 }
 
@@ -82,7 +94,7 @@ export async function WhatsOnShortcuts() {
     <div className="flex flex-col gap-5">
       <Section title="Coming up" tone="yellow">
         <AppIcon href="/shows?when=week" name="This week" tone="yellow" count={week}>
-          <span className="font-display text-[22px] leading-none">7</span>
+          <WeekIcon />
         </AppIcon>
         <AppIcon href="/shows?when=month" name={MONTH_NAMES[month]} tone="yellow" count={thisMonth}>
           <MonthMark text={MONTH_NAMES[month].slice(0, 3)} />
@@ -105,8 +117,20 @@ export async function WhatsOnShortcuts() {
           <MapIcon size={28} />
         </AppIcon>
       </Section>
-      <Section title="For comedians" tone="lilac">
-        <AppIcon href="/for-comedians" name="List your shows" tone="lilac">
+      <Section
+        title="For comedians"
+        tone="lilac"
+        note={
+          <>
+            Comedians, groups and organisers can add their shows and run their own page. Start by{" "}
+            <Link href="/signup" className="font-extrabold text-white underline underline-offset-2 hover:text-spotlight-yellow">
+              creating a free account
+            </Link>
+            .
+          </>
+        }
+      >
+        <AppIcon href="/for-comedians" name="Add your shows" tone="lilac">
           <PlusIcon size={28} />
         </AppIcon>
         <AppIcon href="/account/claims/new" name="Claim your page" tone="lilac">
