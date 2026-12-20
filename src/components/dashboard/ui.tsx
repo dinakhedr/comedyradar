@@ -55,15 +55,22 @@ export function ProfileCard({ p }: { p: ManagedProfile }) {
 
 /**
  * Number card with a large coloured icon tile on the left (Dina picked layout A, 18 Dec 2026). Used on Overview and Shows.
- * The standard for number cards in admin and super admin too (Dina, 20 Dec 2026). `compact` trims the padding and keeps
- * the title and caption on one line, for rows of five (Admin > Spotlight).
+ * The standard for number cards in admin and super admin too (Dina, 20 Dec 2026). `compact` is for rows of five
+ * (Admin > Spotlight): it trims the padding, keeps the title and caption on one line, and when the card itself is
+ * narrow (a laptop-width window) puts the icon tile above the text, so the five still fit in one row.
  */
-export function NumberCard({ label, value, note, icon, tile, trend, compact }: { label: string; value: string; note?: string; icon: React.ReactNode; tile: string; trend?: React.ReactNode; compact?: boolean }) {
+export function NumberCard({ label, value, note, icon, tile, trend, compact }: { label: string; value: string; note?: React.ReactNode; icon: React.ReactNode; tile: string; trend?: React.ReactNode; compact?: boolean }) {
   const one = compact ? " truncate" : "";
-  return (
-    <div className={`${card} flex items-center ${compact ? "gap-3 md:p-5!" : "gap-4"}`}>
-      <span className={`inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-radar-purple ${tile}`}>{icon}</span>
-      <div className="flex min-w-0 flex-col gap-1">
+  const body = (
+    <>
+      <span
+        className={`inline-flex shrink-0 items-center justify-center rounded-2xl text-radar-purple ${tile} ${
+          compact ? "h-11 w-11 @[13rem]:h-14 @[13rem]:w-14" : "h-14 w-14"
+        }`}
+      >
+        {icon}
+      </span>
+      <div className="flex w-full min-w-0 flex-col gap-1">
         <span className={`text-sm font-bold text-radar-purple/80${one}`} title={compact ? label : undefined}>{label}</span>
         <span className="flex flex-wrap items-center gap-2">
           <span className="font-display text-[32px] leading-none">{value}</span>
@@ -76,6 +83,12 @@ export function NumberCard({ label, value, note, icon, tile, trend, compact }: {
           compact && <span aria-hidden="true" className="invisible text-xs">&nbsp;</span>
         )}
       </div>
+    </>
+  );
+  if (!compact) return <div className={`${card} flex items-center gap-4`}>{body}</div>;
+  return (
+    <div className={`${card} @container min-w-0 md:p-5!`}>
+      <div className="flex flex-col items-start gap-2 @[13rem]:flex-row @[13rem]:items-center @[13rem]:gap-3">{body}</div>
     </div>
   );
 }
