@@ -51,14 +51,13 @@ import {
   checkOf,
   CONTENT_STATUSES,
   contentStatusOf,
-  inWhen,
   labelOf,
+  inListTab,
   LIST_TABS,
   listTabOf,
   matchesCheck,
   SHOW_STATUSES,
   SHOW_TABS,
-  showListTab,
   showTab,
   SIGNALS,
   ticketCheck,
@@ -742,41 +741,34 @@ async function ShowsTab({ sp, link }: Ctx) {
     );
   }
 
-  // Upcoming and past are read apart, so a long past never pushes upcoming shows past the 500 limit.
-  const [future, past] = await Promise.all([
-    getAdminShows({ q, comedian: "", status: "", cities, period: "upcoming", kind: "single" }),
-    getAdminShows({ q, comedian: "", status: "", cities, period: "past", kind: "single" }),
-  ]);
-  const all = [...future.rows, ...past.rows];
-  const byTab = new Map<ListTab, AdminShowRow[]>(LIST_TABS.map((t) => [t.value, []]));
-  for (const r of all) byTab.get(showListTab(r))!.push(r);
-  // Upcoming: soonest first. Past: latest first. Other tabs: soonest first.
-  for (const [k, list] of byTab) {
-    list.sort((a, b) => (k === "past" ? -1 : 1) * (Date.parse(a.starts_at) - Date.parse(b.starts_at)));
-  }
-  const counts = Object.fromEntries([...byTab].map(([k, v]) => [k, v.length])) as Record<ListTab, number>;
-  const asked = one(sp.view);
-  // A search that finds nothing upcoming opens the first tab that has a match (e.g. links from the Activity log).
-  const view: ListTab = asked
-    ? listTabOf(asked)
-    : counts.upcoming === 0 && (q || cities.length)
-      ? (LIST_TABS.find((t) => counts[t.value] > 0)?.value ?? "upcoming")
-      : "upcoming";
-  const rows = (byTab.get(view) ?? []).filter((r) => view !== "upcoming" || inWhen(r.starts_at, when));
+  // The date range decides which shows are read; the tabs then split them by status.
+  // "All dates" reads upcoming and past apart, so a long past never pushes upcoming shows past the 500 limit.
+  const reads = when === "all" ? (["upcoming", "past"] as const) : ([when || "upcoming"] as const);
+  const results = await Promise.all(
+    reads.map((period) => getAdminShows({ q, comedian: "", status: "", cities, period, kind: "single" })),
+  );
+  const data = results[0];
+  const all = results.flatMap((r) => r.rows);
+  const counts = Object.fromEntries(
+    LIST_TABS.map((t) => [t.value, all.filter((r) => inListTab(r, t.value)).length]),
+  ) as Record<ListTab, number>;
+  const view = listTabOf(one(sp.view));
+  const rows = all.filter((r) => inListTab(r, view));
 
-  const filters = { q, cities: cities.join(","), when: view === "upcoming" ? when : "" };
+  const filters = { q, cities: cities.join(","), when };
   const here = (over: Record<string, string> = {}) =>
-    link({ view: view === "upcoming" ? "" : view, ...filters, ...over });
-  const tabHref = (v: ListTab) => link({ view: v === "upcoming" ? "" : v, q, cities: cities.join(","), when: v === "upcoming" ? when : "" });
+    link({ view: view === "all" ? "" : view, ...filters, ...over });
+  const tabHref = (v: ListTab) => link({ view: v === "all" ? "" : v, ...filters });
   const picked = rows.find((r) => r.id === one(sp.s)) ?? null;
   const ret = here(picked ? { s: picked.id } : {});
-  const filtered = !!(q || cities.length > 0 || (view === "upcoming" && when));
-  const onTours = future.stats.on_tours ?? 0;
+  const filtered = !!(q || cities.length > 0 || when);
+  const onTours = data.stats.on_tours ?? 0;
   const tabLabel = labelOf(LIST_TABS, view);
+  const whenLabel = labelOf(WHENS, when).toLowerCase();
 
   return (
     <>
-      <Overview data={future} link={link} />
+      <Overview data={data} link={link} />
 
       <div
         className={`grid grid-cols-[minmax(0,1fr)] gap-6 ${picked ? "2xl:grid-cols-[minmax(0,1fr)_380px] 2xl:items-start" : ""}`}
@@ -788,15 +780,12 @@ async function ShowsTab({ sp, link }: Ctx) {
           <h2 id="list" className="sr-only">
             Single shows
           </h2>
-          <LinkTabs
-            label="Show status tabs"
-            tabs={LIST_TABS.map((t) => ({ href: tabHref(t.value), label: t.label, count: counts[t.value], on: t.value === view }))}
-          />
+          {/* Filters sit above the tabs: they apply to every status, and the tab counts follow them. */}
           <LiveFilters
             label="Filter the shows"
-            className={`grid gap-3 sm:grid-cols-2 lg:items-end ${view === "upcoming" ? "lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]" : "lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto]"}`}
+            className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-end"
           >
-            {view !== "upcoming" && <input type="hidden" name="view" value={view} />}
+            {view !== "all" && <input type="hidden" name="view" value={view} />}
             <div className="flex flex-col gap-1">
               <label htmlFor="as-q" className={labelCls}>
                 Search
@@ -818,60 +807,62 @@ async function ShowsTab({ sp, link }: Ctx) {
                 // Remount when the URL changes, so Clear filters resets it.
                 key={cities.join(",")}
                 id="as-cities"
-                cities={future.cities}
+                cities={data.cities}
                 value={cities}
               />
             </div>
-            {view === "upcoming" && (
-              <div className="flex flex-col gap-1">
-                <label htmlFor="as-when" className={labelCls}>
-                  When
-                </label>
-                <select
-                  key={when}
-                  id="as-when"
-                  name="when"
-                  defaultValue={when}
-                  className={`${inputCls} min-h-11`}
-                >
-                  {WHENS.map((p) => (
-                    <option key={p.value} value={p.value}>
-                      {p.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
+            <div className="flex flex-col gap-1">
+              <label htmlFor="as-when" className={labelCls}>
+                When
+              </label>
+              <select
+                key={when}
+                id="as-when"
+                name="when"
+                defaultValue={when}
+                className={`${inputCls} min-h-11`}
+              >
+                {WHENS.map((p) => (
+                  <option key={p.value} value={p.value}>
+                    {p.label}
+                  </option>
+                ))}
+              </select>
+            </div>
             <div className="flex gap-2">
               <Link
-                href={link({ view: view === "upcoming" ? "" : view })}
+                href={link({ view: view === "all" ? "" : view })}
                 className="inline-flex min-h-11 items-center gap-1.5 px-2 font-extrabold whitespace-nowrap underline"
               >
                 <span aria-hidden="true">✕</span> Clear filters
               </Link>
             </div>
           </LiveFilters>
+          <LinkTabs
+            label="Show status tabs"
+            tabs={LIST_TABS.map((t) => ({ href: tabHref(t.value), label: t.label, count: counts[t.value], on: t.value === view }))}
+          />
 
           {rows.length === 0 ? (
             <p className="text-radar-purple/80">
-              {filtered
-                ? "No shows match these filters."
-                : view === "upcoming"
-                  ? "No upcoming single shows yet."
-                  : `No shows in ${tabLabel}.`}
+              {view === "all"
+                ? filtered
+                  ? "No shows match these filters."
+                  : "No upcoming single shows yet."
+                : `No ${whenLabel === "all dates" ? "" : `${whenLabel} `}shows in ${tabLabel}.`}
             </p>
           ) : (
             <>
               <BulkBar id="bulk" ret={ret} />
               <DatesTable rows={rows} ret={ret} here={here} pickedId={picked?.id} bulkId="bulk" />
-              {(future.rows.length >= 500 || past.rows.length >= 500) && (
+              {results.some((r) => r.rows.length >= 500) && (
                 <p className="text-sm text-radar-purple/75">
-                  Showing the first 500. Use the search or cities to narrow the list.
+                  Showing the first 500. Use the search, cities or dates to narrow the list.
                 </p>
               )}
             </>
           )}
-          {view === "upcoming" && onTours > 0 && (
+          {when !== "past" && onTours > 0 && (
             <p className="text-sm text-radar-purple/75">
               {onTours === 1 ? "1 upcoming tour date is" : `${onTours} upcoming tour dates are`} in the{" "}
               <Link href={link({ tab: "tours" })} className="font-extrabold underline">
@@ -1172,10 +1163,11 @@ async function ToursTab({ sp, link }: Ctx) {
   ]);
   const counts = Object.fromEntries(TOUR_LIST_TABS.map((t) => [t.value, 0])) as Record<TourListTab, number>;
   for (const t of allTours) counts[tourListTab(t)]++;
+  counts.all = allTours.length;
   // The tour being edited opens its own tab (e.g. after saving from another tab).
   const editing = allTours.find((t) => t.id === editId);
-  const view = one(sp.view) ? tourListTabOf(one(sp.view)) : editing ? tourListTab(editing) : "active";
-  const tours = allTours.filter((t) => tourListTab(t) === view);
+  const view = one(sp.view) ? tourListTabOf(one(sp.view)) : editing ? tourListTab(editing) : "all";
+  const tours = view === "all" ? allTours : allTours.filter((t) => tourListTab(t) === view);
   const byTour = new Map<string, AdminShowRow[]>();
   for (const r of data.rows) {
     if (!r.tour_id) continue;
@@ -1183,7 +1175,7 @@ async function ToursTab({ sp, link }: Ctx) {
     list.push(r);
     byTour.set(r.tour_id, list);
   }
-  const viewParam = view === "active" ? "" : view;
+  const viewParam = view === "all" ? "" : view;
   const here = (over: Record<string, string> = {}) =>
     link({ tab: "tours", view: viewParam, q, ...over });
   const picked = data.rows.find((r) => r.id === one(sp.s)) ?? null;
@@ -1202,15 +1194,6 @@ async function ToursTab({ sp, link }: Ctx) {
           <h2 id="list" className="sr-only">
             Tours
           </h2>
-          <LinkTabs
-            label="Tour status tabs"
-            tabs={TOUR_LIST_TABS.map((t) => ({
-              href: link({ tab: "tours", view: t.value === "active" ? "" : t.value, q }),
-              label: t.label,
-              count: counts[t.value],
-              on: t.value === view,
-            }))}
-          />
           <SimpleFilters
             tab="tours"
             q={q}
@@ -1220,9 +1203,18 @@ async function ToursTab({ sp, link }: Ctx) {
             hidden={{ view: viewParam }}
             placeholder="Tour, comedian or group"
           />
+          <LinkTabs
+            label="Tour status tabs"
+            tabs={TOUR_LIST_TABS.map((t) => ({
+              href: link({ tab: "tours", view: t.value === "all" ? "" : t.value, q }),
+              label: t.label,
+              count: counts[t.value],
+              on: t.value === view,
+            }))}
+          />
           {tours.length === 0 ? (
             <p className="text-radar-purple/80">
-              {q ? "No tours match this search." : view === "active" ? "No active tours yet." : `No tours in ${label}.`}
+              {q ? "No tours match this search." : view === "all" ? "No tours yet." : `No tours in ${label}.`}
             </p>
           ) : (
             <ul className="flex flex-col gap-4">

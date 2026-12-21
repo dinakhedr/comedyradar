@@ -123,50 +123,48 @@ export function citiesSummary(selected: readonly string[], cities: FilterCity[])
   return `${parts[0]} + ${parts.length - 1} more`;
 }
 
-/** Status tabs above the admin Single shows list (like the creator dashboard). */
+/** Status tabs above the admin Single shows list, one per status (like the creator dashboard). */
 export const LIST_TABS = [
-  { value: "upcoming", label: "Upcoming" },
-  { value: "review", label: "In review" },
-  { value: "drafts", label: "Drafts" },
-  { value: "past", label: "Past" },
+  { value: "all", label: "All" },
+  { value: "published", label: "Published" },
+  { value: "sold_out", label: "Sold out" },
+  { value: "pending", label: "In review" },
+  { value: "draft", label: "Drafts" },
   { value: "cancelled", label: "Cancelled" },
   { value: "archived", label: "Archived" },
+  { value: "signal", label: "Signal change asked" },
 ] as const;
 export type ListTab = (typeof LIST_TABS)[number]["value"];
-export const listTabOf = (v?: string): ListTab => (pick(LIST_TABS, v, "upcoming") || "upcoming") as ListTab;
+export const listTabOf = (v?: string): ListTab => (pick(LIST_TABS, v, "all") || "all") as ListTab;
 
-/** Which status tab a show belongs in. Published and sold out shows split by date. */
-export function showListTab(s: { status: string; starts_at: string }, now = Date.now()): ListTab {
-  switch (s.status) {
-    case "pending":
-      return "review";
-    case "draft":
-      return "drafts";
-    case "cancelled":
-      return "cancelled";
-    case "archived":
-      return "archived";
-    default:
-      return new Date(s.starts_at).getTime() >= now ? "upcoming" : "past";
-  }
+/** Whether a show belongs in a status tab. "Signal change asked" is on top of the show's status. */
+export function inListTab(s: { status: string; signal: string; signal_request: string | null }, tab: ListTab): boolean {
+  if (tab === "all") return true;
+  if (tab === "signal") return !!s.signal_request && s.signal_request !== s.signal;
+  return s.status === tab;
 }
 
-/** The "When" filter on the Upcoming tab. */
+/** The "When" date range, above the tabs, for every status. Upcoming is the default. */
 export const WHENS = [
-  { value: "", label: "Any date" },
+  { value: "", label: "Upcoming" },
   { value: "week", label: "Next 7 days" },
   { value: "month", label: "Next 30 days" },
+  { value: "past", label: "Past" },
+  { value: "all", label: "All dates" },
 ] as const;
 export const whenOf = (v?: string) => pick(WHENS, v, "");
 export function inWhen(startsAt: string, when: string, now = Date.now()): boolean {
-  const days = when === "week" ? 7 : when === "month" ? 30 : 0;
-  if (!days) return true;
   const t = new Date(startsAt).getTime();
-  return t >= now && t < now + days * 86_400_000;
+  if (when === "all") return true;
+  if (when === "past") return t < now;
+  if (t < now) return false;
+  const days = when === "week" ? 7 : when === "month" ? 30 : 0;
+  return !days || t < now + days * 86_400_000;
 }
 
 /** Status tabs for the admin Tours list (like the creator dashboard, plus In review and Archived). */
 export const TOUR_LIST_TABS = [
+  { value: "all", label: "All" },
   { value: "active", label: "Active" },
   { value: "review", label: "In review" },
   { value: "drafts", label: "Drafts" },
@@ -174,8 +172,9 @@ export const TOUR_LIST_TABS = [
   { value: "archived", label: "Archived" },
 ] as const;
 export type TourListTab = (typeof TOUR_LIST_TABS)[number]["value"];
-export const tourListTabOf = (v?: string): TourListTab => (pick(TOUR_LIST_TABS, v, "active") || "active") as TourListTab;
-export function tourListTab(t: { status: string; shows: number; upcoming: number }): TourListTab {
+export const tourListTabOf = (v?: string): TourListTab => (pick(TOUR_LIST_TABS, v, "all") || "all") as TourListTab;
+/** The one status tab a tour belongs in (besides All). */
+export function tourListTab(t: { status: string; shows: number; upcoming: number }): Exclude<TourListTab, "all"> {
   if (t.status === "archived") return "archived";
   if (t.status === "draft") return "drafts";
   if (t.status === "pending") return "review";

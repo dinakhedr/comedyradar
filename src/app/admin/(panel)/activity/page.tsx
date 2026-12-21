@@ -60,7 +60,7 @@ function itemHref(e: ActivityEntry): string | null {
     case "access":
       return `/admin/comedians?q=${q}`;
     case "show":
-      return `/admin/shows?period=all&q=${q}`;
+      return `/admin/shows?when=all&q=${q}`;
     case "tour":
       return `/admin/shows?tab=tours&q=${q}`;
     case "podcast":

@@ -58,36 +58,41 @@ describe("cities filter", () => {
   });
 });
 
-import { checkOf, inWhen, listTabOf, matchesCheck, showListTab, tourListTab, tourListTabOf, whenOf } from "./admin-shows";
+import { checkOf, inListTab, inWhen, listTabOf, matchesCheck, tourListTab, tourListTabOf, whenOf } from "./admin-shows";
 
 describe("admin shows status tabs", () => {
   const now = Date.parse("2026-12-21T12:00:00Z");
   const future = "2026-12-25T18:00:00Z";
   const past = "2026-12-01T18:00:00Z";
-  it("puts each show in one tab", () => {
-    expect(showListTab({ status: "published", starts_at: future }, now)).toBe("upcoming");
-    expect(showListTab({ status: "sold_out", starts_at: future }, now)).toBe("upcoming");
-    expect(showListTab({ status: "published", starts_at: past }, now)).toBe("past");
-    expect(showListTab({ status: "pending", starts_at: past }, now)).toBe("review");
-    expect(showListTab({ status: "draft", starts_at: future }, now)).toBe("drafts");
-    expect(showListTab({ status: "cancelled", starts_at: future }, now)).toBe("cancelled");
-    expect(showListTab({ status: "archived", starts_at: past }, now)).toBe("archived");
+  it("puts each show in its status tab", () => {
+    const base = { status: "published", signal: "none", signal_request: null };
+    expect(inListTab(base, "all")).toBe(true);
+    expect(inListTab(base, "published")).toBe(true);
+    expect(inListTab(base, "sold_out")).toBe(false);
+    expect(inListTab({ ...base, status: "pending" }, "pending")).toBe(true);
+    expect(inListTab({ ...base, signal_request: "strong" }, "signal")).toBe(true);
+    expect(inListTab({ ...base, signal_request: "none" }, "signal")).toBe(false);
   });
   it("parses tabs and filters safely", () => {
-    expect(listTabOf("drafts")).toBe("drafts");
-    expect(listTabOf("x")).toBe("upcoming");
+    expect(listTabOf("draft")).toBe("draft");
+    expect(listTabOf("x")).toBe("all");
     expect(tourListTabOf("past")).toBe("past");
-    expect(tourListTabOf(undefined)).toBe("active");
+    expect(tourListTabOf(undefined)).toBe("all");
     expect(whenOf("week")).toBe("week");
-    expect(whenOf("past")).toBe("");
+    expect(whenOf("past")).toBe("past");
+    expect(whenOf("x")).toBe("");
     expect(checkOf("no_ticket")).toBe("no_ticket");
     expect(checkOf("asked")).toBe("");
   });
-  it("filters by the next 7 or 30 days", () => {
+  it("filters by date range", () => {
+    expect(inWhen(future, "", now)).toBe(true);
+    expect(inWhen(past, "", now)).toBe(false);
     expect(inWhen(future, "week", now)).toBe(true);
     expect(inWhen("2027-01-10T18:00:00Z", "week", now)).toBe(false);
     expect(inWhen("2027-01-10T18:00:00Z", "month", now)).toBe(true);
-    expect(inWhen(past, "", now)).toBe(true);
+    expect(inWhen(past, "past", now)).toBe(true);
+    expect(inWhen(future, "past", now)).toBe(false);
+    expect(inWhen(past, "all", now)).toBe(true);
   });
   it("puts each tour in one tab", () => {
     expect(tourListTab({ status: "published", shows: 3, upcoming: 2 })).toBe("active");
