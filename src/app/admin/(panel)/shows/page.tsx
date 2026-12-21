@@ -634,7 +634,10 @@ function DatesTable({
                   {r.venue ?? <span className="font-bold text-laugh-pink-deep">No venue</span>}
                 </td>
                 <td className="px-2 py-3 whitespace-nowrap">
-                  {r.city}, {flagOf(r.country_code)} {countryName(r.country_code)}
+                  {r.city}
+                  <span className="block text-xs text-radar-purple/70">
+                    {flagOf(r.country_code)} {countryName(r.country_code)}
+                  </span>
                 </td>
                 <td className="px-2 py-2">
                   <form action={setShowSignal} className="flex items-center gap-1">
