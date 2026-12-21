@@ -132,24 +132,29 @@ export const LIST_TABS = [
   { value: "draft", label: "Drafts" },
   { value: "cancelled", label: "Cancelled" },
   { value: "archived", label: "Archived" },
-  { value: "signal", label: "Signal change asked" },
+  { value: "past", label: "Past" },
+  { value: "signal", label: "Signal requests" },
 ] as const;
 export type ListTab = (typeof LIST_TABS)[number]["value"];
 export const listTabOf = (v?: string): ListTab => (pick(LIST_TABS, v, "all") || "all") as ListTab;
 
-/** Whether a show belongs in a status tab. "Signal change asked" is on top of the show's status. */
-export function inListTab(s: { status: string; signal: string; signal_request: string | null }, tab: ListTab): boolean {
+/** Whether a show belongs in a tab. "Signal requests" is on top of the show's status; "Past" is every show that has happened. */
+export function inListTab(
+  s: { status: string; signal: string; signal_request: string | null; starts_at: string },
+  tab: ListTab,
+  now = Date.now(),
+): boolean {
   if (tab === "all") return true;
+  if (tab === "past") return new Date(s.starts_at).getTime() < now;
   if (tab === "signal") return !!s.signal_request && s.signal_request !== s.signal;
   return s.status === tab;
 }
 
-/** The "When" date range, above the tabs, for every status. Upcoming is the default. */
+/** The "When" date range, above the tabs. Upcoming is the default. Past shows have their own tab. */
 export const WHENS = [
   { value: "", label: "Upcoming" },
   { value: "week", label: "Next 7 days" },
   { value: "month", label: "Next 30 days" },
-  { value: "past", label: "Past" },
   { value: "all", label: "All dates" },
 ] as const;
 export const whenOf = (v?: string) => pick(WHENS, v, "");

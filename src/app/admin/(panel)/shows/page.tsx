@@ -766,19 +766,19 @@ async function ShowsTab({ sp, link }: Ctx) {
     );
   }
 
-  // The date range decides which shows are read; the tabs then split them by status.
-  // "All dates" reads upcoming and past apart, so a long past never pushes upcoming shows past the 500 limit.
-  const reads = when === "all" ? (["upcoming", "past"] as const) : ([when || "upcoming"] as const);
-  const results = await Promise.all(
-    reads.map((period) => getAdminShows({ q, comedian: "", status: "", cities, period, kind: "single" })),
+  // The date range decides which shows the status tabs hold. Past shows are always read too, for the Past tab.
+  const [ahead, behind] = await Promise.all(
+    (["upcoming", "past"] as const).map((period) =>
+      getAdminShows({ q, comedian: "", status: "", cities, period: period === "upcoming" && when && when !== "all" ? when : period, kind: "single" }),
+    ),
   );
-  const data = results[0];
-  const all = results.flatMap((r) => r.rows);
-  const counts = Object.fromEntries(
-    LIST_TABS.map((t) => [t.value, all.filter((r) => inListTab(r, t.value)).length]),
-  ) as Record<ListTab, number>;
+  const data = ahead;
+  const results = [ahead, behind];
+  const inRange = when === "all" ? [...ahead.rows, ...behind.rows] : ahead.rows;
+  const rowsFor = (t: ListTab) => (t === "past" ? behind.rows : inRange.filter((r) => inListTab(r, t)));
+  const counts = Object.fromEntries(LIST_TABS.map((t) => [t.value, rowsFor(t.value).length])) as Record<ListTab, number>;
   const view = listTabOf(one(sp.view));
-  const rows = all.filter((r) => inListTab(r, view));
+  const rows = rowsFor(view);
 
   const filters = { q, cities: cities.join(","), when };
   const here = (over: Record<string, string> = {}) =>
@@ -874,7 +874,9 @@ async function ShowsTab({ sp, link }: Ctx) {
                 ? filtered
                   ? "No shows match these filters."
                   : "No upcoming single shows yet."
-                : `No ${whenLabel === "all dates" ? "" : `${whenLabel} `}shows in ${tabLabel}.`}
+                : view === "past"
+                  ? "No past shows match these filters."
+                  : `No ${whenLabel === "all dates" ? "" : `${whenLabel} `}shows in ${tabLabel}.`}
             </p>
           ) : (
             <>
@@ -887,7 +889,7 @@ async function ShowsTab({ sp, link }: Ctx) {
               )}
             </>
           )}
-          {when !== "past" && onTours > 0 && (
+          {view !== "past" && onTours > 0 && (
             <p className="text-sm text-radar-purple/75">
               {onTours === 1 ? "1 upcoming tour date is" : `${onTours} upcoming tour dates are`} in the{" "}
               <Link href={link({ tab: "tours" })} className="font-extrabold underline">
