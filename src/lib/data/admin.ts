@@ -6,6 +6,7 @@ import { byCountryName } from "@/lib/countries";
 import { requireAccount } from "./dashboard";
 import type { SiteError } from "@/lib/site-errors";
 import { placementPerformer, type PlacementAct, type PlacementPerformer } from "@/lib/admin-spotlight";
+import { TOUR_POST_SELECT, toTourPost, type RawTourPost, type TourPost } from "@/lib/social/tour-post";
 import { PUBLIC_STATUSES, SHOW_POST_SELECT, toShowPost, type RawShowPost, type ShowPost } from "@/lib/social/show-post";
 
 /**
@@ -932,6 +933,19 @@ export async function getSocialShows(): Promise<ShowPost[]> {
     .limit(3000);
   if (error) console.error("social shows", error.message);
   return ((data ?? []) as unknown as RawShowPost[]).map(toShowPost).filter((s): s is ShowPost => s !== null);
+}
+
+/** Published tours with upcoming dates for the Tour tab of Social images, the soonest next date first. */
+export async function getSocialTours(): Promise<TourPost[]> {
+  await requireSuperAdmin();
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("tours").select(TOUR_POST_SELECT).eq("status", "published").limit(1000);
+  if (error) console.error("social tours", error.message);
+  const now = Date.now();
+  return ((data ?? []) as unknown as RawTourPost[])
+    .map((t) => toTourPost(t, now))
+    .filter((t): t is TourPost => t !== null)
+    .sort((a, b) => a.dates[0].startsAt.localeCompare(b.dates[0].startsAt));
 }
 
 /** Daily numbers for the Insights tab (views, show views, ticket clicks, unique people, shows) between two Cairo days. */

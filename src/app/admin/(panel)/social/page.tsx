@@ -6,22 +6,25 @@ import { card } from "@/components/dashboard/ui";
 import { SocialImages } from "@/components/admin/social-images";
 import { SocialShow } from "@/components/admin/social-show";
 import { SocialMilestone } from "@/components/admin/social-milestone";
+import { SocialTour } from "@/components/admin/social-tour";
 import { SocialVenueLogo } from "@/components/admin/social-venue-logo";
-import { getMilestoneCounts, getSocialComedians, getSocialShows } from "@/lib/data/admin";
+import { getMilestoneCounts, getSocialComedians, getSocialShows, getSocialTours } from "@/lib/data/admin";
 import { isMilestoneType } from "@/lib/social/milestone";
+import { isTourDesign } from "@/lib/social/tour-post";
 import { getCities } from "@/lib/data/home";
 
 export const metadata: Metadata = { title: "Social images" };
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
 
-type Tab = "feature" | "show" | "venue" | "milestone";
+type Tab = "feature" | "show" | "tour" | "venue" | "milestone";
 // Old links used ?tab=solo (renamed to Show, 2026-11-30).
 const isShowTab = (v: string) => v === "show" || v === "solo";
-const tabOf = (v: string): Tab => (isShowTab(v) ? "show" : v === "venue" ? "venue" : v === "milestone" ? "milestone" : "feature");
+const tabOf = (v: string): Tab => (isShowTab(v) ? "show" : v === "tour" ? "tour" : v === "venue" ? "venue" : v === "milestone" ? "milestone" : "feature");
 const TABS: { value: Tab; label: string; href: string; intro: string }[] = [
   { value: "feature", label: "Comedian feature", href: "/admin/social", intro: "Pick a comedian to make the Comedian Feature post for Instagram (1080 × 1350)." },
   { value: "show", label: "Show", href: "/admin/social?tab=show", intro: "Pick a show (a comedian, or a club with its lineup) to make the Show post for Instagram (1080 × 1350)." },
+  { value: "tour", label: "Tour", href: "/admin/social?tab=tour", intro: "Pick a tour and the dates to announce, to make the Tour post for Instagram (1080 × 1350)." },
   { value: "venue", label: "Venue logo", href: "/admin/social?tab=venue", intro: "Make a square ticket logo (1080 × 1080) for a venue that has no logo of its own." },
   { value: "milestone", label: "Milestones", href: "/admin/social?tab=milestone", intro: "Celebrate a milestone on Instagram (1080 × 1350): pick a type, check the number, download the card and copy the caption." },
 ];
@@ -34,6 +37,12 @@ async function Content({ searchParams }: { searchParams: PageProps<"/admin/socia
   if (tab === "milestone") {
     const type = one(sp.type);
     return <SocialMilestone counts={await getMilestoneCounts()} initialType={isMilestoneType(type) ? type : "comedians"} />;
+  }
+  if (tab === "tour") {
+    const tours = await getSocialTours();
+    const id = one(sp.tour);
+    const design = one(sp.design);
+    return <SocialTour tours={tours} initialId={tours.some((t) => t.id === id) ? id : ""} initialDesign={isTourDesign(design) ? design : "a"} />;
   }
   if (tab === "show") {
     const shows = await getSocialShows();
