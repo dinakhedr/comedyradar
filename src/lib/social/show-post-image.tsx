@@ -118,7 +118,7 @@ const fontFor = (family: string) => `${family}, Lalezar`;
  * One line of text. With Arabic letters it is drawn word by word in screen
  * order (see arabic.ts): Arabic words in Lalezar, other words in `family`.
  */
-function Line({ text, family, weight, size, maxWidth, rtl }: { text: string; family: string; weight?: number; size: number; maxWidth: number; rtl?: boolean }) {
+export function Line({ text, family, weight, size, maxWidth, rtl }: { text: string; family: string; weight?: number; size: number; maxWidth: number; rtl?: boolean }) {
   return (
     <div style={{ display: "flex", flexDirection: "row", flexWrap: "nowrap", gap: Math.round(size * 0.22), maxWidth, overflow: "hidden" }}>
       {wordsLeftToRight(text, rtl).map((w, i) =>

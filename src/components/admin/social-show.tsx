@@ -292,12 +292,22 @@ const SLIDERS: { key: keyof PosterFrame; label: string; min: number; max: number
 ];
 
 /** Sliders to zoom into the poster and choose which part shows in the frame. */
-function PosterControls({ frame, onChange }: { frame: PosterFrame; onChange: (f: PosterFrame) => void }) {
-  const changed = SLIDERS.some((s) => frame[s.key] !== DEFAULT_POSTER_FRAME[s.key]);
+export function PosterControls({
+  frame,
+  onChange,
+  noun = "Poster",
+  standard = DEFAULT_POSTER_FRAME,
+}: {
+  frame: PosterFrame;
+  onChange: (f: PosterFrame) => void;
+  noun?: "Poster" | "Photo";
+  standard?: PosterFrame;
+}) {
+  const changed = SLIDERS.some((s) => frame[s.key] !== standard[s.key]);
   return (
     <fieldset className="flex flex-col gap-3 rounded-button bg-lavender p-3">
-      <legend className="sr-only">Poster in the frame</legend>
-      <p className="text-[15px] font-extrabold">Poster in the frame</p>
+      <legend className="sr-only">{noun} in the frame</legend>
+      <p className="text-[15px] font-extrabold">{noun} in the frame</p>
       {SLIDERS.map((s) => (
         <div key={s.key} className="flex flex-col gap-1">
           <label htmlFor={`poster-${s.key}`} className="flex items-center justify-between text-sm font-bold">
@@ -316,9 +326,9 @@ function PosterControls({ frame, onChange }: { frame: PosterFrame; onChange: (f:
           />
         </div>
       ))}
-      <p className="text-xs text-radar-purple/70">The poster fills the frame. Zoom in, then move it left, right, up or down. The preview updates by itself.</p>
+      <p className="text-xs text-radar-purple/70">The {noun.toLowerCase()} fills the frame. Zoom in, then move it left, right, up or down. The preview updates by itself.</p>
       {changed && (
-        <button type="button" onClick={() => onChange(DEFAULT_POSTER_FRAME)} className="self-start text-sm font-extrabold underline">
+        <button type="button" onClick={() => onChange(standard)} className="self-start text-sm font-extrabold underline">
           Back to the standard framing
         </button>
       )}

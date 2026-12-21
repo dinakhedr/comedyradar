@@ -12,7 +12,7 @@ with `ImageResponse` from `next/og` (Satori + Resvg). Super admin only (with 2-s
 | Text rules (name split, possessive, font auto-fit) | `src/lib/social/text.ts` (tested in `text.test.ts`) |
 | Fonts, logo, photo as data URL, super admin check | `src/lib/social/server.ts` |
 | Image route | `src/app/api/admin/social/<template>/[slug or showId]/route.tsx` |
-| Admin page (one tab per template) | `src/app/admin/(panel)/social/page.tsx` + `src/components/admin/social-images.tsx` (Comedian feature), `social-show.tsx` (Show), `social-venue-logo.tsx` (Venue logo) |
+| Admin page (one tab per template) | `src/app/admin/(panel)/social/page.tsx` + `src/components/admin/social-images.tsx` (Comedian feature), `social-show.tsx` (Show), `social-tour.tsx` (Tour), `social-venue-logo.tsx` (Venue logo) |
 | Arabic text (word order, joined letters) | `src/lib/social/arabic.ts` (tested in `arabic.test.ts`) |
 | Render test (real PNG, checks the size) | `src/lib/social/render.test.ts` |
 
@@ -305,3 +305,53 @@ Captions (`milestoneCaption`), not Egypt-only (we list shows abroad too):
   saved or logged. Code: `src/lib/social/milestone.ts` (tested in `milestone.test.ts`),
   `milestone-image.tsx` (drawing, real renders in `milestone-render.test.ts`),
   `src/components/admin/social-milestone.tsx` (tab).
+
+---
+
+## 5. Tour announcement (`tour`)
+
+A post that announces a tour with its dates, city and country (Dina, 2026-12-21; mockups on the
+design canvas, page "[Admin] Social images"). Tab **Tour**
+(`/admin/social?tab=tour&tour=…&design=a|b|c`): pick a tour, tick the dates (all are ticked at
+first, **Select all** ticks or unticks them), pick a design, download the PNG, copy the caption.
+
+All three designs are live on purpose, so Dina can compare them with real tours. Remove the ones
+she does not keep.
+
+Dates (`toTourPost`): the upcoming published and sold-out shows of a published tour, in Cairo time.
+Two shows on the same day in the same city are one date. One image fits up to 24 dates
+(`TOUR_MAX_DATES`); with more ticked the tab asks to untick some.
+
+All 1080 × 1350 with the site band (116px). Photo = the comedian's or group's photo (plain plum
+when there is none), framed with the Zoom / Left ↔ right / Up ↕ down sliders; it starts at 15% from
+the top. Text and rows get smaller as dates are added (`layoutA`, `layoutB`, `layoutC`); names use
+real Luckiest Guy letter widths, on 2 or 3 lines beside the photo (`stackName`).
+
+- **A. Date tickets** (`a`): logo left, yellow "ON TOUR" right, a yellow-framed plum box with the
+  name and the photo fading in from the right, then a small ticket per date (yellow date stub, city,
+  flag + country): 1 column up to 3 dates, 2 up to 12, 3 after that.
+- **B. Big ticket** (`b`): logo on top, one yellow ticket with the photo (rounded, 8px purple frame;
+  `?frame=0` = rounded only) and the name, a dashed tear line with two notches, then a row per date;
+  2 columns past 12 dates.
+- **C. Big photo** (`c`): purple strip with the logo and an 8px yellow line, a big photo fading into
+  the purple, the name over it, the tour name between two pink lines, then the dates in a centred
+  grid of 2, 3 or 4 columns.
+
+Caption (`tourPostCaption`); the Follow line is left out without an Instagram link:
+
+```
+{Name} is going on tour 📡
+
+🎤 {Tour name}
+🗓 {day} {Month} · {City}, {Country}      (one line per ticked date, "(sold out)" when it is)
+
+🎟 All dates and ticket links: link in bio
+📸 Follow {@handle}
+
+#standupcomedy #comedyradar #comedytour {NameTag}
+```
+
+- Route `/api/admin/social/tour/[tourId]?design=&dates=id,id&frame=&zoom=&posX=&posY=&download=1`,
+  super admin only. Downloads are logged as template `tour_post_a`, `_b` or `_c`.
+- Code: `src/lib/social/tour-post.ts` (tested in `tour-post.test.ts`), `tour-post-image.tsx`
+  (drawing, real renders in `tour-post-render.test.ts`), `src/components/admin/social-tour.tsx` (tab).

@@ -395,11 +395,11 @@ const num = (v: string | null | undefined, min: number, max: number, fallback: n
 };
 
 /** Reads ?zoom=&posX=&posY= safely; anything missing or wrong falls back to the default. */
-export function posterFrameOf(sp: { get(k: string): string | null }): PosterFrame {
+export function posterFrameOf(sp: { get(k: string): string | null }, standard: PosterFrame = DEFAULT_POSTER_FRAME): PosterFrame {
   return {
-    zoom: Math.round(num(sp.get("zoom"), 1, 3, DEFAULT_POSTER_FRAME.zoom) * 100) / 100,
-    x: Math.round(num(sp.get("posX"), 0, 100, DEFAULT_POSTER_FRAME.x)),
-    y: Math.round(num(sp.get("posY"), 0, 100, DEFAULT_POSTER_FRAME.y)),
+    zoom: Math.round(num(sp.get("zoom"), 1, 3, standard.zoom) * 100) / 100,
+    x: Math.round(num(sp.get("posX"), 0, 100, standard.x)),
+    y: Math.round(num(sp.get("posY"), 0, 100, standard.y)),
   };
 }
 
