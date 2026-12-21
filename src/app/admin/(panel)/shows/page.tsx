@@ -499,13 +499,23 @@ function BulkBar({ id, ret, tour }: { id: string; ret: string; tour?: boolean })
           Use tour poster
         </SubmitButton>
       )}
-      <SubmitButton
-        formAction={setShowStatus}
+      <label htmlFor={`${id}-status`} className="sr-only">
+        Status for the ticked {tour ? "dates" : "shows"}
+      </label>
+      <select
+        id={`${id}-status`}
         name="status"
-        value="draft"
-        className={smallBtn}
+        defaultValue="published"
+        className={smallSelect}
       >
-        Unpublish
+        {SHOW_STATUSES.filter((x) => x.value !== "asked").map((x) => (
+          <option key={x.value} value={x.value}>
+            {x.label}
+          </option>
+        ))}
+      </select>
+      <SubmitButton formAction={setShowStatus} name="bulk" value="status" className={smallBtn}>
+        Set status
       </SubmitButton>
       <SubmitButton
         formAction={askDeleteShows}
