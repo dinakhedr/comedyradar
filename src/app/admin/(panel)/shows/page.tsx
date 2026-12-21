@@ -37,6 +37,7 @@ import {
   ChevronDown,
   CloseIcon,
   GlobeIcon,
+  LinkOffIcon,
   MicIcon,
   PinIcon,
   TicketIcon,
@@ -141,10 +142,22 @@ function showStatusTag(s: string) {
 function contentStatusTag(s: string) {
   return <StatusPill status={s} label={labelOf(CONTENT_STATUSES, s)} />;
 }
+/** Ticket link check as an icon: green ticket = link OK, pink broken link = missing or not a web link. */
 function TicketTag({ url }: { url: string | null }) {
   const c = ticketCheck(url);
-  if (c === "ok") return <Tag tone="outline">Link OK</Tag>;
-  return <Tag tone="pink">{c === "missing" ? "Missing" : "Not a link"}</Tag>;
+  const label = c === "ok" ? "Ticket link OK" : c === "missing" ? "Ticket link missing" : "Ticket link is not a web link";
+  return (
+    <span
+      role="img"
+      aria-label={label}
+      title={label}
+      className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
+        c === "ok" ? "bg-[#DDF5E5] text-[#157A3F]" : "bg-[#FFD3E2] text-laugh-pink-deep"
+      }`}
+    >
+      {c === "ok" ? <TicketIcon size={18} /> : <LinkOffIcon size={18} />}
+    </span>
+  );
 }
 
 function Hidden({ ret, more }: { ret: string; more?: Record<string, string> }) {
