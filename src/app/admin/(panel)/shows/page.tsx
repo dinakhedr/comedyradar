@@ -550,7 +550,7 @@ function DatesTable({
 }) {
   return (
     <div className="relative -mx-4 overflow-x-auto md:mx-0">
-      <table className={`w-full ${tour ? "min-w-[1100px]" : "min-w-[1180px]"} text-left text-sm`}>
+      <table className={`w-full ${tour ? "min-w-[1020px]" : "min-w-[1100px]"} text-left text-sm`}>
         <thead>
           <tr className="border-b border-radar-purple/15 text-xs tracking-wider text-radar-purple/70 uppercase">
             <th className="w-10 px-4 py-2 md:px-2">
@@ -561,7 +561,6 @@ function DatesTable({
             <th className={th}>Show</th>
             <th className={th}>Venue</th>
             <th className={th}>City</th>
-            <th className={th}>Country</th>
             <th className={th}>Signal</th>
             <th className={th}>Tickets</th>
             {!tour && <th className={th}>Added by</th>}
@@ -634,10 +633,11 @@ function DatesTable({
                 <td className="max-w-44 px-2 py-3 break-words">
                   {r.venue ?? <span className="font-bold text-laugh-pink-deep">No venue</span>}
                 </td>
-                <td className="px-2 py-3 whitespace-nowrap">{r.city}</td>
-                <td className="px-2 py-3 whitespace-nowrap">
-                  {flagOf(r.country_code)} {countryName(r.country_code)}
-                  <span className="block text-xs text-radar-purple/70">{labelOf(ZONES, r.zone)}</span>
+                <td className="px-2 py-3">
+                  <span className="font-bold">{r.city}</span>
+                  <span className="block text-xs whitespace-nowrap text-radar-purple/70">
+                    {flagOf(r.country_code)} {countryName(r.country_code)} · {labelOf(ZONES, r.zone)}
+                  </span>
                 </td>
                 <td className="px-2 py-2">
                   <form action={setShowSignal} className="flex items-center gap-1">
