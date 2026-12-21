@@ -12,7 +12,7 @@ with `ImageResponse` from `next/og` (Satori + Resvg). Super admin only (with 2-s
 | Text rules (name split, possessive, font auto-fit) | `src/lib/social/text.ts` (tested in `text.test.ts`) |
 | Fonts, logo, photo as data URL, super admin check | `src/lib/social/server.ts` |
 | Image route | `src/app/api/admin/social/<template>/[slug or showId]/route.tsx` |
-| Admin page (one tab per template) | `src/app/admin/(panel)/social/page.tsx` + `src/components/admin/social-images.tsx` (Comedian feature), `social-show.tsx` (Show), `social-tour.tsx` (Tour), `social-venue-logo.tsx` (Venue logo) |
+| Admin page (one tab per template) | `src/app/admin/(panel)/social/page.tsx` + `src/components/admin/social-images.tsx` (Comedian feature), `social-show.tsx` (Show), `social-tour.tsx` (Tour), `social-venue-logo.tsx` (Venue logo), `social-highlight.tsx` (Highlight covers) |
 | Arabic text (word order, joined letters) | `src/lib/social/arabic.ts` (tested in `arabic.test.ts`) |
 | Render test (real PNG, checks the size) | `src/lib/social/render.test.ts` |
 
@@ -28,7 +28,7 @@ Rules for every template:
 - `?download=1` sets `Content-Disposition: attachment` and logs the download in the
   Activity log (action `generate_social_image`, through `public.admin_log_social_image`).
 - Brand only: no handle, labels, pills, prices, gradients or shadows unless the template says so.
-- Site address (Dina, 2026-12-20, option C): every template except the venue logo ends with the
+- Site address (Dina, 2026-12-20, option C): every template except the venue logo and the highlight covers ends with the
   site band from `src/lib/social/site-tag.tsx` (`SiteFooter`): full width, 116px tall on the
   1080 × 1350 posts (84px on the 1200 × 630 share card), a 6px #FFD60A line on top, #2B0B4F fill,
   and a yellow globe icon + "comedyradar.net" (Nunito 800, white, 38px; 26px on the share card)
@@ -355,3 +355,21 @@ Caption (`tourPostCaption`); the Follow line is left out without an Instagram li
   super admin only. Downloads are logged as template `tour_post_a`, `_b` or `_c`.
 - Code: `src/lib/social/tour-post.ts` (tested in `tour-post.test.ts`), `tour-post-image.tsx`
   (drawing, real renders in `tour-post-render.test.ts`), `src/components/admin/social-tour.tsx` (tab).
+
+---
+
+## 6. Highlight covers (`highlight`)
+
+The cover of a month's Instagram highlight (Dina, 2026-12-22; mockups on the design canvas, page
+"[Admin] Social images"). Tab **Highlight covers** (`/admin/social?tab=highlight`): choose the year
+from a dropdown (last year to two years ahead) and the month; it opens on the current month in
+Cairo. Month only: the Tour and Comedians covers are fixed PNG files, not made here.
+
+- 1080 × 1080, no logo and no site band. Top half Spotlight Yellow with the month (JAN) in Radar
+  Purple, bottom half Radar Purple with the year in Spotlight Yellow. Luckiest Guy, month up to
+  350px, year up to 330px, at most 700px wide so nothing touches Instagram's circle.
+- The middle of each word is 229px from the line between the halves (the visual middle of a half
+  circle). Dina rejected the exact middle of the half (270px): it looks pushed to the edge.
+- Route `/api/admin/social/highlight?month=1..12&year=&download=1`, super admin only. Nothing is
+  saved or logged. Code: `src/lib/social/highlight.ts` and `highlight-image.tsx` (tested with real
+  renders in `highlight.test.ts`), `src/components/admin/social-highlight.tsx` (tab).
