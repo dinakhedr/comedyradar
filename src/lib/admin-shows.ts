@@ -125,7 +125,6 @@ export function citiesSummary(selected: readonly string[], cities: FilterCity[])
 
 /** Status tabs above the admin Single shows list, one per status (like the creator dashboard). */
 export const LIST_TABS = [
-  { value: "all", label: "All" },
   { value: "published", label: "Published" },
   { value: "sold_out", label: "Sold out" },
   { value: "pending", label: "In review" },
@@ -136,15 +135,14 @@ export const LIST_TABS = [
   { value: "signal", label: "Signal requests" },
 ] as const;
 export type ListTab = (typeof LIST_TABS)[number]["value"];
-export const listTabOf = (v?: string): ListTab => (pick(LIST_TABS, v, "all") || "all") as ListTab;
+export const listTabOf = (v?: string): ListTab => (pick(LIST_TABS, v, "published") || "published") as ListTab;
 
-/** Whether a show belongs in a tab. "Signal requests" is on top of the show's status; "Past" is every show that has happened. */
+/** Whether a show belongs in a tab. "Signal requests" is on top of the show's status; "Past" is every show that has happened. Published opens first. */
 export function inListTab(
   s: { status: string; signal: string; signal_request: string | null; starts_at: string },
   tab: ListTab,
   now = Date.now(),
 ): boolean {
-  if (tab === "all") return true;
   if (tab === "past") return new Date(s.starts_at).getTime() < now;
   if (tab === "signal") return !!s.signal_request && s.signal_request !== s.signal;
   return s.status === tab;
@@ -169,7 +167,6 @@ export function inWhen(startsAt: string, when: string, now = Date.now()): boolea
 
 /** Status tabs for the admin Tours list (like the creator dashboard, plus In review and Archived). */
 export const TOUR_LIST_TABS = [
-  { value: "all", label: "All" },
   { value: "active", label: "Active" },
   { value: "review", label: "In review" },
   { value: "drafts", label: "Drafts" },
@@ -177,9 +174,9 @@ export const TOUR_LIST_TABS = [
   { value: "archived", label: "Archived" },
 ] as const;
 export type TourListTab = (typeof TOUR_LIST_TABS)[number]["value"];
-export const tourListTabOf = (v?: string): TourListTab => (pick(TOUR_LIST_TABS, v, "all") || "all") as TourListTab;
-/** The one status tab a tour belongs in (besides All). */
-export function tourListTab(t: { status: string; shows: number; upcoming: number }): Exclude<TourListTab, "all"> {
+export const tourListTabOf = (v?: string): TourListTab => (pick(TOUR_LIST_TABS, v, "active") || "active") as TourListTab;
+/** The one status tab a tour belongs in. */
+export function tourListTab(t: { status: string; shows: number; upcoming: number }): TourListTab {
   if (t.status === "archived") return "archived";
   if (t.status === "draft") return "drafts";
   if (t.status === "pending") return "review";

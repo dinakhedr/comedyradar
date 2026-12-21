@@ -66,7 +66,6 @@ describe("admin shows status tabs", () => {
   const past = "2026-12-01T18:00:00Z";
   it("puts each show in its status tab", () => {
     const base = { status: "published", signal: "none", signal_request: null, starts_at: future };
-    expect(inListTab(base, "all", now)).toBe(true);
     expect(inListTab(base, "past", now)).toBe(false);
     expect(inListTab({ ...base, starts_at: past }, "past", now)).toBe(true);
     expect(inListTab(base, "published")).toBe(true);
@@ -77,9 +76,9 @@ describe("admin shows status tabs", () => {
   });
   it("parses tabs and filters safely", () => {
     expect(listTabOf("draft")).toBe("draft");
-    expect(listTabOf("x")).toBe("all");
+    expect(listTabOf("x")).toBe("published");
     expect(tourListTabOf("past")).toBe("past");
-    expect(tourListTabOf(undefined)).toBe("all");
+    expect(tourListTabOf(undefined)).toBe("active");
     expect(whenOf("week")).toBe("week");
     expect(whenOf("past")).toBe("");
     expect(whenOf("x")).toBe("");

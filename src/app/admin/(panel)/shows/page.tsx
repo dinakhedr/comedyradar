@@ -76,6 +76,7 @@ import {
   type TourListTab,
 } from "@/lib/admin-shows";
 import { flagOf } from "@/lib/countries";
+import { countryName } from "@/lib/insights";
 import {
   getAdminPodcasts,
   getAdminShows,
@@ -526,6 +527,7 @@ function DatesTable({
   pickedId,
   bulkId,
   tour,
+  hideStatus,
 }: {
   rows: AdminShowRow[];
   ret: string;
@@ -533,10 +535,12 @@ function DatesTable({
   pickedId?: string;
   bulkId: string;
   tour?: boolean;
+  /** On a status tab every row has the same status, so it is not shown. On mixed lists (Past, Signal requests) a small status tag sits under the title. */
+  hideStatus?: boolean;
 }) {
   return (
     <div className="relative -mx-4 overflow-x-auto md:mx-0">
-      <table className={`w-full ${tour ? "min-w-[900px]" : "min-w-[960px]"} text-left text-sm`}>
+      <table className={`w-full ${tour ? "min-w-[1100px]" : "min-w-[1180px]"} text-left text-sm`}>
         <thead>
           <tr className="border-b border-radar-purple/15 text-xs tracking-wider text-radar-purple/70 uppercase">
             <th className="w-10 px-4 py-2 md:px-2">
@@ -545,7 +549,9 @@ function DatesTable({
             {tour && <th className={th}>Poster</th>}
             <th className={th}>Date</th>
             <th className={th}>Show</th>
-            <th className={th}>Status</th>
+            <th className={th}>Venue</th>
+            <th className={th}>City</th>
+            <th className={th}>Country</th>
             <th className={th}>Signal</th>
             <th className={th}>Tickets</th>
             {!tour && <th className={th}>Added by</th>}
@@ -613,13 +619,16 @@ function DatesTable({
                       Tour: {r.tour}
                     </span>
                   )}
-                  <span className="block text-xs break-words text-radar-purple/70">
-                    {[r.venue, `${flagOf(r.country_code)} ${r.city}`, labelOf(ZONES, r.zone)]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </span>
+                  {!hideStatus && <span className="mt-1 block">{showStatusTag(r.status)}</span>}
                 </td>
-                <td className="px-2 py-3">{showStatusTag(r.status)}</td>
+                <td className="max-w-44 px-2 py-3 break-words">
+                  {r.venue ?? <span className="font-bold text-laugh-pink-deep">No venue</span>}
+                </td>
+                <td className="px-2 py-3 whitespace-nowrap">{r.city}</td>
+                <td className="px-2 py-3 whitespace-nowrap">
+                  {flagOf(r.country_code)} {countryName(r.country_code)}
+                  <span className="block text-xs text-radar-purple/70">{labelOf(ZONES, r.zone)}</span>
+                </td>
                 <td className="px-2 py-2">
                   <form action={setShowSignal} className="flex items-center gap-1">
                     <Hidden ret={ret} more={{ ids: r.id }} />
@@ -782,11 +791,10 @@ async function ShowsTab({ sp, link }: Ctx) {
 
   const filters = { q, cities: cities.join(","), when };
   const here = (over: Record<string, string> = {}) =>
-    link({ view: view === "all" ? "" : view, ...filters, ...over });
-  const tabHref = (v: ListTab) => link({ view: v === "all" ? "" : v, ...filters });
+    link({ view: view === "published" ? "" : view, ...filters, ...over });
+  const tabHref = (v: ListTab) => link({ view: v === "published" ? "" : v, ...filters });
   const picked = rows.find((r) => r.id === one(sp.s)) ?? null;
   const ret = here(picked ? { s: picked.id } : {});
-  const filtered = !!(q || cities.length > 0 || when);
   const onTours = data.stats.on_tours ?? 0;
   const tabLabel = labelOf(LIST_TABS, view);
   const whenLabel = labelOf(WHENS, when).toLowerCase();
@@ -810,7 +818,7 @@ async function ShowsTab({ sp, link }: Ctx) {
             label="Filter the shows"
             className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-end"
           >
-            {view !== "all" && <input type="hidden" name="view" value={view} />}
+            {view !== "published" && <input type="hidden" name="view" value={view} />}
             <div className="flex flex-col gap-1">
               <label htmlFor="as-q" className={labelCls}>
                 Search
@@ -856,7 +864,7 @@ async function ShowsTab({ sp, link }: Ctx) {
             </div>
             <div className="flex gap-2">
               <Link
-                href={link({ view: view === "all" ? "" : view })}
+                href={link({ view: view === "published" ? "" : view })}
                 className="inline-flex min-h-11 items-center gap-1.5 px-2 font-extrabold whitespace-nowrap underline"
               >
                 <span aria-hidden="true">✕</span> Clear filters
@@ -871,18 +879,14 @@ async function ShowsTab({ sp, link }: Ctx) {
 
           {rows.length === 0 ? (
             <p className="text-radar-purple/80">
-              {view === "all"
-                ? filtered
-                  ? "No shows match these filters."
-                  : "No upcoming single shows yet."
-                : view === "past"
+              {view === "past"
                   ? "No past shows match these filters."
                   : `No ${whenLabel === "all dates" ? "" : `${whenLabel} `}shows in ${tabLabel}.`}
             </p>
           ) : (
             <>
               <BulkBar id="bulk" ret={ret} />
-              <DatesTable rows={rows} ret={ret} here={here} pickedId={picked?.id} bulkId="bulk" />
+              <DatesTable rows={rows} ret={ret} here={here} pickedId={picked?.id} bulkId="bulk" hideStatus={view !== "past" && view !== "signal"} />
               {results.some((r) => r.rows.length >= 500) && (
                 <p className="text-sm text-radar-purple/75">
                   Showing the first 500. Use the search, cities or dates to narrow the list.
@@ -1191,11 +1195,10 @@ async function ToursTab({ sp, link }: Ctx) {
   ]);
   const counts = Object.fromEntries(TOUR_LIST_TABS.map((t) => [t.value, 0])) as Record<TourListTab, number>;
   for (const t of allTours) counts[tourListTab(t)]++;
-  counts.all = allTours.length;
   // The tour being edited opens its own tab (e.g. after saving from another tab).
   const editing = allTours.find((t) => t.id === editId);
-  const view = one(sp.view) ? tourListTabOf(one(sp.view)) : editing ? tourListTab(editing) : "all";
-  const tours = view === "all" ? allTours : allTours.filter((t) => tourListTab(t) === view);
+  const view = one(sp.view) ? tourListTabOf(one(sp.view)) : editing ? tourListTab(editing) : "active";
+  const tours = allTours.filter((t) => tourListTab(t) === view);
   const byTour = new Map<string, AdminShowRow[]>();
   for (const r of data.rows) {
     if (!r.tour_id) continue;
@@ -1203,7 +1206,7 @@ async function ToursTab({ sp, link }: Ctx) {
     list.push(r);
     byTour.set(r.tour_id, list);
   }
-  const viewParam = view === "all" ? "" : view;
+  const viewParam = view === "active" ? "" : view;
   const here = (over: Record<string, string> = {}) =>
     link({ tab: "tours", view: viewParam, q, ...over });
   const picked = data.rows.find((r) => r.id === one(sp.s)) ?? null;
@@ -1234,7 +1237,7 @@ async function ToursTab({ sp, link }: Ctx) {
           <LinkTabs
             label="Tour status tabs"
             tabs={TOUR_LIST_TABS.map((t) => ({
-              href: link({ tab: "tours", view: t.value === "all" ? "" : t.value, q }),
+              href: link({ tab: "tours", view: t.value === "active" ? "" : t.value, q }),
               label: t.label,
               count: counts[t.value],
               on: t.value === view,
@@ -1242,7 +1245,7 @@ async function ToursTab({ sp, link }: Ctx) {
           />
           {tours.length === 0 ? (
             <p className="text-radar-purple/80">
-              {q ? "No tours match this search." : view === "all" ? "No tours yet." : `No tours in ${label}.`}
+              {q ? "No tours match this search." : view === "active" ? "No active tours yet." : `No tours in ${label}.`}
             </p>
           ) : (
             <ul className="flex flex-col gap-4">
