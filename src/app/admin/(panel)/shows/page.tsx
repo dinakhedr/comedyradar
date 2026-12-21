@@ -864,6 +864,7 @@ async function ShowsTab({ sp, link }: Ctx) {
             </div>
           </LiveFilters>
           <LinkTabs
+            compact
             label="Show status tabs"
             tabs={LIST_TABS.map((t) => ({ href: tabHref(t.value), label: t.label, count: counts[t.value], on: t.value === view }))}
           />
