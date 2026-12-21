@@ -122,3 +122,84 @@ export function citiesSummary(selected: readonly string[], cities: FilterCity[])
   if (parts.length <= 2) return parts.join(", ");
   return `${parts[0]} + ${parts.length - 1} more`;
 }
+
+/** Status tabs above the admin Single shows list (like the creator dashboard). */
+export const LIST_TABS = [
+  { value: "upcoming", label: "Upcoming" },
+  { value: "review", label: "In review" },
+  { value: "drafts", label: "Drafts" },
+  { value: "past", label: "Past" },
+  { value: "cancelled", label: "Cancelled" },
+  { value: "archived", label: "Archived" },
+] as const;
+export type ListTab = (typeof LIST_TABS)[number]["value"];
+export const listTabOf = (v?: string): ListTab => (pick(LIST_TABS, v, "upcoming") || "upcoming") as ListTab;
+
+/** Which status tab a show belongs in. Published and sold out shows split by date. */
+export function showListTab(s: { status: string; starts_at: string }, now = Date.now()): ListTab {
+  switch (s.status) {
+    case "pending":
+      return "review";
+    case "draft":
+      return "drafts";
+    case "cancelled":
+      return "cancelled";
+    case "archived":
+      return "archived";
+    default:
+      return new Date(s.starts_at).getTime() >= now ? "upcoming" : "past";
+  }
+}
+
+/** The "When" filter on the Upcoming tab. */
+export const WHENS = [
+  { value: "", label: "Any date" },
+  { value: "week", label: "Next 7 days" },
+  { value: "month", label: "Next 30 days" },
+] as const;
+export const whenOf = (v?: string) => pick(WHENS, v, "");
+export function inWhen(startsAt: string, when: string, now = Date.now()): boolean {
+  const days = when === "week" ? 7 : when === "month" ? 30 : 0;
+  if (!days) return true;
+  const t = new Date(startsAt).getTime();
+  return t >= now && t < now + days * 86_400_000;
+}
+
+/** Status tabs for the admin Tours list (like the creator dashboard, plus In review and Archived). */
+export const TOUR_LIST_TABS = [
+  { value: "active", label: "Active" },
+  { value: "review", label: "In review" },
+  { value: "drafts", label: "Drafts" },
+  { value: "past", label: "Past" },
+  { value: "archived", label: "Archived" },
+] as const;
+export type TourListTab = (typeof TOUR_LIST_TABS)[number]["value"];
+export const tourListTabOf = (v?: string): TourListTab => (pick(TOUR_LIST_TABS, v, "active") || "active") as TourListTab;
+export function tourListTab(t: { status: string; shows: number; upcoming: number }): TourListTab {
+  if (t.status === "archived") return "archived";
+  if (t.status === "draft") return "drafts";
+  if (t.status === "pending") return "review";
+  if (t.shows > 0 && t.upcoming === 0) return "past";
+  return "active";
+}
+
+/** The "Data quality" buttons: each opens a list of exactly those upcoming shows. */
+export const CHECKS = [
+  { value: "signal", label: "Signal change requests" },
+  { value: "no_venue", label: "Upcoming shows with no venue" },
+  { value: "no_ticket", label: "Upcoming shows with no ticket link" },
+] as const;
+export type Check = (typeof CHECKS)[number]["value"];
+export const checkOf = (v?: string) => pick(CHECKS, v, "") as Check | "";
+
+/** Same rules as the counts on the buttons (admin_shows stats and quality). */
+export function matchesCheck(
+  s: { status: string; starts_at: string; venue: string | null; ticket_url: string | null; signal: string; signal_request: string | null },
+  check: Check,
+  now = Date.now(),
+): boolean {
+  if (new Date(s.starts_at).getTime() < now) return false;
+  if (check === "signal") return !!s.signal_request && s.signal_request !== s.signal;
+  if (check === "no_venue") return ["published", "sold_out", "pending"].includes(s.status) && !s.venue;
+  return s.status === "published" && !(s.ticket_url ?? "").trim();
+}

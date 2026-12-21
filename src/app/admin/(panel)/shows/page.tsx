@@ -20,19 +20,26 @@ import { HomepageSwitch } from "@/components/admin/homepage-switch";
 import { WhatsOnSwitch } from "@/components/admin/whats-on-switch";
 import { SpotlightAddButton } from "@/components/admin/spotlight-add-button";
 import { LogoPicker } from "@/components/admin/logo-picker";
-import { CitiesFilter, ComedianFilter } from "@/components/admin/show-filters";
+import { CitiesFilter } from "@/components/admin/show-filters";
+import { LiveFilters } from "@/components/admin/live-filters";
+import { LinkTabs } from "@/components/dashboard/shows-tours";
 import { StatusSelect } from "@/components/admin/status-select";
 import { inputCls, labelCls } from "@/components/auth/field-classes";
 import {
   card,
+  NumberCard,
   outlineBtn,
-  StatTile,
   Tag,
   yellowBtn,
 } from "@/components/dashboard/ui";
 import {
+  CalendarIcon,
   ChevronDown,
   CloseIcon,
+  GlobeIcon,
+  MicIcon,
+  PinIcon,
+  TicketIcon,
   CopyIcon,
   EditIcon,
   ExternalIcon,
@@ -40,21 +47,33 @@ import {
   TrashIcon,
 } from "@/components/icons";
 import {
+  CHECKS,
+  checkOf,
   CONTENT_STATUSES,
   contentStatusOf,
+  inWhen,
   labelOf,
-  PERIODS,
-  periodOf,
+  LIST_TABS,
+  listTabOf,
+  matchesCheck,
   SHOW_STATUSES,
   SHOW_TABS,
-  showStatusOf,
+  showListTab,
   showTab,
   SIGNALS,
   ticketCheck,
   isFuture,
+  TOUR_LIST_TABS,
+  tourListTab,
+  tourListTabOf,
+  whenOf,
+  WHENS,
   ZONES,
   parseIdList,
+  type Check,
+  type ListTab,
   type ShowTab,
+  type TourListTab,
 } from "@/lib/admin-shows";
 import { flagOf } from "@/lib/countries";
 import {
@@ -68,7 +87,6 @@ import {
   type AdminVenueRow,
 } from "@/lib/data/admin";
 import { formatShowDate } from "@/lib/dates";
-import { UUID } from "@/lib/profile-server";
 import { ErrorNote, SuccessNote } from "@/components/status-note";
 import { ShowStatusPill, StatusPill } from "@/components/status";
 import { SubmitButton } from "@/components/submit-button";
@@ -363,25 +381,31 @@ type Ctx = {
   msg?: string;
 };
 
-/** The numbers and the "Data quality and signal rules" box (closed until clicked). */
-function Overview({ data, link }: { data: AdminShows; link: Ctx["link"] }) {
+/** The number cards and the "Data quality and signal rules" box (closed until clicked, open while one of its lists is showing). */
+function Overview({ data, link, check }: { data: AdminShows; link: Ctx["link"]; check?: Check | "" }) {
   const { stats, quality } = data;
-  const toCheck = quality.signal_requests + quality.no_venue + quality.tours_no_tickets;
+  const counts: Record<Check, number> = {
+    signal: quality.signal_requests,
+    no_venue: quality.no_venue,
+    no_ticket: stats.missing_ticket,
+  };
+  const toCheck = counts.signal + counts.no_venue + counts.no_ticket;
+  const n = (v: number) => (v ?? 0).toLocaleString("en");
   return (
     <>
       <section
         aria-label="Numbers"
-        className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 xl:grid-cols-6"
+        className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 2xl:grid-cols-6"
       >
-        <StatTile label="Upcoming shows" value={stats.upcoming} />
-        <StatTile label="In Egypt" value={stats.local} />
-        <StatTile label="On tour" value={stats.outbound} />
-        <StatTile label="Visiting" value={stats.inbound} />
-        <StatTile label="Missing ticket link" value={stats.missing_ticket} />
-        <StatTile label="Cancelled (upcoming)" value={stats.cancelled} />
+        <NumberCard compact label="Upcoming shows" value={n(stats.upcoming)} note="From today on" icon={<CalendarIcon size={24} />} tile="bg-spotlight-yellow" />
+        <NumberCard compact label="In Egypt" value={n(stats.local)} note="Upcoming" icon={<PinIcon size={24} />} tile="bg-[#DDF5E5]" />
+        <NumberCard compact label="On tour" value={n(stats.outbound)} note="Egyptians abroad" icon={<GlobeIcon size={24} />} tile="bg-[#E6DAF7]" />
+        <NumberCard compact label="Visiting" value={n(stats.inbound)} note="Coming to Egypt" icon={<MicIcon size={24} />} tile="bg-[#E6DAF7]" />
+        <NumberCard compact label="No ticket link" value={n(stats.missing_ticket)} note="Upcoming, published" icon={<TicketIcon size={24} />} tile="bg-[#FFD3E2]" />
+        <NumberCard compact label="Cancelled" value={n(stats.cancelled)} note="Upcoming" icon={<CloseIcon size={24} />} tile="bg-[#FFD3E2]" />
       </section>
 
-      <details className="group rounded-card bg-white">
+      <details open={!!check} className="group rounded-card bg-white">
         <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 md:px-6 [&::-webkit-details-marker]:hidden">
           <span>
             <span className="font-extrabold">Data quality and signal rules</span>{" "}
@@ -393,36 +417,23 @@ function Overview({ data, link }: { data: AdminShows; link: Ctx["link"] }) {
         </summary>
         <div className="flex flex-col gap-3 px-4 pb-4 md:px-6 md:pb-6">
           <ul className="flex flex-wrap gap-2 text-sm">
-            <li>
-              <Link
-                href={link({ tab: "shows", status: "asked", period: "all" })}
-                className={`${outlineBtn} min-h-11 px-3 text-sm`}
-              >
-                Signal change requests{" "}
-                <span className="rounded-full bg-lavender px-2">
-                  {quality.signal_requests}
-                </span>
-              </Link>
-            </li>
-            <li className="inline-flex min-h-11 items-center gap-2 rounded-button border-2 border-radar-purple/15 px-3 font-extrabold">
-              Upcoming shows with no venue{" "}
-              <span className="rounded-full bg-lavender px-2">
-                {quality.no_venue}
-              </span>
-            </li>
-            <li>
-              <Link
-                href={link({ tab: "tours" })}
-                className={`${outlineBtn} min-h-11 px-3 text-sm`}
-              >
-                Tours with a date missing a ticket link{" "}
-                <span className="rounded-full bg-lavender px-2">
-                  {quality.tours_no_tickets}
-                </span>
-              </Link>
-            </li>
+            {CHECKS.map((c) => (
+              <li key={c.value}>
+                <Link
+                  href={link({ tab: "shows", check: c.value })}
+                  aria-current={check === c.value ? "page" : undefined}
+                  className={`${outlineBtn} min-h-11 px-3 text-sm ${check === c.value ? "bg-lavender" : ""}`}
+                >
+                  {c.label}{" "}
+                  <span className={`rounded-full px-2 ${counts[c.value] > 0 ? "bg-laugh-pink text-white" : "bg-lavender"}`}>
+                    {counts[c.value]}
+                  </span>
+                </Link>
+              </li>
+            ))}
           </ul>
           <p className="text-sm text-radar-purple/80">
+            Each button opens a list of exactly those shows, tour dates included.
             New shows get the <strong>New</strong> signal for{" "}
             {quality.new_signal_days} days, then no signal.{" "}
             <strong>Strong</strong> (high demand) and <strong>Fading</strong>{" "}
@@ -579,6 +590,11 @@ function DatesTable({
                       {r.performers}
                     </span>
                   )}
+                  {r.tour && !tour && (
+                    <span className="block text-xs font-bold break-words text-laugh-pink-deep">
+                      Tour: {r.tour}
+                    </span>
+                  )}
                   <span className="block text-xs break-words text-radar-purple/70">
                     {[r.venue, `${flagOf(r.country_code)} ${r.city}`, labelOf(ZONES, r.zone)]
                       .filter(Boolean)
@@ -687,30 +703,80 @@ function DatesTable({
 
 async function ShowsTab({ sp, link }: Ctx) {
   const q = one(sp.q).slice(0, 80);
-  const comedian = UUID.test(one(sp.comedian)) ? one(sp.comedian).toLowerCase() : "";
-  const status = showStatusOf(one(sp.status));
-  const period = periodOf(one(sp.period));
   const cities = parseIdList(one(sp.cities));
-  // Signal change requests can be on tour dates too, so that filter shows both.
-  const data = await getAdminShows({ q, comedian, status, cities, period, kind: status === "asked" ? "" : "single" });
-  const rows = data.rows;
-  const filters = {
-    q,
-    comedian,
-    status,
-    cities: cities.join(","),
-    period: period === "upcoming" ? "" : period,
-  };
+  const when = whenOf(one(sp.when));
+  const check = checkOf(one(sp.check));
+
+  // A Data quality button: one list of exactly those upcoming shows, single shows and tour dates.
+  if (check) {
+    const data = await getAdminShows({ q: "", comedian: "", status: check === "signal" ? "asked" : "", cities: [], period: "upcoming", kind: "" });
+    const rows = data.rows.filter((r) => matchesCheck(r, check));
+    const here = (over: Record<string, string> = {}) => link({ tab: "shows", check, ...over });
+    const picked = rows.find((r) => r.id === one(sp.s)) ?? null;
+    const ret = here(picked ? { s: picked.id } : {});
+    return (
+      <>
+        <Overview data={data} link={link} check={check} />
+        <div className={`grid grid-cols-[minmax(0,1fr)] gap-6 ${picked ? "2xl:grid-cols-[minmax(0,1fr)_380px] 2xl:items-start" : ""}`}>
+          <section aria-labelledby="list" className={`${card} flex min-w-0 flex-col gap-4`}>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 id="list" className="text-lg font-extrabold">
+                {labelOf(CHECKS, check)} ({rows.length})
+              </h2>
+              <Link href={link({ tab: "shows" })} className="inline-flex min-h-11 items-center gap-1.5 font-extrabold underline">
+                <span aria-hidden="true">✕</span> Back to all shows
+              </Link>
+            </div>
+            {rows.length === 0 ? (
+              <p className="text-radar-purple/80">Nothing to fix here. Well done.</p>
+            ) : (
+              <>
+                <BulkBar id="bulk" ret={ret} />
+                <DatesTable rows={rows} ret={ret} here={here} pickedId={picked?.id} bulkId="bulk" />
+              </>
+            )}
+          </section>
+          {picked && <ShowPanel key={picked.id} s={picked} ret={ret} close={here()} />}
+        </div>
+      </>
+    );
+  }
+
+  // Upcoming and past are read apart, so a long past never pushes upcoming shows past the 500 limit.
+  const [future, past] = await Promise.all([
+    getAdminShows({ q, comedian: "", status: "", cities, period: "upcoming", kind: "single" }),
+    getAdminShows({ q, comedian: "", status: "", cities, period: "past", kind: "single" }),
+  ]);
+  const all = [...future.rows, ...past.rows];
+  const byTab = new Map<ListTab, AdminShowRow[]>(LIST_TABS.map((t) => [t.value, []]));
+  for (const r of all) byTab.get(showListTab(r))!.push(r);
+  // Upcoming: soonest first. Past: latest first. Other tabs: soonest first.
+  for (const [k, list] of byTab) {
+    list.sort((a, b) => (k === "past" ? -1 : 1) * (Date.parse(a.starts_at) - Date.parse(b.starts_at)));
+  }
+  const counts = Object.fromEntries([...byTab].map(([k, v]) => [k, v.length])) as Record<ListTab, number>;
+  const asked = one(sp.view);
+  // A search that finds nothing upcoming opens the first tab that has a match (e.g. links from the Activity log).
+  const view: ListTab = asked
+    ? listTabOf(asked)
+    : counts.upcoming === 0 && (q || cities.length)
+      ? (LIST_TABS.find((t) => counts[t.value] > 0)?.value ?? "upcoming")
+      : "upcoming";
+  const rows = (byTab.get(view) ?? []).filter((r) => view !== "upcoming" || inWhen(r.starts_at, when));
+
+  const filters = { q, cities: cities.join(","), when: view === "upcoming" ? when : "" };
   const here = (over: Record<string, string> = {}) =>
-    link({ ...filters, ...over });
+    link({ view: view === "upcoming" ? "" : view, ...filters, ...over });
+  const tabHref = (v: ListTab) => link({ view: v === "upcoming" ? "" : v, q, cities: cities.join(","), when: v === "upcoming" ? when : "" });
   const picked = rows.find((r) => r.id === one(sp.s)) ?? null;
   const ret = here(picked ? { s: picked.id } : {});
-  const filtered = q || comedian || status || cities.length > 0 || period !== "upcoming";
-  const onTours = data.stats.on_tours ?? 0;
+  const filtered = !!(q || cities.length > 0 || (view === "upcoming" && when));
+  const onTours = future.stats.on_tours ?? 0;
+  const tabLabel = labelOf(LIST_TABS, view);
 
   return (
     <>
-      <Overview data={data} link={link} />
+      <Overview data={future} link={link} />
 
       <div
         className={`grid grid-cols-[minmax(0,1fr)] gap-6 ${picked ? "2xl:grid-cols-[minmax(0,1fr)_380px] 2xl:items-start" : ""}`}
@@ -722,11 +788,15 @@ async function ShowsTab({ sp, link }: Ctx) {
           <h2 id="list" className="sr-only">
             Single shows
           </h2>
-          <form
-            method="get"
-            action="/admin/shows"
-            className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:items-end xl:grid-cols-[minmax(0,1.6fr)_repeat(4,minmax(0,1fr))_auto] xl:gap-2.5"
+          <LinkTabs
+            label="Show status tabs"
+            tabs={LIST_TABS.map((t) => ({ href: tabHref(t.value), label: t.label, count: counts[t.value], on: t.value === view }))}
+          />
+          <LiveFilters
+            label="Filter the shows"
+            className={`grid gap-3 sm:grid-cols-2 lg:items-end ${view === "upcoming" ? "lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]" : "lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto]"}`}
           >
+            {view !== "upcoming" && <input type="hidden" name="view" value={view} />}
             <div className="flex flex-col gap-1">
               <label htmlFor="as-q" className={labelCls}>
                 Search
@@ -734,100 +804,74 @@ async function ShowsTab({ sp, link }: Ctx) {
               <input
                 id="as-q"
                 name="q"
+                type="search"
                 defaultValue={q}
                 placeholder="Show, comedian, venue or city"
                 className={`${inputCls} min-h-11`}
               />
             </div>
             <div className="flex flex-col gap-1">
-              <label htmlFor="as-comedian" className={labelCls}>
-                Comedian or group
-              </label>
-              <ComedianFilter
-                // Remount when the URL changes, so Clear filters resets it.
-                key={comedian}
-                id="as-comedian"
-                comedians={data.comedians ?? []}
-                value={comedian}
-              />
-            </div>
-            <div className="flex flex-col gap-1">
-              <label htmlFor="as-status" className={labelCls}>
-                Status
-              </label>
-              <select
-                id="as-status"
-                name="status"
-                defaultValue={status}
-                className={`${inputCls} min-h-11`}
-              >
-                <option value="">Any status</option>
-                {SHOW_STATUSES.map((s) => (
-                  <option key={s.value} value={s.value}>
-                    {s.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="flex flex-col gap-1">
               <label htmlFor="as-cities" className={labelCls}>
                 Cities
               </label>
               <CitiesFilter
+                // Remount when the URL changes, so Clear filters resets it.
                 key={cities.join(",")}
                 id="as-cities"
-                cities={data.cities}
+                cities={future.cities}
                 value={cities}
               />
             </div>
-            <div className="flex flex-col gap-1">
-              <label htmlFor="as-period" className={labelCls}>
-                Period
-              </label>
-              <select
-                id="as-period"
-                name="period"
-                defaultValue={period}
-                className={`${inputCls} min-h-11`}
-              >
-                {PERIODS.map((p) => (
-                  <option key={p.value} value={p.value}>
-                    {p.label}
-                  </option>
-                ))}
-              </select>
-            </div>
+            {view === "upcoming" && (
+              <div className="flex flex-col gap-1">
+                <label htmlFor="as-when" className={labelCls}>
+                  When
+                </label>
+                <select
+                  key={when}
+                  id="as-when"
+                  name="when"
+                  defaultValue={when}
+                  className={`${inputCls} min-h-11`}
+                >
+                  {WHENS.map((p) => (
+                    <option key={p.value} value={p.value}>
+                      {p.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
             <div className="flex gap-2">
-              <button type="submit" className={outlineBtn}>
-                Show
-              </button>
               <Link
-                href={link({})}
+                href={link({ view: view === "upcoming" ? "" : view })}
                 className="inline-flex min-h-11 items-center gap-1.5 px-2 font-extrabold whitespace-nowrap underline"
               >
                 <span aria-hidden="true">✕</span> Clear filters
               </Link>
             </div>
-          </form>
+          </LiveFilters>
 
           {rows.length === 0 ? (
             <p className="text-radar-purple/80">
               {filtered
                 ? "No shows match these filters."
-                : "No upcoming single shows yet."}
+                : view === "upcoming"
+                  ? "No upcoming single shows yet."
+                  : `No shows in ${tabLabel}.`}
             </p>
           ) : (
             <>
               <BulkBar id="bulk" ret={ret} />
               <DatesTable rows={rows} ret={ret} here={here} pickedId={picked?.id} bulkId="bulk" />
-              {rows.length >= 500 && (
+              {(future.rows.length >= 500 || past.rows.length >= 500) && (
                 <p className="text-sm text-radar-purple/75">
-                  Showing the first 500. Use the filters to narrow the list.
+                  Showing the first 500. Use the search or cities to narrow the list.
                 </p>
               )}
             </>
           )}
-          {status !== "asked" && onTours > 0 && (
+          {view === "upcoming" && onTours > 0 && (
             <p className="text-sm text-radar-purple/75">
               {onTours === 1 ? "1 upcoming tour date is" : `${onTours} upcoming tour dates are`} in the{" "}
               <Link href={link({ tab: "tours" })} className="font-extrabold underline">
@@ -846,27 +890,31 @@ async function ShowsTab({ sp, link }: Ctx) {
 }
 
 
-/** Search + status filter shared by the Tours, Podcasts and Venues tabs. */
+/** Search (and, for podcasts and venues, a status menu) for the Tours, Podcasts and Venues tabs. Applies itself. */
 function SimpleFilters({
   tab,
   q,
   status,
   link,
   placeholder,
+  withStatus = true,
+  hidden = {},
 }: {
   tab: ShowTab;
   q: string;
   status: string;
   link: Ctx["link"];
   placeholder: string;
+  withStatus?: boolean;
+  hidden?: Record<string, string>;
 }) {
   return (
-    <form
-      method="get"
-      action="/admin/shows"
-      className="grid gap-3 md:grid-cols-[2fr_1fr_auto] md:items-end"
+    <LiveFilters
+      label={`Filter the ${tab}`}
+      className={`grid gap-3 md:items-end ${withStatus ? "md:grid-cols-[2fr_1fr_auto]" : "md:grid-cols-[minmax(0,1fr)_auto]"}`}
     >
       <input type="hidden" name="tab" value={tab} />
+      {Object.entries(hidden).map(([k, v]) => (v ? <input key={k} type="hidden" name={k} value={v} /> : null))}
       <div className="flex flex-col gap-1">
         <label htmlFor="sf-q" className={labelCls}>
           Search
@@ -874,43 +922,44 @@ function SimpleFilters({
         <input
           id="sf-q"
           name="q"
+          type="search"
           defaultValue={q}
           placeholder={placeholder}
           className={`${inputCls} min-h-11`}
         />
       </div>
-      <div className="flex flex-col gap-1">
-        <label htmlFor="sf-status" className={labelCls}>
-          Status
-        </label>
-        <select
-          id="sf-status"
-          name="status"
-          defaultValue={status}
-          className={`${inputCls} min-h-11`}
-        >
-          <option value="">Any status</option>
-          {CONTENT_STATUSES.map((s) => (
-            <option key={s.value} value={s.value}>
-              {s.label}
-            </option>
-          ))}
-        </select>
-      </div>
+      {withStatus && (
+        <div className="flex flex-col gap-1">
+          <label htmlFor="sf-status" className={labelCls}>
+            Status
+          </label>
+          <select
+            key={status}
+            id="sf-status"
+            name="status"
+            defaultValue={status}
+            className={`${inputCls} min-h-11`}
+          >
+            <option value="">Any status</option>
+            {CONTENT_STATUSES.map((s) => (
+              <option key={s.value} value={s.value}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
       <div className="flex gap-2">
-        <button type="submit" className={outlineBtn}>
-          Show
-        </button>
         {(q || status) && (
           <Link
-            href={link({ tab })}
-            className={`${outlineBtn} border-transparent`}
+            href={link({ tab, ...hidden })}
+            className="inline-flex min-h-11 items-center gap-1.5 px-2 font-extrabold whitespace-nowrap underline"
           >
-            Clear
+            <span aria-hidden="true">✕</span> Clear
           </Link>
         )}
       </div>
-    </form>
+    </LiveFilters>
   );
 }
 
@@ -1116,12 +1165,17 @@ function TourBox({
 
 async function ToursTab({ sp, link }: Ctx) {
   const q = one(sp.q).slice(0, 80);
-  const status = contentStatusOf(one(sp.status));
   const editId = one(sp.edit);
-  const [tours, data] = await Promise.all([
-    getAdminTours(q, status),
+  const [allTours, data] = await Promise.all([
+    getAdminTours(q, ""),
     getAdminShows({ q: "", comedian: "", status: "", cities: [], period: "all", kind: "tour" }),
   ]);
+  const counts = Object.fromEntries(TOUR_LIST_TABS.map((t) => [t.value, 0])) as Record<TourListTab, number>;
+  for (const t of allTours) counts[tourListTab(t)]++;
+  // The tour being edited opens its own tab (e.g. after saving from another tab).
+  const editing = allTours.find((t) => t.id === editId);
+  const view = one(sp.view) ? tourListTabOf(one(sp.view)) : editing ? tourListTab(editing) : "active";
+  const tours = allTours.filter((t) => tourListTab(t) === view);
   const byTour = new Map<string, AdminShowRow[]>();
   for (const r of data.rows) {
     if (!r.tour_id) continue;
@@ -1129,11 +1183,12 @@ async function ToursTab({ sp, link }: Ctx) {
     list.push(r);
     byTour.set(r.tour_id, list);
   }
+  const viewParam = view === "active" ? "" : view;
   const here = (over: Record<string, string> = {}) =>
-    link({ tab: "tours", q, status, ...over });
+    link({ tab: "tours", view: viewParam, q, ...over });
   const picked = data.rows.find((r) => r.id === one(sp.s)) ?? null;
   const ret = here(picked ? { s: picked.id } : {});
-
+  const label = labelOf(TOUR_LIST_TABS, view);
   return (
     <>
       <Overview data={data} link={link} />
@@ -1147,16 +1202,27 @@ async function ToursTab({ sp, link }: Ctx) {
           <h2 id="list" className="sr-only">
             Tours
           </h2>
+          <LinkTabs
+            label="Tour status tabs"
+            tabs={TOUR_LIST_TABS.map((t) => ({
+              href: link({ tab: "tours", view: t.value === "active" ? "" : t.value, q }),
+              label: t.label,
+              count: counts[t.value],
+              on: t.value === view,
+            }))}
+          />
           <SimpleFilters
             tab="tours"
             q={q}
-            status={status}
+            status=""
             link={link}
+            withStatus={false}
+            hidden={{ view: viewParam }}
             placeholder="Tour, comedian or group"
           />
           {tours.length === 0 ? (
             <p className="text-radar-purple/80">
-              {q || status ? "No tours match these filters." : "No tours yet."}
+              {q ? "No tours match this search." : view === "active" ? "No active tours yet." : `No tours in ${label}.`}
             </p>
           ) : (
             <ul className="flex flex-col gap-4">
@@ -1186,7 +1252,6 @@ async function ToursTab({ sp, link }: Ctx) {
     </>
   );
 }
-
 
 async function PodcastsTab({ sp, link }: Ctx) {
   const q = one(sp.q).slice(0, 80);
