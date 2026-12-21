@@ -328,12 +328,18 @@ function ShowPanel({
                   </option>
                 ))}
               </select>
-              <SubmitButton className={yellowBtn}>Set</SubmitButton>
+              <SubmitButton
+                className={`${yellowBtn} h-11 w-11 shrink-0 px-0!`}
+                aria-label="Save the signal"
+                title="Save the signal"
+              >
+                <SaveIcon />
+              </SubmitButton>
             </div>
             {asked && (
               <p className="text-sm font-bold">
                 The creator asked for {labelOf(SIGNALS, asked)}. To accept, pick
-                it and press Set.
+                it and press the tick.
               </p>
             )}
           </form>
@@ -632,7 +638,13 @@ function DatesTable({
                         </option>
                       ))}
                     </select>
-                    <SubmitButton className={smallBtn}>Set</SubmitButton>
+                    <SubmitButton
+                      className={`${yellowBtn} h-11 w-11 shrink-0 px-0!`}
+                      aria-label={`Save the signal for ${r.title}`}
+                      title="Save the signal"
+                    >
+                      <SaveIcon />
+                    </SubmitButton>
                   </form>
                   {asked && (
                     <span className="mt-1 block text-xs font-extrabold text-laugh-pink-deep">
