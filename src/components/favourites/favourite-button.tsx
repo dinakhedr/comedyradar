@@ -14,12 +14,22 @@ export const FAV_PARAM = "fav";
 
 const SHAPES = {
   /** Comedian, group and venue pages: a square like the Share and social buttons next to it. */
-  page: { box: "h-11 w-11 rounded-button", icon: 22 },
+  page: {
+    box: "h-11 w-11 rounded-button border-2 border-laugh-pink",
+    icon: 22,
+    on: "bg-laugh-pink text-white hover:bg-laugh-pink-deep",
+    off: "text-laugh-pink hover:bg-laugh-pink/15",
+  },
   /**
-   * Cards: a 32 px circle at the far right of "View profile" (Dina, 2026-12-21, option B), with
-   * the heart close to the ring. An invisible ring around it keeps a 44 px tap area.
+   * Cards: just the heart, no circle (Dina, 2026-12-21): white outline, filled pink once saved.
+   * An invisible ring around it keeps a 44 px tap area.
    */
-  card: { box: "h-8 w-8 rounded-full before:absolute before:-inset-1.5 before:content-['']", icon: 24 },
+  card: {
+    box: "h-8 w-8 rounded-full before:absolute before:-inset-1.5 before:content-['']",
+    icon: 26,
+    on: "text-laugh-pink hover:text-laugh-pink-deep",
+    off: "text-white hover:text-laugh-pink",
+  },
 };
 
 const NOUN: Record<FavouriteKind, string> = { comedian: "COMEDIANS", group: "GROUPS", venue: "VENUES" };
@@ -80,8 +90,8 @@ export function FavouriteButton({
         aria-pressed={saved}
         aria-label={label}
         title={saved ? "In your favourites" : "Add to favourites"}
-        className={`relative z-10 inline-flex shrink-0 items-center justify-center border-2 border-laugh-pink transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-spotlight-yellow ${SHAPES[shape].box} ${
-          saved ? "bg-laugh-pink text-white hover:bg-laugh-pink-deep" : "text-laugh-pink hover:bg-laugh-pink/15"
+        className={`relative z-10 inline-flex shrink-0 items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-spotlight-yellow ${SHAPES[shape].box} ${
+          saved ? SHAPES[shape].on : SHAPES[shape].off
         } ${status === "loading" ? "opacity-70" : ""} ${className}`}
       >
         <HeartIcon size={SHAPES[shape].icon} filled={saved} />
