@@ -394,7 +394,7 @@ function Overview({ data, link, check }: { data: AdminShows; link: Ctx["link"]; 
     <>
       <section
         aria-label="Numbers"
-        className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 2xl:grid-cols-6"
+        className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6"
       >
         <NumberCard compact label="Upcoming shows" value={n(stats.upcoming)} note="From today on" icon={<CalendarIcon size={24} />} tile="bg-spotlight-yellow" />
         <NumberCard compact label="In Egypt" value={n(stats.local)} note="Upcoming" icon={<PinIcon size={24} />} tile="bg-[#DDF5E5]" />
