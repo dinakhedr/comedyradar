@@ -61,11 +61,14 @@ export function LinkTabs({
   label,
   tabs,
   accent = "yellow",
+  compact = false,
 }: {
   label: string;
   tabs: { href: string; label: string; count: number; on: boolean }[];
   /** Colour of the open tab's count pill: yellow (admin, dashboard) or pink (My favourites). */
   accent?: "yellow" | "pink";
+  /** Tighter tabs, so many tabs fit in one row (admin Shows). */
+  compact?: boolean;
 }) {
   return (
     <nav aria-label={label} className="-mx-1 flex gap-1 overflow-x-auto border-b border-radar-purple/15 px-1">
@@ -74,7 +77,7 @@ export function LinkTabs({
           key={t.href}
           href={t.href}
           aria-current={t.on ? "page" : undefined}
-          className={`-mb-px inline-flex min-h-11 shrink-0 items-center gap-2 border-b-[3px] px-4 text-base whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-radar-purple ${
+          className={`-mb-px inline-flex min-h-11 shrink-0 items-center border-b-[3px] whitespace-nowrap ${compact ? "gap-1.5 px-2.5 text-[15px]" : "gap-2 px-4 text-base"} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-radar-purple ${
             t.on ? "border-radar-purple font-extrabold text-radar-purple" : "border-transparent font-bold text-radar-purple/70 hover:text-radar-purple"
           }`}
         >

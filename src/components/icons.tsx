@@ -172,9 +172,9 @@ export function ExternalIcon({ className, size = 20 }: IconProps) {
   );
 }
 
-export function StarIcon({ className, size = 20 }: IconProps) {
+export function StarIcon({ className, size = 20, filled = false }: IconProps & { filled?: boolean }) {
   return (
-    <svg {...base(size)} strokeWidth={2} className={className}>
+    <svg {...base(size)} fill={filled ? "currentColor" : "none"} strokeWidth={2} className={className}>
       <path d="M12 3.5 L14.6 8.9 L20.5 9.6 L16.1 13.6 L17.3 19.5 L12 16.6 L6.7 19.5 L7.9 13.6 L3.5 9.6 L9.4 8.9 Z" />
     </svg>
   );
@@ -499,7 +499,7 @@ export function EyeOffIcon({ className, size = 20 }: IconProps) {
 
 export function TrashIcon({ className, size = 20 }: IconProps) {
   return (
-    <svg {...base(size)} strokeWidth={2} className={className}>
+    <svg {...base(size)} strokeWidth={2} className={`text-[#d12a1f] ${className ?? ""}`}>
       <path d="M4 7 H20" />
       <path d="M9 7 V4.5 A1 1 0 0 1 10 3.5 H14 A1 1 0 0 1 15 4.5 V7" />
       <path d="M6 7 L7 19.5 A1.5 1.5 0 0 0 8.5 21 H15.5 A1.5 1.5 0 0 0 17 19.5 L18 7" />

@@ -122,3 +122,85 @@ export function citiesSummary(selected: readonly string[], cities: FilterCity[])
   if (parts.length <= 2) return parts.join(", ");
   return `${parts[0]} + ${parts.length - 1} more`;
 }
+
+/** Status tabs above the admin Single shows list, one per status (like the creator dashboard). */
+export const LIST_TABS = [
+  { value: "published", label: "Published" },
+  { value: "sold_out", label: "Sold out" },
+  { value: "pending", label: "In review" },
+  { value: "draft", label: "Drafts" },
+  { value: "cancelled", label: "Cancelled" },
+  { value: "archived", label: "Archived" },
+  { value: "past", label: "Past" },
+  { value: "signal", label: "Signal requests" },
+] as const;
+export type ListTab = (typeof LIST_TABS)[number]["value"];
+export const listTabOf = (v?: string): ListTab => (pick(LIST_TABS, v, "published") || "published") as ListTab;
+
+/** Whether a show belongs in a tab. "Signal requests" is on top of the show's status; "Past" is every show that has happened. Published opens first. */
+export function inListTab(
+  s: { status: string; signal: string; signal_request: string | null; starts_at: string },
+  tab: ListTab,
+  now = Date.now(),
+): boolean {
+  if (tab === "past") return new Date(s.starts_at).getTime() < now;
+  if (tab === "signal") return !!s.signal_request && s.signal_request !== s.signal;
+  return s.status === tab;
+}
+
+/** The "When" date range, above the tabs. Upcoming is the default. Past shows have their own tab. */
+export const WHENS = [
+  { value: "", label: "Upcoming" },
+  { value: "week", label: "Next 7 days" },
+  { value: "month", label: "Next 30 days" },
+  { value: "all", label: "All dates" },
+] as const;
+export const whenOf = (v?: string) => pick(WHENS, v, "");
+export function inWhen(startsAt: string, when: string, now = Date.now()): boolean {
+  const t = new Date(startsAt).getTime();
+  if (when === "all") return true;
+  if (when === "past") return t < now;
+  if (t < now) return false;
+  const days = when === "week" ? 7 : when === "month" ? 30 : 0;
+  return !days || t < now + days * 86_400_000;
+}
+
+/** Status tabs for the admin Tours list (like the creator dashboard, plus In review and Archived). */
+export const TOUR_LIST_TABS = [
+  { value: "active", label: "Active" },
+  { value: "review", label: "In review" },
+  { value: "drafts", label: "Drafts" },
+  { value: "past", label: "Past" },
+  { value: "archived", label: "Archived" },
+] as const;
+export type TourListTab = (typeof TOUR_LIST_TABS)[number]["value"];
+export const tourListTabOf = (v?: string): TourListTab => (pick(TOUR_LIST_TABS, v, "active") || "active") as TourListTab;
+/** The one status tab a tour belongs in. */
+export function tourListTab(t: { status: string; shows: number; upcoming: number }): TourListTab {
+  if (t.status === "archived") return "archived";
+  if (t.status === "draft") return "drafts";
+  if (t.status === "pending") return "review";
+  if (t.shows > 0 && t.upcoming === 0) return "past";
+  return "active";
+}
+
+/** The "Data quality" buttons: each opens a list of exactly those upcoming shows. */
+export const CHECKS = [
+  { value: "signal", label: "Signal change requests" },
+  { value: "no_venue", label: "Upcoming shows with no venue" },
+  { value: "no_ticket", label: "Upcoming shows with no ticket link" },
+] as const;
+export type Check = (typeof CHECKS)[number]["value"];
+export const checkOf = (v?: string) => pick(CHECKS, v, "") as Check | "";
+
+/** Same rules as the counts on the buttons (admin_shows stats and quality). */
+export function matchesCheck(
+  s: { status: string; starts_at: string; venue: string | null; ticket_url: string | null; signal: string; signal_request: string | null },
+  check: Check,
+  now = Date.now(),
+): boolean {
+  if (new Date(s.starts_at).getTime() < now) return false;
+  if (check === "signal") return !!s.signal_request && s.signal_request !== s.signal;
+  if (check === "no_venue") return ["published", "sold_out", "pending"].includes(s.status) && !s.venue;
+  return s.status === "published" && !(s.ticket_url ?? "").trim();
+}

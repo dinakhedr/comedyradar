@@ -57,3 +57,62 @@ describe("cities filter", () => {
     expect(citiesSummary([id(1), id(3), id(4)], CITIES)).toBe("Cairo + 2 more");
   });
 });
+
+import { checkOf, inListTab, inWhen, listTabOf, matchesCheck, tourListTab, tourListTabOf, whenOf } from "./admin-shows";
+
+describe("admin shows status tabs", () => {
+  const now = Date.parse("2026-12-21T12:00:00Z");
+  const future = "2026-12-25T18:00:00Z";
+  const past = "2026-12-01T18:00:00Z";
+  it("puts each show in its status tab", () => {
+    const base = { status: "published", signal: "none", signal_request: null, starts_at: future };
+    expect(inListTab(base, "past", now)).toBe(false);
+    expect(inListTab({ ...base, starts_at: past }, "past", now)).toBe(true);
+    expect(inListTab(base, "published")).toBe(true);
+    expect(inListTab(base, "sold_out")).toBe(false);
+    expect(inListTab({ ...base, status: "pending" }, "pending")).toBe(true);
+    expect(inListTab({ ...base, signal_request: "strong" }, "signal")).toBe(true);
+    expect(inListTab({ ...base, signal_request: "none" }, "signal")).toBe(false);
+  });
+  it("parses tabs and filters safely", () => {
+    expect(listTabOf("draft")).toBe("draft");
+    expect(listTabOf("x")).toBe("published");
+    expect(tourListTabOf("past")).toBe("past");
+    expect(tourListTabOf(undefined)).toBe("active");
+    expect(whenOf("week")).toBe("week");
+    expect(whenOf("past")).toBe("");
+    expect(whenOf("x")).toBe("");
+    expect(checkOf("no_ticket")).toBe("no_ticket");
+    expect(checkOf("asked")).toBe("");
+  });
+  it("filters by date range", () => {
+    expect(inWhen(future, "", now)).toBe(true);
+    expect(inWhen(past, "", now)).toBe(false);
+    expect(inWhen(future, "week", now)).toBe(true);
+    expect(inWhen("2027-01-10T18:00:00Z", "week", now)).toBe(false);
+    expect(inWhen("2027-01-10T18:00:00Z", "month", now)).toBe(true);
+    expect(inWhen(past, "past", now)).toBe(true);
+    expect(inWhen(future, "past", now)).toBe(false);
+    expect(inWhen(past, "all", now)).toBe(true);
+  });
+  it("puts each tour in one tab", () => {
+    expect(tourListTab({ status: "published", shows: 3, upcoming: 2 })).toBe("active");
+    expect(tourListTab({ status: "published", shows: 0, upcoming: 0 })).toBe("active");
+    expect(tourListTab({ status: "published", shows: 3, upcoming: 0 })).toBe("past");
+    expect(tourListTab({ status: "pending", shows: 3, upcoming: 3 })).toBe("review");
+    expect(tourListTab({ status: "draft", shows: 1, upcoming: 1 })).toBe("drafts");
+    expect(tourListTab({ status: "archived", shows: 1, upcoming: 0 })).toBe("archived");
+  });
+  it("finds the shows behind each Data quality button", () => {
+    const base = { status: "published", starts_at: future, venue: "Sawy", ticket_url: "https://x.com", signal: "none", signal_request: null };
+    expect(matchesCheck({ ...base, ticket_url: "" }, "no_ticket", now)).toBe(true);
+    expect(matchesCheck({ ...base, ticket_url: "  " }, "no_ticket", now)).toBe(true);
+    expect(matchesCheck(base, "no_ticket", now)).toBe(false);
+    expect(matchesCheck({ ...base, ticket_url: "", starts_at: past }, "no_ticket", now)).toBe(false);
+    expect(matchesCheck({ ...base, ticket_url: "", status: "draft" }, "no_ticket", now)).toBe(false);
+    expect(matchesCheck({ ...base, venue: null, status: "pending" }, "no_venue", now)).toBe(true);
+    expect(matchesCheck({ ...base, venue: null, status: "draft" }, "no_venue", now)).toBe(false);
+    expect(matchesCheck({ ...base, signal_request: "strong" }, "signal", now)).toBe(true);
+    expect(matchesCheck({ ...base, signal_request: "none" }, "signal", now)).toBe(false);
+  });
+});

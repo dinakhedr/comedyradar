@@ -220,6 +220,21 @@ export function CitiesFilter({
     () => new Set(groups.filter((g) => g.cities.some((c) => value.includes(c.id))).map((g) => g.code)),
   );
   useOutside(wrap, open, () => setOpen(false));
+  // The list updates as soon as the menu closes (Done, a click outside or Escape) if the ticks changed.
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (open) {
+      wasOpen.current = true;
+      return;
+    }
+    if (!wasOpen.current) return;
+    wasOpen.current = false;
+    const before = [...value].sort().join(",");
+    const now = [...picked].sort().join(",");
+    if (before === now) return;
+    const form = wrap.current?.closest("form");
+    requestAnimationFrame(() => form?.requestSubmit());
+  }, [open, picked, value]);
 
   const f = fold(q.trim());
   const shown = groups
@@ -335,12 +350,8 @@ export function CitiesFilter({
             </button>
             <button
               type="button"
-              onClick={(ev) => {
-                setOpen(false);
-                // Done applies the filters, like pressing Show.
-                const form = ev.currentTarget.closest("form");
-                requestAnimationFrame(() => form?.requestSubmit());
-              }}
+              // Closing the menu applies the ticks (see the effect above).
+              onClick={() => setOpen(false)}
               className="min-h-11 rounded-button bg-spotlight-yellow px-5 font-extrabold text-radar-purple"
             >
               Done
