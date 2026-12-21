@@ -311,6 +311,8 @@ export type AdminShowRow = {
   on_homepage: boolean;
   /** Listed in Featured on What's on (off by default; read from the shows table). */
   on_whats_on?: boolean;
+  /** Has a Spotlight placement that is on now or still to come (the star shows filled). */
+  in_spotlight?: boolean;
   /** The show's own poster (null = it uses the tour poster). */
   poster_url: string | null;
   tour_poster_url: string | null;
@@ -458,6 +460,15 @@ export async function getAdminShows(f: {
     if (e3) console.error("admin shows what's on flag", e3.message);
     const on = new Set(((wo ?? []) as unknown as { id: string; on_whats_on: boolean }[]).filter((r) => r.on_whats_on).map((r) => r.id));
     for (const r of rows) r.on_whats_on = on.has(r.id);
+    // Shows in the Spotlight now or later (Dina, 21 Dec 2026: the star is filled for them).
+    const { data: sp, error: e4 } = await supabase
+      .from("spotlight_placements")
+      .select("show_id")
+      .gt("ends_at", new Date().toISOString())
+      .in("show_id", rows.map((r) => r.id));
+    if (e4) console.error("admin shows spotlight flag", e4.message);
+    const lit = new Set(((sp ?? []) as { show_id: string }[]).map((r) => r.show_id));
+    for (const r of rows) r.in_spotlight = lit.has(r.id);
   }
   return shows;
 }

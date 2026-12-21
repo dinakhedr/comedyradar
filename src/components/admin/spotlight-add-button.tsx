@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRef } from "react";
 import { quickAddPlacement } from "@/app/actions/admin-spotlight";
 import { CloseIcon, StarIcon } from "@/components/icons";
@@ -17,15 +18,29 @@ export function SpotlightAddButton({
   id,
   title,
   when,
+  on = false,
 }: {
   id: string;
   title: string;
   when: string;
+  /** Already in the Spotlight (now or later): a filled star that opens the Spotlight page. */
+  on?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const headingId = `sp-add-${id}`;
   const close = () => ref.current?.close();
 
+  if (on)
+    return (
+      <Link
+        href="/admin/spotlight"
+        className={iconBtn}
+        aria-label={`${title} is in the Spotlight. Open Spotlight`}
+        title="In the Spotlight. Click to open Spotlight"
+      >
+        <StarIcon filled />
+      </Link>
+    );
   return (
     <>
       <button

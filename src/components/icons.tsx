@@ -172,9 +172,9 @@ export function ExternalIcon({ className, size = 20 }: IconProps) {
   );
 }
 
-export function StarIcon({ className, size = 20 }: IconProps) {
+export function StarIcon({ className, size = 20, filled = false }: IconProps & { filled?: boolean }) {
   return (
-    <svg {...base(size)} strokeWidth={2} className={className}>
+    <svg {...base(size)} fill={filled ? "currentColor" : "none"} strokeWidth={2} className={className}>
       <path d="M12 3.5 L14.6 8.9 L20.5 9.6 L16.1 13.6 L17.3 19.5 L12 16.6 L6.7 19.5 L7.9 13.6 L3.5 9.6 L9.4 8.9 Z" />
     </svg>
   );

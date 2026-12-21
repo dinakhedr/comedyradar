@@ -693,11 +693,12 @@ function DatesTable({
                         <ExternalIcon />
                       </a>
                     )}
-                    {r.status === "published" && isFuture(r.starts_at) && (
+                    {((r.status === "published" && isFuture(r.starts_at)) || r.in_spotlight) && (
                       <SpotlightAddButton
                         id={r.id}
                         title={r.title}
                         when={[formatShowDate(new Date(r.starts_at)), r.city].filter(Boolean).join(" · ")}
+                        on={r.in_spotlight === true}
                       />
                     )}
                     <HomepageSwitch
