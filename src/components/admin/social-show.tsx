@@ -8,7 +8,7 @@ import { ErrorNote, SuccessNote } from "@/components/status-note";
 import { byCountryName, flagOf } from "@/lib/countries";
 import { formatShowDate } from "@/lib/dates";
 import { instagramHandle } from "@/lib/social/text";
-import { DEFAULT_POSTER_FRAME, defaultLead, showDateParts, SHOW_POST_TEMPLATES, showPostCaption, type PosterFrame, type ShowPost, type ShowPostLead, type ShowPostTemplate } from "@/lib/social/show-post";
+import { DEFAULT_POSTER_FRAME, defaultLead, isClubShow, showDateParts, SHOW_POST_TEMPLATES, showPostCaption, type PosterFrame, type ShowPost, type ShowPostLead, type ShowPostTemplate } from "@/lib/social/show-post";
 
 const norm = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[ً-ٰٟ̀-ͯ]/g, "").replace(/\s+/g, " ").trim();
 const CAPTION_MAX = 2200;
@@ -364,7 +364,7 @@ function LeadToggle({ show, lead, onChange }: { show: ShowPost; lead: ShowPostLe
           </button>
         ))}
       </div>
-      <p className="text-sm text-radar-purple/75">Also changes the first line of the caption.</p>
+      <p className="text-sm text-radar-purple/75">{isClubShow(show) ? "The caption always starts with the show name. The club is in the Follow line." : "Also changes the first line of the caption."}</p>
     </div>
   );
 }
@@ -425,7 +425,7 @@ function CaptionBox({ show, lead }: { show: ShowPost; lead: ShowPostLead }) {
           <p className="text-xs text-radar-purple/70">
             {instagramHandle(show.performer.instagram_url)
               ? "You can change the words here before copying. Picking another template starts it again."
-              : `This ${show.performer.kind === "group" ? "group" : "comedian"} has no Instagram link, so the Follow line is left out. Add it on their profile to include it.`}
+              : `This ${show.performer.kind === "group" ? "group" : "comedian"} has no Instagram link, so ${isClubShow(show) ? "the Follow line shows its name" : "the Follow line is left out"}. Add it on their profile to include it.`}
           </p>
           {show.lineup.some((c) => !instagramHandle(c.instagram_url)) && (
             <p className="text-xs text-radar-purple/70">

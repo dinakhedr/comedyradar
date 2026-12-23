@@ -5,7 +5,7 @@
  */
 import { SiteFooter } from "./site-tag";
 import { arabicGlyphs, hasArabic, isRtl, wordsLeftToRight, wrapLines } from "./arabic";
-import { coverPlacement, DEFAULT_POSTER_FRAME, INFO_WIDTH, showDateParts, showNameLayout, type PosterFrame } from "./show-post";
+import { coverPlacement, DEFAULT_POSTER_FRAME, fitNames, INFO_WIDTH, showDateParts, showNameLayout, type PosterFrame } from "./show-post";
 
 export const SHOW_POST_SIZE = { width: 1080, height: 1350 } as const;
 
@@ -33,6 +33,10 @@ const BADGE_H = 77;
 export type ShowPostInput = {
   name: string;
   title: string;
+  /** Club show (Dina, 2026-12-23): the comedians, a third line in the smallest text. */
+  people?: string[];
+  /** Club show with the show name big: `title` is the club, drawn in yellow. */
+  clubLine?: boolean;
   startsAt: string;
   timeZone?: string;
   venue: string;
@@ -159,7 +163,12 @@ function arabicNameLines(name: string): { lines: string[]; size: number } {
   return { lines: wrapLines(name, INFO_WIDTH, 44, ARABIC_NAME_CHAR, 2), size: 44 };
 }
 
-export function ShowPostImage({ name, title, startsAt, timeZone, venue, area = "", city, country, poster, flag, logo, frame = DEFAULT_POSTER_FRAME, freeEntry = false }: ShowPostInput) {
+/** Club name under the show name: Luckiest Guy 40px, shrinking to 26px to fit one line (then "…"). */
+function clubNameSize(text: string): number {
+  return Math.max(26, Math.min(40, Math.floor(INFO_WIDTH / ([...text].length * 0.62 || 1))));
+}
+
+export function ShowPostImage({ name, title, people, clubLine = false, startsAt, timeZone, venue, area = "", city, country, poster, flag, logo, frame = DEFAULT_POSTER_FRAME, freeEntry = false }: ShowPostInput) {
   const d = showDateParts(startsAt, timeZone);
   const n = showNameLayout(name);
   // An Arabic big name (a show name, Dina 2026-12-08) is kept whole in reading order, never split
@@ -170,8 +179,14 @@ export function ShowPostImage({ name, title, startsAt, timeZone, venue, area = "
   const big = venue || city || country;
   const small = venue ? [area, city].filter(Boolean).join(", ") : city ? country : "";
   const bigSize = venueNameSize(big);
+  // Club show with the club big: the show title is a clear second line, bigger when it fits on one line.
+  const titleSize = people && !clubLine && [...title].length * 0.58 * 36 <= INFO_WIDTH ? 36 : 30;
   // An Arabic title is wrapped first (in reading order), then each line is laid out word by word.
-  const arabicTitle = hasArabic(title) ? wrapLines(title, INFO_WIDTH, 30, 0.5, 2) : null;
+  const arabicTitle = hasArabic(title) ? wrapLines(title, INFO_WIDTH, titleSize, 0.5, 2) : null;
+  // The comedians' line: one line when the space is tight (a two-line name, or Free Entry), else up to two.
+  const tight = freeEntry || (arabicName ? arabicName.lines.length > 1 : n.twoLines);
+  const peopleText = people?.length ? fitNames(people, tight ? 40 : 74) : "";
+  const clubSize = clubNameSize(title);
   const pl = coverPlacement(POSTER_W, POSTER_H, poster?.size ?? null, frame);
   const notch = (side: "left" | "right") => (
     <div style={{ position: "absolute", [side]: -22, top: "50%", marginTop: -22, width: 44, height: 44, borderRadius: 22, background: PURPLE, display: "flex" }} />
@@ -347,10 +362,28 @@ export function ShowPostImage({ name, title, startsAt, timeZone, venue, area = "
                 {n.last && <div style={{ display: "flex", color: YELLOW }}>{n.last}</div>}
               </div>
               )}
-              {arabicTitle ? (
-                <div style={{ display: "flex", flexDirection: "column", marginTop: 10, fontFamily: "Nunito", fontWeight: 800, fontSize: 30, color: LAVENDER, lineHeight: 1.2 }}>
+              {clubLine ? (
+                <div
+                  style={{
+                    display: hasArabic(title) ? "flex" : "block",
+                    marginTop: 8,
+                    fontFamily: fontFor("Luckiest Guy"),
+                    fontSize: clubSize,
+                    color: YELLOW,
+                    lineHeight: 1,
+                    textTransform: "uppercase",
+                    whiteSpace: "nowrap",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    maxWidth: INFO_WIDTH,
+                  }}
+                >
+                  {hasArabic(title) ? <Line text={title} family="Luckiest Guy" size={clubSize} maxWidth={INFO_WIDTH} rtl={isRtl(title)} /> : title}
+                </div>
+              ) : arabicTitle ? (
+                <div style={{ display: "flex", flexDirection: "column", marginTop: 10, fontFamily: "Nunito", fontWeight: 800, fontSize: titleSize, color: LAVENDER, lineHeight: 1.2 }}>
                   {arabicTitle.map((line, i) => (
-                    <Line key={i} text={line} family="Nunito" weight={800} size={30} maxWidth={INFO_WIDTH} rtl={isRtl(title)} />
+                    <Line key={i} text={line} family="Nunito" weight={800} size={titleSize} maxWidth={INFO_WIDTH} rtl={isRtl(title)} />
                   ))}
                 </div>
               ) : (
@@ -361,7 +394,7 @@ export function ShowPostImage({ name, title, startsAt, timeZone, venue, area = "
                       marginTop: 10,
                       fontFamily: fontFor("Nunito"),
                       fontWeight: 800,
-                      fontSize: 30,
+                      fontSize: titleSize,
                       color: LAVENDER,
                       lineHeight: 1.2,
                       lineClamp: 2,
@@ -373,6 +406,13 @@ export function ShowPostImage({ name, title, startsAt, timeZone, venue, area = "
                     {title}
                   </div>
                 )
+              )}
+              {peopleText && (
+                <div style={{ display: "flex", flexDirection: "column", marginTop: 8, fontFamily: "Nunito", fontWeight: 700, fontSize: 26, color: LAVENDER, lineHeight: 1.2 }}>
+                  {wrapLines(peopleText, INFO_WIDTH, 26, 0.52, 2).map((line, i) => (
+                    <Line key={i} text={line} family="Nunito" weight={700} size={26} maxWidth={INFO_WIDTH} rtl={isRtl(peopleText)} />
+                  ))}
+                </div>
               )}
             </div>
 

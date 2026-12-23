@@ -21,7 +21,7 @@ export const SHOW_POST_SELECT =
   "venues!shows_venue_id_fkey(name, area, cities(name, countries(code, name))), " +
   "cities(name, countries(code, name)), " +
   "show_performers(comedian_id, group_id, link_status, billing_order, is_special_guest, is_opening_act, comedians(id, name, name_ar, slug, photo_url, instagram_url), " +
-  "comedy_groups(id, name, name_ar, slug, photo_url, instagram_url, is_organiser))";
+  "comedy_groups(id, name, name_ar, slug, photo_url, instagram_url, is_organiser, is_club))";
 
 /** Shows that people can see on the site (the default list, with or without past dates). */
 export const PUBLIC_STATUSES = ["published", "sold_out"] as const;
@@ -38,6 +38,8 @@ export type ShowPerformer = RawPerson & {
   opening_act?: boolean;
   /** A group set as a show organiser (production house or venue, Dina 2026-12-08). */
   is_organiser?: boolean | null;
+  /** A group ticked as a comedy club. */
+  is_club?: boolean | null;
 };
 export type RawShowPost = {
   id: string;
@@ -69,7 +71,7 @@ export type RawShowPost = {
         is_special_guest?: boolean | null;
         is_opening_act?: boolean | null;
         comedians: RawPerson | null;
-        comedy_groups?: (RawPerson & { is_organiser?: boolean | null }) | null;
+        comedy_groups?: (RawPerson & { is_organiser?: boolean | null; is_club?: boolean | null }) | null;
       }[]
     | null;
 };
@@ -162,22 +164,29 @@ export type ShowPostLead = "show" | "act";
 /**
  * The starting choice of the "Big name" toggle: the show name for a show organiser's show
  * (Dina, 2026-12-08) and for a comedian's show with "Show all comedians equally" ticked
- * (2026-12-01); otherwise the main act.
+ * (2026-12-01); for a club show too (2026-12-23); otherwise the main act.
  */
-export function defaultLead(show: Pick<ShowPost, "performer" | "title" | "equalLineup">): ShowPostLead {
+export function defaultLead(show: Pick<ShowPost, "performer" | "lineup" | "title" | "equalLineup">): ShowPostLead {
   if (!show.title) return "act";
-  return isOrganiserShow(show) || (show.equalLineup && show.performer.kind === "comedian") ? "show" : "act";
+  return isOrganiserShow(show) || isClubShow(show) || (show.equalLineup && show.performer.kind === "comedian") ? "show" : "act";
 }
 
 /**
  * The two text lines under the date. "act": the main act big and the show title small.
  * "show": the show title big and the lineup small ("Badr Nour, Fekry Tarek, Reem Nabil");
  * a show organiser is left out of that lineup (it organises, it does not perform).
+ * A club show has three lines (Dina, 2026-12-23): show, club, comedians ("show") or
+ * club, show, comedians ("act"); `people` are the comedians, in the smallest text.
  */
 export function showPostHeadings(
   show: Pick<ShowPost, "performer" | "lineup" | "title" | "equalLineup">,
   lead: ShowPostLead = defaultLead(show),
-): { name: string; title: string } {
+): { name: string; title: string; people?: string[] } {
+  if (isClubShow(show)) {
+    const club = show.performer.name.replace(/\s+/g, " ").trim();
+    const people = show.lineup.map((p) => p.name.replace(/\s+/g, " ").trim());
+    return lead === "show" ? { name: show.title, title: club, people } : { name: club, title: show.title, people };
+  }
   if (lead === "act" || !show.title) return { name: show.performer.name, title: show.title };
   const acts = isOrganiserShow(show) ? show.lineup : [show.performer, ...show.lineup];
   const names = fitNames(acts.map((p) => p.name.replace(/\s+/g, " ").trim()));
@@ -204,6 +213,15 @@ export function fitNames(names: string[], max = NAMES_MAX_CHARS): string {
 /** The main act is a show organiser: the show name leads, the organiser is credited, not billed. */
 export function isOrganiserShow(show: Pick<ShowPost, "performer">): boolean {
   return show.performer.kind === "group" && show.performer.is_organiser === true;
+}
+
+/**
+ * A comedy club's show (Dina, 2026-12-23): the main act is a group ticked as a club, or a group
+ * that lists comedians in its lineup. The club hosts: it is never in the caption's lineup.
+ * Show organisers have their own rules.
+ */
+export function isClubShow(show: Pick<ShowPost, "performer" | "lineup" | "title">): boolean {
+  return show.performer.kind === "group" && !isOrganiserShow(show) && !!show.title && (show.performer.is_club === true || show.lineup.length > 0);
 }
 
 /** Date parts in the city's time zone: THU / 03 / DEC / 8:00 PM, and the long forms for captions. */
@@ -238,7 +256,8 @@ export const INFO_WIDTH = 632;
 /**
  * Comedian name on one line at 64px, shrinking down to 44px to fit the info
  * column. If it still does not fit, first and last name go on two lines
- * (each line may shrink the same way).
+ * (each line may shrink the same way). A longer name (a show or club name) is
+ * split at the word that balances the two lines, down to 30px, so it never runs off the image.
  */
 export function showNameLayout(name: string): { first: string; last: string; size: number; twoLines: boolean } {
   const { first, last } = splitName(name);
@@ -247,7 +266,14 @@ export function showNameLayout(name: string): { first: string; last: string; siz
   for (let size = 64; size >= 44; size--) if (fits(one, size)) return { first, last, size, twoLines: false };
   if (!last) return { first, last, size: 44, twoLines: false };
   for (let size = 64; size >= 44; size--) if (fits(first, size) && fits(last, size)) return { first, last, size, twoLines: true };
-  return { first, last, size: 44, twoLines: true };
+  const words = one.split(/\s+/);
+  const len = (from: number, to?: number) => [...words.slice(from, to).join(" ")].length;
+  let cut = 1;
+  for (let i = 2; i < words.length; i++) if (Math.max(len(0, i), len(i)) < Math.max(len(0, cut), len(cut))) cut = i;
+  const [top, bottom] = [words.slice(0, cut).join(" "), words.slice(cut).join(" ")];
+  let size = 44;
+  while (size > 30 && !(fits(top, size) && fits(bottom, size))) size--;
+  return { first: top, last: bottom, size, twoLines: true };
 }
 
 /** {CityTag}: the city in lower case with only letters and digits ("6th of October" → 6thofoctober). */
@@ -283,20 +309,22 @@ export function showPostCaption(show: ShowPost, template: ShowPostTemplate = "ne
   // "Show all comedians equally" (Dina, 2026-12-01): no Follow line, the main act leads the Lineup line.
   const organiser = isOrganiserShow(show);
   // A show organiser is credited on its own line, never in the lineup (Dina, 2026-12-08).
-  const handleLine = organiser ? `🎬 Organised by ${handle ?? fullName}` : handle && !show.equalLineup ? `📸 Follow ${handle}` : null;
-  const lineupLine = lineupText([...(show.equalLineup && !organiser ? [show.performer] : []), ...show.lineup.filter((c) => !c.special_guest && !c.opening_act)]);
+  // A club is only in the Follow line: not in the lineup, the first line or the hashtags (Dina, 2026-12-23).
+  const club = isClubShow(show);
+  const handleLine = organiser ? `🎬 Organised by ${handle ?? fullName}` : club ? `📸 Follow ${handle ?? fullName}` : handle && !show.equalLineup ? `📸 Follow ${handle}` : null;
+  const lineupLine = lineupText([...(show.equalLineup && !organiser && !club ? [show.performer] : []), ...show.lineup.filter((c) => !c.special_guest && !c.opening_act)]);
   const guestLine = specialGuestText(show.lineup);
   // Opening act (Dina, 2026-12-17): its own line after the special guests.
   const openerLine = openingActText(show.lineup);
   const tagCity = cityTag(show.city);
-  const tags = ["#standupcomedy", "#comedyradar", tagCity ? `#${tagCity}comedy` : "", nameTag(fullName)].filter(Boolean).join(" ");
+  const tags = ["#standupcomedy", "#comedyradar", tagCity ? `#${tagCity}comedy` : "", club ? "" : nameTag(fullName)].filter(Boolean).join(" ");
   const place = [show.venue, show.city, show.country].filter(Boolean).join(", ");
   const opt = (v: string | null) => (v ? [v] : []);
   // Same rule as the image: with the tick on a comedian's show, the show name leads the caption
   // ("Egyptian Standup Comedy Show is on the radar 📡") and is not repeated under it (Dina, 2026-12-01).
   // Same as the image's "Big name" toggle (Dina, 2026-12-08): the show name leads the caption
   // and is not repeated under it.
-  const showLed = lead === "show" && !!show.title;
+  const showLed = (lead === "show" || club) && !!show.title;
   const when = `${d.weekdayLong} ${d.day} ${d.monthLong}, ${d.time}${show.venue ? ` at ${show.venue}` : ""}.`;
 
   // Free Entry (Dina, 2026-12-02): its own line, and no "ticket link" wording.
