@@ -132,10 +132,10 @@ describe("toShowPost", () => {
     // The image: show title big, lineup small; without the tick, the main act big.
     expect(showPostHeadings(equal)).toEqual({ name: "Ana Zay Elfol Maly", title: "Taha Desouky, Fekry Tarek, Reem Nabil" });
     expect(showPostHeadings(toShowPost(raw({ show_performers: rows }))!)).toEqual({ name: "Taha Desouky", title: "Ana Zay Elfol Maly" });
-    // A club or group show keeps its name big even with the tick.
+    // A club show: show name, club, comedians (Dina, 2026-12-23).
     const club = { ...comedian, id: "g1", name: "Cairo Comedy Club", instagram_url: null };
     const clubShow = toShowPost(raw({ equal_lineup: true, show_performers: [{ comedian_id: null, group_id: "g1", link_status: "accepted", billing_order: 1, comedians: null, comedy_groups: club }, ...rows.slice(1)] }))!;
-    expect(showPostHeadings(clubShow)).toEqual({ name: "Cairo Comedy Club", title: "Ana Zay Elfol Maly" });
+    expect(showPostHeadings(clubShow)).toEqual({ name: "Ana Zay Elfol Maly", title: "Cairo Comedy Club", people: ["Fekry Tarek", "Reem Nabil"] });
     // A one-act show ignores the tick.
     expect(showPostCaption(toShowPost(raw({ equal_lineup: true }))!)).toContain("📸 Follow @tahadesouky");
   });
@@ -184,6 +184,11 @@ describe("showNameLayout", () => {
   });
   it("two lines when even 44px is too wide", () => {
     expect(showNameLayout("Mohamed Abdel Rahman El Sayed")).toMatchObject({ first: "Mohamed", last: "Abdel Rahman El Sayed", twoLines: true });
+  });
+  it("balances a very long show name over two lines that fit", () => {
+    const l = showNameLayout("The Very Long Friday Night Comedy Special");
+    expect(l).toMatchObject({ first: "The Very Long Friday", last: "Night Comedy Special", twoLines: true });
+    expect(l.last.length * 0.62 * l.size).toBeLessThanOrEqual(632);
   });
 });
 
@@ -342,5 +347,40 @@ describe("Arabic show names and long lineups (Dina, 2026-12-08)", () => {
     expect(showPostCaption(show, "save")).not.toContain("Part of");
     const other = toShowPost(raw({ tour_id: "t1", tours: { name: "Big Tour", poster_url: null, poster_tall_url: null } }))!;
     expect(showPostCaption(other, "save")).toContain("Part of Big Tour.");
+  });
+});
+
+describe("club shows (Dina, 2026-12-23)", () => {
+  const konafa = { id: "g3", name: "Konafa Comedy Night", name_ar: null, slug: "konafa", photo_url: null, instagram_url: "https://instagram.com/konafacomedynight" };
+  const melad = { ...comedian, id: "c5", name: "Melad Tharwat", instagram_url: "https://instagram.com/melad.tharwat" };
+  const bishoy = { ...comedian, id: "c6", name: "Bishoy Joseph", instagram_url: "https://instagram.com/bishoojoz" };
+  const rows = [
+    { comedian_id: null, group_id: "g3", link_status: "accepted", billing_order: 1, comedians: null, comedy_groups: konafa },
+    { comedian_id: "c5", group_id: null, link_status: "accepted", billing_order: 2, comedians: melad },
+    { comedian_id: "c6", group_id: null, link_status: "accepted", billing_order: 3, comedians: bishoy },
+  ];
+  const show = toShowPost(raw({ title: "آيس سبانخ لاتيه", equal_lineup: true, show_performers: rows }))!;
+  it("image: show, club, comedians; or club, show, comedians", () => {
+    const people = ["Melad Tharwat", "Bishoy Joseph"];
+    expect(showPostHeadings(show)).toEqual({ name: "آيس سبانخ لاتيه", title: "Konafa Comedy Night", people });
+    expect(showPostHeadings(show, "act")).toEqual({ name: "Konafa Comedy Night", title: "آيس سبانخ لاتيه", people });
+  });
+  it("caption: the club is only in the Follow line, whichever name is big", () => {
+    for (const t of ["new", "save"] as const) {
+      const caption = showPostCaption(show, t);
+      expect(caption).toContain("📸 Follow @konafacomedynight\n🎤 Lineup: @melad.tharwat, @bishoojoz\n");
+      expect(caption.toLowerCase().split("konafa").length).toBe(2);
+      expect(showPostCaption(show, t, "act")).toBe(caption);
+    }
+    expect(showPostCaption(show).startsWith("📡 New on the radar:\nآيس سبانخ لاتيه\n")).toBe(true);
+  });
+  it("follows the club by name when it has no Instagram link", () => {
+    const s = { ...show, performer: { ...show.performer, instagram_url: null } };
+    expect(showPostCaption(s)).toContain("📸 Follow Konafa Comedy Night\n");
+  });
+  it("a group with no lineup that is not a club is unchanged; a club with no lineup follows the club rules", () => {
+    const only = (is_club: boolean) => toShowPost(raw({ show_performers: [{ ...rows[0], comedy_groups: { ...konafa, is_club } }] }))!;
+    expect(showPostHeadings(only(false))).toEqual({ name: "Konafa Comedy Night", title: "Ana Zay Elfol Maly" });
+    expect(showPostHeadings(only(true))).toEqual({ name: "Ana Zay Elfol Maly", title: "Konafa Comedy Night", people: [] });
   });
 });

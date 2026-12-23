@@ -175,7 +175,8 @@ Each row: date, comedian or group, show title, venue, city + flag, and a **Tour*
    - **Info column** (632px wide), column, space-between, padding 6px 0:
      - Comedian name on one line: Luckiest Guy 64px, line-height 1, uppercase; first name #FFFFFF,
        last name #FFD60A. Shrinks to fit (down to 44px, estimate characters × 0.62 × size); if it still
-       does not fit, first and last name go on two lines.
+       does not fit, first and last name go on two lines. A longer show or club name is
+       split where the two lines balance, down to 30px.
      - 10px below: show title, Nunito 800 30px #F1EAFB, line-height 1.2, at most 2 lines with "…".
        An Arabic title uses Lalezar and is wrapped by an estimate (0.5 × size per character).
      - Divider: 2px, rgba(241,234,251,0.15).
@@ -185,6 +186,14 @@ Each row: date, comedian or group, show title, venue, city + flag, and a **Tour*
        Second line, lined up under the venue name (indent 62px), gap 4: `{Area}, {City}` in Nunito 700 26px #F1EAFB
        (`{City}` alone when the venue has no area; one line with "…"). The country is not repeated (the badge shows it).
        No venue: the city goes on the first line and the country on the second.
+
+**Club shows** (Dina, 2026-12-23): the main act is a group ticked as a comedy club, or a group with comedians
+in its lineup (not a show organiser). The info column has three lines. "Show name" picked (the start):
+show name big as above, then the **club** in Luckiest Guy 40px #FFD60A uppercase, one line (shrinks to 26px), then the
+**comedians** in Nunito 700 26px #F1EAFB. Club picked: club big, show title 36px (30px on two lines when long), comedians 26px. The comedians take
+up to two lines, one when the big name has two lines or the show is Free Entry, then "+N more".
+Caption: the club is only in the Follow line (its name when it has no Instagram). It is not in the lineup or the
+hashtags, and the caption starts with the show name whichever name is big on the image.
 
 No handle, prices, "get tickets" wording, labels or pills: Comedy Radar does not sell tickets.
 
