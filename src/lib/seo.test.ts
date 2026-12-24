@@ -7,6 +7,7 @@ import {
   showPageTitle,
   PAST_SHOW_DAYS,
   BLOCKED_AI_BOTS,
+  BLOCKED_SEO_TOOL_BOTS,
   ROBOTS_DISALLOW,
   SHARE_PAGES,
   STATIC_SITEMAP,
@@ -94,13 +95,20 @@ describe("sitemap and robots", () => {
     for (const open of ["/search", "/signin", "/og/"]) expect(ROBOTS_DISALLOW.some((d) => open.startsWith(d))).toBe(false);
   });
   it("keeps crawlers off filtered List and Calendar addresses but not the bare pages", () => {
-    const blocked = (path: string) => ROBOTS_DISALLOW.some((d) => path.startsWith(d));
-    for (const path of ["/shows?in=eg", "/shows/calendar?month=2027-01&day=2027-01-05"]) expect(blocked(path)).toBe(true);
+    // Robots rules match from the start of the address, and * stands for any characters.
+    const rule = (d: string) => new RegExp("^" + d.split("*").map((p) => p.replace(/[.?+^$()[\]{}|\\]/g, "\\$&")).join(".*"));
+    const blocked = (path: string) => ROBOTS_DISALLOW.some((d) => rule(d).test(path));
+    for (const path of ["/shows?in=eg", "/shows/calendar?month=2027-01&day=2027-01-05", "/shows/city/cairo?when=week", "/shows/city/giza?page=2"])
+      expect(blocked(path)).toBe(true);
     for (const path of ["/shows", "/shows/calendar", "/shows/city/cairo", "/shows/some-show"]) expect(blocked(path)).toBe(false);
   });
   it("keeps AI training robots out but never Google or ChatGPT search", () => {
     expect(BLOCKED_AI_BOTS).toEqual(expect.arrayContaining(["GPTBot", "meta-externalagent"]));
     for (const ok of ["Googlebot", "OAI-SearchBot", "ChatGPT-User"]) expect(BLOCKED_AI_BOTS).not.toContain(ok);
+  });
+  it("keeps SEO tool robots out but never search engines (2026-12-24)", () => {
+    expect(BLOCKED_SEO_TOOL_BOTS).toContain("SERankingBacklinksBot");
+    for (const ok of ["Googlebot", "Bingbot", "DuckDuckBot", "YandexBot", "Applebot"]) expect(BLOCKED_SEO_TOOL_BOTS).not.toContain(ok);
   });
 });
 
