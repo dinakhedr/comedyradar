@@ -64,8 +64,7 @@ export async function RadarOnTour() {
     const pts = geos.map((g) => radarPoint(g!));
     countries.push({
       code,
-      // "KSA" on the radar only (Dina, 2026-12-18).
-      label: code === "SA" ? "KSA" : countryLabel(code),
+      label: countryLabel(code),
       n,
       x: (pts.reduce((a, p) => a + p.left, 0) / pts.length) * 5.6,
       y: (pts.reduce((a, p) => a + p.top, 0) / pts.length) * 5.6,
