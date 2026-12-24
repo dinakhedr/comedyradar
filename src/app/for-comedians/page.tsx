@@ -7,7 +7,7 @@ import { pageOpenGraph } from "@/lib/seo";
 
 const title = "For comedians: list your shows free";
 const description =
-  "Comedians, groups and managers: get your own page and list your shows and tours on Comedy Radar for free.";
+  "Comedians, groups and managers: get your own page and list your shows and tours on Comedy Radar for free, so fans can find your next show.";
 
 export const metadata: Metadata = {
   title,

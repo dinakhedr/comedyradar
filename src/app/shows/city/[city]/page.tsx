@@ -6,14 +6,21 @@ import { NewsletterBand } from "@/components/newsletter-band";
 import { findCity, ShowsListing, ShowsListingSkeleton } from "@/components/shows/shows-listing";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { breadcrumbJsonLd, jsonLdHtml, pageOpenGraph } from "@/lib/seo";
+import { breadcrumbJsonLd, jsonLdHtml, pageOpenGraph, fitTitle, clipText } from "@/lib/seo";
 
 export async function generateMetadata({ params }: PageProps<"/shows/city/[city]">): Promise<Metadata> {
   const city = await findCity((await params).city);
   if (!city) return { title: "City not found" };
   // Words people search for ("stand-up comedy in Cairo") lead the title (SEO task, 2026-12-18).
-  const title = `Stand-up comedy in ${city.name}: upcoming shows and tickets`;
-  const description = `Every upcoming stand-up comedy show in ${city.name}, ${city.country_name}: dates, venues, comedians and ticket links in one place.`;
+  // Kept to about 60 characters with " | Comedy Radar" (2026-12-24).
+  const title = fitTitle(
+    `Stand-up comedy in ${city.name}: shows and tickets`,
+    `Stand-up comedy shows in ${city.name}`,
+    `Stand-up comedy in ${city.name}`,
+  );
+  const description = clipText(
+    `Every upcoming stand-up comedy show in ${city.name}, ${city.country_name}: dates, venues, comedians and ticket links, all in one place on Comedy Radar.`,
+  );
   return {
     title,
     description,

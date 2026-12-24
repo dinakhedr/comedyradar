@@ -7,9 +7,9 @@ import { analyticsEnabled } from "@/lib/analytics-events";
 import { INSTAGRAM_HANDLE, INSTAGRAM_URL } from "@/lib/site";
 import { pageOpenGraph } from "@/lib/seo";
 
-const title = "Privacy policy";
+const title = "Privacy policy: how we handle your data";
 const description =
-  "How Comedy Radar collects, uses and protects information, and how cookies and analytics work.";
+  "How Comedy Radar collects, uses and protects information, how cookies and analytics work, and the choices you have about your data.";
 
 export const metadata: Metadata = {
   title,

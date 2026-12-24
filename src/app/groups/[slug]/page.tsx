@@ -27,7 +27,7 @@ import { ticketLink } from "@/lib/show-display";
 import { TrackedLink } from "@/components/analytics/tracked-link";
 import { ticketsClickEvent } from "@/lib/analytics-events";
 import { SITE_URL } from "@/lib/site";
-import { backupImage, detailOpenGraph, langOf, nameWithArabic } from "@/lib/seo";
+import { backupImage, detailOpenGraph, langOf, nameWithArabic, fitTitle, metaDescription } from "@/lib/seo";
 import { TrackView } from "@/components/page-tracker";
 import { GROUP_BORDER, GROUP_LABEL, GROUP_TONE, groupKind } from "@/lib/group-kind";
 import { pageNow } from "@/lib/page-clock";
@@ -38,11 +38,19 @@ const h2 = "font-display text-[26px] md:text-[36px]";
 export async function generateMetadata({ params }: PageProps<"/groups/[slug]">): Promise<Metadata> {
   const group = await getGroup((await params).slug);
   if (!group) return { title: "Group not found" };
-  // Spec 12: "[Group] — shows and tours"
-  const title = `${nameWithArabic(group.name, group.name_ar)}: comedy shows and tours`;
-  const description =
-    group.bio?.slice(0, 160) ??
-    `${nameWithArabic(group.name, group.name_ar)} is a comedy group${group.members.length ? ` of ${group.members.length} comedians` : ""}. Upcoming shows, tours and members.`;
+  // Spec 12: "[Group] — shows and tours", kept to about 60 characters (2026-12-24).
+  const full = nameWithArabic(group.name, group.name_ar);
+  const title = fitTitle(
+    `${full}: comedy shows and tours`,
+    `${full}: comedy shows`,
+    `${group.name}: comedy shows and tours`,
+    `${group.name}: comedy shows`,
+    group.name,
+  );
+  const description = metaDescription(
+    group.bio,
+    `${full} is a comedy group${group.members.length ? ` of ${group.members.length} comedians` : ""}. See its members and upcoming shows and tours, with dates, venues and ticket links on Comedy Radar.`,
+  );
   return {
     title,
     description,

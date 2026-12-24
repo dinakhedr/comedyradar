@@ -9,9 +9,9 @@ import { cleanPageUrl, contactHref, contactTopicOf } from "@/lib/contact";
 import { INSTAGRAM_HANDLE, INSTAGRAM_URL } from "@/lib/site";
 import { pageOpenGraph } from "@/lib/seo";
 
-const title = "Contact";
+const title = "Contact us: corrections and profile help";
 const description =
-  "Report a wrong show detail, ask to update or remove a profile, get help claiming your page, or just say hello.";
+  "Report a wrong show detail, ask to update or remove a profile, get help claiming your page, or just say hello to the Comedy Radar team.";
 
 export const metadata: Metadata = {
   title,

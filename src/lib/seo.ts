@@ -117,6 +117,49 @@ export function showPageTitle(showTitle: string, headliner: string | null | unde
   return t && !sameAsHeadliner ? `${t}: ${live}` : live;
 }
 
+/**
+ * Search title and description lengths (SEO tidy-up, 2026-12-24). Google shows about
+ * 60 characters of a title, and the layout adds " | Comedy Radar" (15), so a page's own
+ * part of the title gets 45. Descriptions read best at 120 to 160 characters.
+ */
+export const TITLE_MAX = 45;
+export const DESCRIPTION_MIN = 120;
+export const DESCRIPTION_MAX = 160;
+
+const squash = (text: string) => text.replace(/\s+/g, " ").trim();
+
+/**
+ * The first title option that fits in TITLE_MAX characters. Pass the options from
+ * fullest to shortest; when none fits, the shortest one is used as it is.
+ */
+export function fitTitle(...options: Array<string | null | undefined | false>): string {
+  const list = options.filter((o): o is string => !!o && !!o.trim()).map(squash);
+  if (!list.length) return "";
+  return list.find((t) => t.length <= TITLE_MAX) ?? list.reduce((a, b) => (b.length < a.length ? b : a));
+}
+
+/** Text cut to at most `max` characters on a word boundary, with "…" when it was cut. */
+export function clipText(text: string, max = DESCRIPTION_MAX): string {
+  const t = squash(text);
+  if (t.length <= max) return t;
+  const room = t.slice(0, max - 1);
+  const lastSpace = room.lastIndexOf(" ");
+  const cut = lastSpace > max * 0.6 ? room.slice(0, lastSpace) : room;
+  return `${cut.replace(/[\s,;:.!?\-–—(]+$/u, "")}…`;
+}
+
+/**
+ * A search description: the page's own text (bio, about) when it is long enough,
+ * otherwise that text followed by the standard sentence, cut on a word at 160.
+ */
+export function metaDescription(own: string | null | undefined, standard: string): string {
+  const text = own ? squash(own) : "";
+  if (text.length >= DESCRIPTION_MIN) return clipText(text);
+  if (!text) return clipText(standard);
+  const ended = /[.!?…]$/.test(text) ? text : `${text}.`;
+  return clipText(`${ended} ${standard}`);
+}
+
 /** "Comedy Radar" as an organisation and as a website with a search box (homepage JSON-LD). */
 export function siteJsonLd() {
   return [

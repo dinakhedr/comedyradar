@@ -24,7 +24,7 @@ import type { ShowRow } from "@/lib/data/types";
 import { audienceLine, formatLongDate, formatPrice, paragraphs, showBadges, ticketSite, timeLine } from "@/lib/show-page";
 import { SITE_URL } from "@/lib/site";
 import { joinNames } from "@/lib/show-display";
-import { detailOpenGraph, langOf, posterOrBackup, sharePath, showPageTitle } from "@/lib/seo";
+import { detailOpenGraph, langOf, posterOrBackup, sharePath, showPageTitle, fitTitle, metaDescription } from "@/lib/seo";
 import { TrackView } from "@/components/page-tracker";
 import { GROUP_LABEL, groupKind } from "@/lib/group-kind";
 import { pageNow } from "@/lib/page-clock";
@@ -39,8 +39,21 @@ export async function generateMetadata({ params }: PageProps<"/shows/[slug]">): 
   const who = show.performers[0]?.name;
   const date = formatShowDate(new Date(show.starts_at)).split(" · ")[0];
   // Spec 12, with the show's own name first: "[Show]: [Comedian] live in [City], [Date]"
-  const title = showPageTitle(show.title, who, show.city.name, date);
-  const description = show.description?.slice(0, 160) ?? `${show.title} in ${show.city.name}. Date, venue and tickets on Comedy Radar.`;
+  // Kept to about 60 characters with " | Comedy Radar" (2026-12-24): drops the date first, then the city, then the comedian.
+  const name = show.title.trim();
+  const title = fitTitle(
+    showPageTitle(show.title, who, show.city.name, date),
+    who && `${name}: ${who} in ${show.city.name}`,
+    who && `${name}: ${who}, ${date}`,
+    `${name}: ${show.city.name}, ${date}`,
+    `${name}, ${date}`,
+    name,
+  );
+  const where = show.venue?.name ? `${show.venue.name}, ${show.city.name}` : show.city.name;
+  const description = metaDescription(
+    show.description,
+    `${name}${who && name.toLowerCase() !== who.trim().toLowerCase() ? ` with ${who}` : ""} at ${where} on ${date}: showtime, directions and ticket links on Comedy Radar.`,
+  );
   return {
     title,
     description,

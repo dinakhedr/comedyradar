@@ -21,6 +21,10 @@ import {
   posterOrBackup,
   sharePath,
   siteJsonLd,
+  fitTitle,
+  clipText,
+  metaDescription,
+  TITLE_MAX,
 } from "./seo";
 
 describe("share images", () => {
@@ -153,5 +157,36 @@ describe("cityCanonicalLinkHeader", () => {
     expect(cityCanonicalLinkHeader("/shows/city/berlin/extra", site)).toBeNull();
     expect(cityCanonicalLinkHeader("/shows/city/a>b", site)).toBeNull();
     expect(cityCanonicalLinkHeader("/comedians/frankfurt", site)).toBeNull();
+  });
+});
+
+describe("title and description lengths (2026-12-24)", () => {
+  it("picks the first title option that fits, else the shortest", () => {
+    expect(fitTitle("John Achkar (جون أشقر): stand-up shows and tours", "John Achkar (جون أشقر): stand-up comedy")).toBe(
+      "John Achkar (جون أشقر): stand-up comedy",
+    );
+    expect(fitTitle("a".repeat(60), null, false, "b".repeat(50), "c".repeat(55))).toBe("b".repeat(50));
+    expect(fitTitle("Short", "Shorter")).toBe("Short");
+    expect(fitTitle("x".repeat(TITLE_MAX))).toHaveLength(TITLE_MAX);
+  });
+
+  it("cuts long text on a word and marks the cut", () => {
+    const long = "The ultimate punchlines you have been waiting for and a good night out in the heart of a comedic night, with sharp observations and well-timed comedy from four comedians.";
+    const cut = clipText(long);
+    expect(cut.length).toBeLessThanOrEqual(160);
+    expect(cut.endsWith("…")).toBe(true);
+    expect(long.startsWith(cut.slice(0, -1))).toBe(true);
+    expect(long[cut.length - 1]).toBe(" ");
+    expect(clipText("  short   text ")).toBe("short text");
+  });
+
+  it("uses long own text alone and tops up short text with the standard sentence", () => {
+    const standard = "Upcoming stand-up comedy shows, tours and podcasts, with dates, venues and ticket links, all in one place on Comedy Radar.";
+    expect(metaDescription(null, standard)).toBe(standard);
+    expect(metaDescription("Lebanese comedian", standard)).toBe(clipText(`Lebanese comedian. ${standard}`));
+    expect(metaDescription("Lebanese comedian", standard).length).toBeLessThanOrEqual(160);
+    expect(metaDescription("Funny guy!", "Short.")).toBe("Funny guy! Short.");
+    const bio = "b ".repeat(80).trim();
+    expect(metaDescription(bio, standard)).toBe(clipText(bio));
   });
 });

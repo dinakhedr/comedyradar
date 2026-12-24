@@ -7,9 +7,9 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { pageOpenGraph } from "@/lib/seo";
 
-const title = "Comedy groups in Egypt";
+const title = "Comedy and improv groups in Egypt: next shows";
 const description =
-  "Comedy groups and improv troupes: members, next shows and tours, all on Comedy Radar.";
+  "Comedy groups and improv troupes on Comedy Radar: who is in each group and their next shows and tours, with dates, venues and ticket links.";
 
 export const metadata: Metadata = {
   title,

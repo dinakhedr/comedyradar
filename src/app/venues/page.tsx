@@ -7,9 +7,9 @@ import { SiteHeader } from "@/components/site-header";
 import { VenuesListing, VenuesListingSkeleton } from "@/components/venues/venues-listing";
 import { pageOpenGraph } from "@/lib/seo";
 
-const title = "Comedy venues in Egypt";
+const title = "Comedy venues in Egypt: shows and directions";
 const description =
-  "Where stand-up comedy happens: venues, their areas and their upcoming shows, all on Comedy Radar.";
+  "Where stand-up comedy happens: every venue on Comedy Radar, its area and its upcoming shows, with dates, directions and ticket links.";
 
 export const metadata: Metadata = {
   title,

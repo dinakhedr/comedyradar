@@ -6,12 +6,13 @@ import { SiteHeader } from "@/components/site-header";
 import { INSTAGRAM_HANDLE, INSTAGRAM_URL } from "@/lib/site";
 import { pageOpenGraph } from "@/lib/seo";
 
-const title = "About";
+const title = "About Comedy Radar: Egypt's stand-up comedy guide";
 const description =
-  "Comedy Radar puts every live stand-up show in Egypt, the Middle East, Europe and the USA in one place.";
+  "Comedy Radar puts every live stand-up show in Egypt, the Middle East, Europe and the USA in one place, with dates, venues, comedians and ticket links.";
 
+// The brand is already in this title, so the layout's " | Comedy Radar" is left off.
 export const metadata: Metadata = {
-  title,
+  title: { absolute: title },
   description,
   alternates: { canonical: "/about" },
   openGraph: pageOpenGraph("about", title, description, "/about"),

@@ -4,7 +4,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { jsonLdHtml, pageOpenGraph, siteJsonLd } from "@/lib/seo";
 
 // Brand first, then the words people search for (SEO task, 2026-12-18).
-const title = "Comedy Radar Egypt: stand-up comedy shows in Cairo, Giza and Alexandria";
+const title = "Comedy Radar Egypt: stand-up comedy shows and tickets";
 const description =
   "Every stand-up comedy show in Egypt, the Middle East, Europe and the USA, in one place: dates, venues, comedians and ticket links.";
 

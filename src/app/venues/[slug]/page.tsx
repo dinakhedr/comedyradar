@@ -19,7 +19,7 @@ import { getRenamedVenueSlug, getVenue, type VenueDetail } from "@/lib/data/venu
 import { getPastShows, type PastFor } from "@/lib/data/past-shows";
 import { PastShowsSection } from "@/components/past-shows-section";
 import { SITE_URL } from "@/lib/site";
-import { backupImage, detailOpenGraph, nameWithArabic } from "@/lib/seo";
+import { backupImage, detailOpenGraph, nameWithArabic, fitTitle, clipText } from "@/lib/seo";
 import { pageNow } from "@/lib/page-clock";
 
 const container = "mx-auto max-w-[1280px] px-[18px] md:px-8";
@@ -29,8 +29,20 @@ const web = (u: string | null) => (u && /^https:\/\//i.test(u) ? u : null);
 export async function generateMetadata({ params }: PageProps<"/venues/[slug]">): Promise<Metadata> {
   const v = await venueOrRedirect((await params).slug);
   if (!v) return { title: "Venue not found" };
-  const title = `${nameWithArabic(v.name, v.name_ar)}, ${venuePlace(v.area, v.city.name)}: comedy shows`;
-  const description = `Upcoming stand-up comedy shows at ${nameWithArabic(v.name, v.name_ar)} in ${v.city.name}, with dates, directions and ticket links.`;
+  // About 60 characters with " | Comedy Radar" (2026-12-24): the area and Arabic name go first when space is short.
+  const full = nameWithArabic(v.name, v.name_ar);
+  const place = venuePlace(v.area, v.city.name);
+  const title = fitTitle(
+    `${full}, ${place}: comedy shows`,
+    `${full}, ${v.city.name}: comedy shows`,
+    `${v.name}, ${place}: comedy shows`,
+    `${v.name}, ${v.city.name}: comedy shows`,
+    `${v.name}: comedy shows`,
+    v.name,
+  );
+  const description = clipText(
+    `Upcoming stand-up comedy shows at ${full} in ${place}: dates, showtimes, directions and ticket links, all in one place on Comedy Radar.`,
+  );
   return {
     title,
     description,
