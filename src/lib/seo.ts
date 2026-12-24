@@ -208,6 +208,9 @@ export const ROBOTS_DISALLOW = [
   // the bare page, which stays open (CPU spike, 2026-12-16).
   "/shows?",
   "/shows/calendar?",
+  // Filtered city addresses (/shows/city/cairo?when=…): same endless combinations;
+  // Search Console listed 47 of them. The plain city page stays open (usage task, 2026-12-24).
+  "/shows/city/*?",
 ];
 
 /**
@@ -217,6 +220,14 @@ export const ROBOTS_DISALLOW = [
  * ChatGPT-User) are not on this list. The Vercel firewall also denies AI crawlers.
  */
 export const BLOCKED_AI_BOTS = ["GPTBot", "meta-externalagent", "CCBot", "Bytespider"];
+
+/**
+ * SEO tool robots kept off the whole site (usage task, 2026-12-24): SE Ranking's
+ * backlink robot made 1,400 of 5,700 requests in one day from a Hetzner data centre,
+ * using Vercel CPU for pages that bring no visitors. They count links for paid SEO
+ * tools; Google, Bing and other search engines are not on this list.
+ */
+export const BLOCKED_SEO_TOOL_BOTS = ["SERankingBacklinksBot", "AhrefsBot", "SemrushBot", "MJ12bot", "DotBot"];
 
 /** Fixed public pages in the sitemap: path, how often it changes and its weight. */
 export const STATIC_SITEMAP: { path: string; changeFrequency: "daily" | "weekly" | "monthly" | "yearly"; priority: number }[] = [
