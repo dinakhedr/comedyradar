@@ -93,14 +93,34 @@ export function NumberCard({ label, value, note, icon, tile, trend, compact }: {
   );
 }
 
-/** Number card with the icon tile on top, so six fit in one row (Admin > Accounts and Overview, Dina picked B, 18 Dec 2026). */
-export function TopNumberCard({ label, value, note, icon, tile }: { label: string; value: string; note?: React.ReactNode; icon: React.ReactNode; tile: string }) {
+/**
+ * Number card with the icon tile on top, so six fit in one row (Admin > Accounts, Dina picked B, 18 Dec 2026).
+ * `short` puts the number beside the icon, for a lower card (Admin > Overview, Dina, 24 Dec 2026).
+ */
+export function TopNumberCard({ label, value, note, icon, tile, short }: { label: string; value: string; note?: React.ReactNode; icon: React.ReactNode; tile: string; short?: boolean }) {
+  const iconTile = <span className={`inline-flex shrink-0 items-center justify-center text-radar-purple ${short ? "h-10 w-10 rounded-xl" : "h-11 w-11 rounded-[14px]"} ${tile}`}>{icon}</span>;
+  const title = <span className="text-sm font-bold text-radar-purple/80">{label}</span>;
+  // The display font sits high in its line, so beside the icon it is moved down to look centred.
+  const number = <span className={`font-display text-[32px] leading-none${short ? " inline-block translate-y-[5px]" : ""}`}>{value}</span>;
+  const caption = note && <span className="text-xs text-radar-purple/70">{note}</span>;
+  if (short) {
+    return (
+      <div className={`${card} flex flex-col gap-1 p-4!`}>
+        <div className="mb-1 flex items-center gap-2.5">
+          {iconTile}
+          {number}
+        </div>
+        {title}
+        {caption}
+      </div>
+    );
+  }
   return (
     <div className={`${card} flex flex-col gap-2 p-4!`}>
-      <span className={`inline-flex h-11 w-11 items-center justify-center rounded-[14px] text-radar-purple ${tile}`}>{icon}</span>
-      <span className="text-sm font-bold text-radar-purple/80">{label}</span>
-      <span className="font-display text-[32px] leading-none">{value}</span>
-      {note && <span className="text-xs text-radar-purple/70">{note}</span>}
+      {iconTile}
+      {title}
+      {number}
+      {caption}
     </div>
   );
 }

@@ -34,25 +34,35 @@ const link = "font-extrabold underline hover:text-laugh-pink";
 /** "Right now": today's numbers; the dates don't change them. */
 function RightNow({ o }: { o: OverviewNumbers }) {
   const weekGain = followerGain(o.followers_week, o.followers);
+  // Roles nobody has are left out, to keep the note short.
+  const roles = [
+    o.accounts.managers && plural(o.accounts.managers, "Manager"),
+    o.accounts.moderators && plural(o.accounts.moderators, "Moderator"),
+    o.accounts.members && plural(o.accounts.members, "Member"),
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <section aria-labelledby="right-now" className="flex flex-col gap-3">
       <h2 id="right-now" className={sectionTitle}>
         Right now <span className="font-bold tracking-normal normal-case">· today&apos;s numbers, the dates above don&apos;t change these</span>
       </h2>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4 min-[88rem]:grid-cols-7">
-        <TopNumberCard label="Upcoming shows" icon={<CalendarIcon size={22} />} tile="bg-spotlight-yellow" value={n(o.upcoming_shows)} note={`${n(o.upcoming_7)} in the next 7 days`} />
-        <TopNumberCard label="Active tours" icon={<GlobeIcon size={22} />} tile="bg-[#E6DAF7]" value={n(o.active_tours)} note="with dates still to come" />
-        <TopNumberCard label="Comedians" icon={<MicLineIcon size={22} />} tile="bg-[#FFD3E2]" value={n(o.comedians)} note={`${n(o.comedians_verified)} verified`} />
-        <TopNumberCard label="Groups & clubs" icon={<PeopleIcon size={22} />} tile="bg-[#DDF5E5]" value={n(o.groups)} note={`${plural(o.clubs, "club")} · ${plural(o.organisers, "organiser")}`} />
-        <TopNumberCard label="Venues" icon={<PinIcon size={22} />} tile="bg-[#C9B0F2]" value={n(o.venues)} note={`in ${plural(o.venue_cities, "city", "cities")}`} />
+        <TopNumberCard short label="Upcoming shows" icon={<CalendarIcon size={22} />} tile="bg-spotlight-yellow" value={n(o.upcoming_shows)} note={`${n(o.upcoming_7)} in the next 7 days`} />
+        <TopNumberCard short label="Active tours" icon={<GlobeIcon size={22} />} tile="bg-[#E6DAF7]" value={n(o.active_tours)} note="with dates still to come" />
+        <TopNumberCard short label="Comedians" icon={<MicLineIcon size={22} />} tile="bg-[#FFD3E2]" value={n(o.comedians)} note={`${n(o.comedians_verified)} verified`} />
+        <TopNumberCard short label="Groups & clubs" icon={<PeopleIcon size={22} />} tile="bg-[#DDF5E5]" value={n(o.groups)} note={`${plural(o.clubs, "club")} · ${plural(o.organisers, "organiser")}`} />
+        <TopNumberCard short label="Venues" icon={<PinIcon size={22} />} tile="bg-[#C9B0F2]" value={n(o.venues)} note={`in ${plural(o.venue_cities, "city", "cities")}`} />
         <TopNumberCard
+          short
           label="Accounts"
           icon={<UserIcon size={22} />}
           tile="bg-[#FFF1B8]"
           value={n(o.accounts.total)}
-          note={`${plural(o.accounts.managers, "Manager")} · ${plural(o.accounts.moderators, "Moderator")} · ${plural(o.accounts.members, "Member")}`}
+          note={roles}
         />
         <TopNumberCard
+          short
           label="Followers"
           icon={<InstagramIcon size={22} />}
           tile="bg-[#FFD3E2]"
@@ -86,6 +96,7 @@ function InPeriod({ o, period, r }: { o: OverviewNumbers; period: Period; r: Ret
       </h2>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 xl:grid-cols-6">
         <TopNumberCard
+          short
           label="People"
           icon={<PeopleIcon size={22} />}
           tile="bg-[#DDF5E5]"
@@ -100,6 +111,7 @@ function InPeriod({ o, period, r }: { o: OverviewNumbers; period: Period; r: Ret
           }
         />
         <TopNumberCard
+          short
           label="Page views"
           icon={<EyeIcon size={22} />}
           tile="bg-[#E6DAF7]"
@@ -114,6 +126,7 @@ function InPeriod({ o, period, r }: { o: OverviewNumbers; period: Period; r: Ret
           }
         />
         <TopNumberCard
+          short
           label="Ticket clicks"
           icon={<TicketIcon size={22} />}
           tile="bg-[#FFD3E2]"
@@ -128,6 +141,7 @@ function InPeriod({ o, period, r }: { o: OverviewNumbers; period: Period; r: Ret
           }
         />
         <TopNumberCard
+          short
           label="Spotlight clicks"
           icon={<StarIcon size={22} />}
           tile="bg-spotlight-yellow"
@@ -142,6 +156,7 @@ function InPeriod({ o, period, r }: { o: OverviewNumbers; period: Period; r: Ret
           }
         />
         <TopNumberCard
+          short
           label="New followers"
           icon={<InstagramIcon size={22} />}
           tile="bg-[#FFD3E2]"
@@ -156,6 +171,7 @@ function InPeriod({ o, period, r }: { o: OverviewNumbers; period: Period; r: Ret
           }
         />
         <TopNumberCard
+          short
           label="New accounts"
           icon={<UserIcon size={22} />}
           tile="bg-[#FFF1B8]"
