@@ -133,6 +133,32 @@ export async function getOverviewNumbers(from: string, to: string): Promise<Over
   return (data ?? null) as OverviewNumbers | null;
 }
 
+/** The Overview "Listings" cards: counts for the chosen dates, or the whole site without dates. */
+export type OverviewListings = {
+  shows: number;
+  shows_upcoming: number;
+  tours: number;
+  tours_active: number;
+  comedians: number;
+  comedians_total: number;
+  verified: number;
+  groups: number;
+  groups_total: number;
+  clubs: number;
+  organisers: number;
+  venues: number;
+  venues_total: number;
+  cities: number;
+};
+
+export async function getOverviewListings(range: { from: string; to: string } | null): Promise<OverviewListings | null> {
+  await requireSuperAdmin();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_overview_listings", { p_from: range?.from ?? null, p_to: range?.to ?? null });
+  if (error) console.error("admin_overview_listings", error.message);
+  return (data ?? null) as OverviewListings | null;
+}
+
 type AttentionList<T> = { count: number; items: T[] };
 /** Admin Overview "Needs attention" cards. */
 export type Attention = {

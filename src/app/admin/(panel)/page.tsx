@@ -3,11 +3,11 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
 import { PeriodPicker } from "@/components/admin/period-picker";
-import { card } from "@/components/dashboard/ui";
-import { SaveIcon } from "@/components/icons";
-import { emptySlides, followerGain, gainText, instagramProblem, plural, problemCount } from "@/lib/admin-overview";
+import { card, TopNumberCard } from "@/components/dashboard/ui";
+import { CalendarIcon, EyeIcon, GlobeIcon, InstagramIcon, MicLineIcon, PeopleIcon, PinIcon, SaveIcon, StarIcon, TicketIcon, UserIcon } from "@/components/icons";
+import { emptySlides, followerGain, instagramProblem, plural, problemCount } from "@/lib/admin-overview";
 import { formatShowDate } from "@/lib/dates";
-import { getAttention, getOverviewNumbers, type Attention, type OverviewNumbers, type QueueItem } from "@/lib/data/admin";
+import { getAttention, getOverviewListings, getOverviewNumbers, type Attention, type OverviewListings, type OverviewNumbers, type QueueItem } from "@/lib/data/admin";
 import { cairoToday, dayLabel, parsePeriod, PEOPLE_SINCE, periodHref, periodLabel, periodRange, type Period } from "@/lib/insights";
 import { instagramConnected } from "@/lib/instagram-server";
 
@@ -31,159 +31,160 @@ const n = (v: number) => v.toLocaleString("en");
 const sectionTitle = "text-xs font-extrabold tracking-[1.5px] text-radar-purple/70 uppercase";
 const link = "font-extrabold underline hover:text-laugh-pink";
 
-function Tile({ label, value, note }: { label: string; value: string; note?: ReactNode }) {
-  return (
-    <div className={`${card} flex flex-col gap-1`}>
-      <span className="text-sm font-bold text-radar-purple/75">{label}</span>
-      <span className="font-display text-[30px] leading-none md:text-[36px]">{value}</span>
-      {note && <span className="text-xs text-radar-purple/70">{note}</span>}
-    </div>
-  );
-}
+/** "+5", or "0" when nothing was added. */
+const added = (v: number) => (v > 0 ? `+${n(v)}` : n(v));
 
-/** "Right now": today's numbers; the dates don't change them. */
-function RightNow({ o }: { o: OverviewNumbers }) {
-  const weekGain = followerGain(o.followers_week, o.followers);
+function NumbersRow({ id, title, dates, className, children }: { id: string; title: string; dates: string; className: string; children: ReactNode }) {
   return (
-    <section aria-labelledby="right-now" className="flex flex-col gap-3">
-      <h2 id="right-now" className={sectionTitle}>
-        Right now <span className="font-bold tracking-normal normal-case">· today&apos;s numbers, the dates above don&apos;t change these</span>
+    <section aria-labelledby={id} className="flex flex-col gap-3">
+      <h2 id={id} className={sectionTitle}>
+        {title} <span className="font-bold tracking-normal normal-case">· {dates}</span>
       </h2>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4 xl:grid-cols-7">
-        <Tile label="Upcoming shows" value={n(o.upcoming_shows)} note={`${n(o.upcoming_7)} in the next 7 days`} />
-        <Tile label="Active tours" value={n(o.active_tours)} note="with dates still to come" />
-        <Tile label="Comedians" value={n(o.comedians)} note={`${n(o.comedians_verified)} verified`} />
-        <Tile label="Groups & clubs" value={n(o.groups)} note={`${plural(o.clubs, "club")} · ${plural(o.organisers, "organiser")}`} />
-        <Tile label="Venues" value={n(o.venues)} note={`in ${plural(o.venue_cities, "city", "cities")}`} />
-        <Tile
-          label="Accounts"
-          value={n(o.accounts.total)}
-          note={`${plural(o.accounts.managers, "Manager")} · ${plural(o.accounts.moderators, "Moderator")} · ${plural(o.accounts.members, "Member")}`}
-        />
-        <Tile
-          label="Instagram followers"
-          value={o.followers === null ? "–" : n(o.followers)}
-          note={
-            weekGain === null ? (
-              "@comedy_radar"
-            ) : (
-              <>
-                <strong className={weekGain > 0 ? "text-[#157A3F]" : weekGain < 0 ? "text-[#D12A1F]" : ""}>{gainText(weekGain)}</strong> in the last 7 days
-              </>
-            )
-          }
-        />
-      </div>
+      <div className={`grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 ${className}`}>{children}</div>
     </section>
   );
 }
 
-/** "In this period": numbers for the chosen dates, each with a link to its details. */
-function InPeriod({ o, period, r }: { o: OverviewNumbers; period: Period; r: ReturnType<typeof periodRange> }) {
+/**
+ * "Listings": shows and tours taking place in the chosen dates, and comedians, groups and
+ * venues added in them. All time shows the whole site.
+ */
+function Listings({ l, all, dates }: { l: OverviewListings; all: boolean; dates: string }) {
+  return (
+    <NumbersRow id="listings" title="Listings" dates={dates} className="xl:grid-cols-5">
+      <TopNumberCard short label="Shows" icon={<CalendarIcon size={22} />} tile="bg-spotlight-yellow" value={n(l.shows)} note={all ? `${n(l.shows_upcoming)} still to come` : "taking place in these dates"} />
+      <TopNumberCard short label="Tours" icon={<GlobeIcon size={22} />} tile="bg-[#E6DAF7]" value={n(l.tours)} note={all ? `${n(l.tours_active)} with dates still to come` : "with a show in these dates"} />
+      <TopNumberCard
+        short
+        label={all ? "Comedians" : "New comedians"}
+        icon={<MicLineIcon size={22} />}
+        tile="bg-[#FFD3E2]"
+        value={all ? n(l.comedians) : added(l.comedians)}
+        note={all ? `${n(l.verified)} verified` : `${n(l.comedians_total)} in total`}
+      />
+      <TopNumberCard
+        short
+        label={all ? "Groups & clubs" : "New groups & clubs"}
+        icon={<PeopleIcon size={22} />}
+        tile="bg-[#DDF5E5]"
+        value={all ? n(l.groups) : added(l.groups)}
+        note={all ? `${plural(l.clubs, "club")} · ${plural(l.organisers, "organiser")}` : `${n(l.groups_total)} in total`}
+      />
+      <TopNumberCard
+        short
+        label={all ? "Venues" : "New venues"}
+        icon={<PinIcon size={22} />}
+        tile="bg-[#C9B0F2]"
+        value={all ? n(l.venues) : added(l.venues)}
+        note={all ? `in ${plural(l.cities, "city", "cities")}` : `${n(l.venues_total)} in total`}
+      />
+    </NumbersRow>
+  );
+}
+
+/** "Audience": visits, clicks, followers and accounts for the chosen dates, each with a link to its details. */
+function Audience({ o, period, r, dates }: { o: OverviewNumbers; period: Period; r: ReturnType<typeof periodRange>; dates: string }) {
   const insights = (hash = "") => periodHref("/admin/insights", period, {}, hash);
+  const all = period.key === "all";
   const gain = followerGain(o.followers_start, o.followers_end);
   // Spotlight clicks are kept per day only since the upgrade; All time adds up every placement instead.
-  const spot = period.key === "all" ? o.spotlight_clicks_total : o.spotlight_clicks;
-  const spotNote = period.key !== "all" && r.from < o.spotlight_daily_since ? `Counted by day since ${dayLabel(o.spotlight_daily_since)} · ` : "";
+  const spot = all ? o.spotlight_clicks_total : o.spotlight_clicks;
+  const spotNote = !all && r.from < o.spotlight_daily_since ? `Counted by day since ${dayLabel(o.spotlight_daily_since)} · ` : "On the homepage slides · ";
+  // Roles nobody has are left out, to keep the note short.
+  const roles = [
+    o.accounts.managers && plural(o.accounts.managers, "Manager"),
+    o.accounts.moderators && plural(o.accounts.moderators, "Moderator"),
+    o.accounts.members && plural(o.accounts.members, "Member"),
+  ]
+    .filter(Boolean)
+    .map((role) => `${role} · `)
+    .join("");
+  const more = (href: string, text: string) => (
+    <Link href={href} className="underline">
+      {text}
+    </Link>
+  );
   return (
-    <section aria-labelledby="in-period" className="flex flex-col gap-3">
-      <h2 id="in-period" className={sectionTitle}>
-        In this period <span className="font-bold tracking-normal normal-case">· {periodLabel(period, r)}</span>
-      </h2>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 xl:grid-cols-6">
-        <Tile
-          label="People"
-          value={n(o.people)}
-          note={
-            <>
-              {r.from < PEOPLE_SINCE ? `Counted since ${dayLabel(PEOPLE_SINCE)} · ` : "Visitors each day, added up · "}
-              <Link href={insights()} className="underline">
-                details
-              </Link>
-            </>
-          }
-        />
-        <Tile
-          label="Page views"
-          value={n(o.views)}
-          note={
-            <>
-              Shows, comedians, groups, tours ·{" "}
-              <Link href={insights("per-day")} className="underline">
-                details
-              </Link>
-            </>
-          }
-        />
-        <Tile
-          label="Ticket clicks"
-          value={n(o.clicks)}
-          note={
-            <>
-              Sent to ticket sites ·{" "}
-              <Link href={insights("ticket-sites")} className="underline">
-                by site
-              </Link>
-            </>
-          }
-        />
-        <Tile
-          label="Spotlight clicks"
-          value={n(spot)}
-          note={
-            <>
-              {spotNote || "On the homepage slides · "}
-              <Link href="/admin/spotlight" className="underline">
-                Spotlight
-              </Link>
-            </>
-          }
-        />
-        <Tile
-          label="New followers"
-          value={gain === null ? "–" : `${gain > 0 ? "+" : ""}${n(gain)}`}
-          note={
-            <>
-              On Instagram ·{" "}
-              <Link href={insights("instagram")} className="underline">
-                chart
-              </Link>
-            </>
-          }
-        />
-        <Tile
-          label="New accounts"
-          value={n(o.new_accounts)}
-          note={
-            <>
-              Sign-ups ·{" "}
-              <Link href="/admin/accounts" className="underline">
-                accounts
-              </Link>
-            </>
-          }
-        />
-      </div>
-    </section>
+    <NumbersRow id="audience" title="Audience" dates={dates} className="xl:grid-cols-6">
+      <TopNumberCard
+        short
+        label="People"
+        icon={<PeopleIcon size={22} />}
+        tile="bg-[#DDF5E5]"
+        value={n(o.people)}
+        note={
+          <>
+            {r.from < PEOPLE_SINCE ? `Counted since ${dayLabel(PEOPLE_SINCE)} · ` : "Visitors each day, added up · "}
+            {more(insights(), "details")}
+          </>
+        }
+      />
+      <TopNumberCard short label="Page views" icon={<EyeIcon size={22} />} tile="bg-[#E6DAF7]" value={n(o.views)} note={<>Shows, comedians, groups, tours · {more(insights("per-day"), "details")}</>} />
+      <TopNumberCard short label="Ticket clicks" icon={<TicketIcon size={22} />} tile="bg-[#FFD3E2]" value={n(o.clicks)} note={<>Sent to ticket sites · {more(insights("ticket-sites"), "by site")}</>} />
+      <TopNumberCard
+        short
+        label="Spotlight clicks"
+        icon={<StarIcon size={22} />}
+        tile="bg-spotlight-yellow"
+        value={n(spot)}
+        note={
+          <>
+            {spotNote}
+            {more("/admin/spotlight", "Spotlight")}
+          </>
+        }
+      />
+      <TopNumberCard
+        short
+        label={all ? "Followers" : "New followers"}
+        icon={<InstagramIcon size={22} />}
+        tile="bg-[#FFD3E2]"
+        value={all ? (o.followers === null ? "–" : n(o.followers)) : gain === null ? "–" : added(gain)}
+        note={
+          <>
+            {all || o.followers === null ? "On Instagram · " : `${n(o.followers)} on Instagram now · `}
+            {more(insights("instagram"), "chart")}
+          </>
+        }
+      />
+      <TopNumberCard
+        short
+        label={all ? "Accounts" : "New accounts"}
+        icon={<UserIcon size={22} />}
+        tile="bg-[#FFF1B8]"
+        value={all ? n(o.accounts.total) : added(o.new_accounts)}
+        note={
+          <>
+            {all ? roles : `${n(o.accounts.total)} in total · `}
+            {more("/admin/accounts", "accounts")}
+          </>
+        }
+      />
+    </NumbersRow>
   );
 }
 
-/** One Needs attention card: pink top when something needs fixing, green with a tick when all is well. */
+/**
+ * One Needs attention card: the title on its own coloured strip (Dina picked A, 24 Dec 2026), pink
+ * when something needs fixing, green with a tick below when all is well.
+ */
 function AttentionCard({ title, count, ok, children }: { title: string; count: number | string; ok: string | false; children?: ReactNode }) {
   return (
-    <section className={`${card} flex flex-col gap-2 border-t-[5px] ${ok ? "border-[#157A3F]" : "border-laugh-pink"}`}>
-      <div className="flex items-center gap-2">
-        <h3 className="flex-1 text-lg font-extrabold">{title}</h3>
-        <span className={`min-w-8 rounded-full px-2 text-center text-sm font-extrabold ${ok ? "bg-lavender" : "bg-laugh-pink text-white"}`}>{count}</span>
+    <section className="flex flex-col overflow-hidden rounded-card bg-white">
+      <div className={`flex items-center gap-2 px-4 py-3 md:px-6 ${ok ? "bg-[#DDF5E5]" : "bg-[#FFD3E2]"}`}>
+        <h3 className="min-w-0 flex-1 text-lg leading-snug font-extrabold">{title}</h3>
+        <span className={`min-w-8 shrink-0 rounded-full px-2 text-center text-sm font-extrabold ${ok ? "bg-white" : "bg-laugh-pink"}`}>{count}</span>
       </div>
-      {ok ? (
-        <p className="flex items-center gap-1.5 text-sm font-bold text-[#157A3F]">
-          <SaveIcon size={16} />
-          {ok}
-        </p>
-      ) : (
-        children
-      )}
+      <div className="flex flex-col gap-2 px-4 pt-3 pb-4 md:px-6 md:pb-5">
+        {ok ? (
+          <p className="flex items-center gap-1.5 text-sm font-bold text-[#157A3F]">
+            <SaveIcon size={16} />
+            {ok}
+          </p>
+        ) : (
+          children
+        )}
+      </div>
     </section>
   );
 }
@@ -215,7 +216,7 @@ function NeedsAttention({ a, igProblem }: { a: Attention; igProblem: string | nu
         <h2 id="attention" className="font-display text-[26px] leading-none md:text-[30px]">
           NEEDS ATTENTION
         </h2>
-        <span className={`rounded-full px-3 py-0.5 text-sm font-extrabold ${problems ? "bg-laugh-pink text-white" : "bg-[#157A3F] text-white"}`}>
+        <span className={`rounded-full px-3 py-0.5 text-sm font-extrabold ${problems ? "bg-laugh-pink" : "bg-[#157A3F] text-white"}`}>
           {problems ? plural(problems, "thing") : "All good"}
         </span>
       </div>
@@ -229,7 +230,7 @@ function NeedsAttention({ a, igProblem }: { a: Attention; igProblem: string | nu
                   key={q.type}
                   name={QUEUE_LABELS[q.type]}
                   note={q.oldest ? `oldest ${ago(q.oldest)}` : undefined}
-                  action={<span className="rounded-full bg-laugh-pink px-2 text-xs font-extrabold text-white">{q.count}</span>}
+                  action={<span className="rounded-full bg-laugh-pink px-2 text-xs font-extrabold">{q.count}</span>}
                 />
               ))}
           </Rows>
@@ -337,15 +338,17 @@ async function Content({ searchParams }: { searchParams: PageProps<"/admin">["se
   const today = cairoToday();
   const period = parsePeriod(sp, today);
   const r = periodRange(period, today);
-  const [o, a] = await Promise.all([getOverviewNumbers(r.from, r.to), getAttention()]);
-  if (!o || !a) return <p className={card}>The overview could not be loaded. Please reload the page.</p>;
+  const all = period.key === "all";
+  const dates = periodLabel(period, r);
+  const [l, o, a] = await Promise.all([getOverviewListings(all ? null : r), getOverviewNumbers(r.from, r.to), getAttention()]);
+  if (!l || !o || !a) return <p className={card}>The overview could not be loaded. Please reload the page.</p>;
   const igProblem = instagramProblem(a.instagram, instagramConnected(), new Date(), today);
 
   return (
     <>
       <PeriodPicker period={period} range={r} base="/admin" today={today} />
-      <RightNow o={o} />
-      <InPeriod o={o} period={period} r={r} />
+      <Listings l={l} all={all} dates={dates} />
+      <Audience o={o} period={period} r={r} dates={dates} />
       <NeedsAttention a={a} igProblem={igProblem} />
     </>
   );

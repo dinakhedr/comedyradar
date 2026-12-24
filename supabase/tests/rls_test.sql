@@ -1103,6 +1103,7 @@ set local request.jwt.claim.aal = '';
 select pg_temp.check(public.admin_ticket_sites() is null, 'only the super admin sees ticket clicks per site');
 select pg_temp.check(public.admin_ticket_sites_range(current_date - 30, current_date) is null
                      and public.admin_overview_numbers(current_date - 30, current_date) is null
+                     and public.admin_overview_listings() is null
                      and public.admin_attention() is null,
   'only the super admin sees the Overview numbers, Needs attention and ticket sites by date');
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
@@ -1121,6 +1122,21 @@ select pg_temp.check((select (n ->> 'clicks')::int = 2 and (n -> 'accounts' ->> 
   'the super admin sees the Overview numbers for the chosen dates');
 select pg_temp.check(public.admin_overview_numbers(current_date, current_date - 1) is null,
   'reversed dates give no Overview numbers');
+select pg_temp.check((select (n ->> 'shows')::int >= 1 and (n ->> 'comedians') = (n ->> 'comedians_total')
+                             and (n ->> 'venues') = (n ->> 'venues_total')
+                      from (select public.admin_overview_listings() as n) x),
+  'the Overview listings without dates count the whole site');
+select pg_temp.check((select (n ->> 'shows')::int = 0 and (n ->> 'tours')::int = 0 and (n ->> 'comedians')::int = 0
+                             and (n ->> 'venues')::int = 0 and (n ->> 'comedians_total')::int >= 1
+                      from (select public.admin_overview_listings('2001-01-01', '2001-01-31') as n) x),
+  'the Overview listings follow the chosen dates');
+select pg_temp.check((select (n ->> 'comedians') = (n ->> 'comedians_total') and (n ->> 'groups') = (n ->> 'groups_total')
+                             and (n ->> 'venues') = (n ->> 'venues_total') and (n ->> 'venues_total')::int >= 1
+                      from (select public.admin_overview_listings(current_date - 1, current_date + 1) as n) x),
+  'comedians, groups and venues added in the chosen dates are counted');
+select pg_temp.check(public.admin_overview_listings(current_date, current_date - 1) is null
+                     and public.admin_overview_listings(current_date, null) is null,
+  'reversed or half-filled dates give no Overview listings');
 select pg_temp.check((select jsonb_typeof(a -> 'queue') = 'array' and (a -> 'no_poster' ->> 'count') is not null
                              and (a -> 'errors' ->> 'count') is not null
                       from (select public.admin_attention() as a) x),
