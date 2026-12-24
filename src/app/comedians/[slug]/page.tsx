@@ -27,7 +27,7 @@ import { whenRange } from "@/lib/dates";
 import { comedianShowBadge, hasShowBetween, tourLabel } from "@/lib/profile-page";
 import { paragraphs } from "@/lib/show-page";
 import { SITE_URL } from "@/lib/site";
-import { backupImage, detailOpenGraph, nameWithArabic } from "@/lib/seo";
+import { backupImage, detailOpenGraph, nameWithArabic, fitTitle, metaDescription } from "@/lib/seo";
 import { TrackView } from "@/components/page-tracker";
 import { pageNow } from "@/lib/page-clock";
 
@@ -37,8 +37,19 @@ const h2 = "font-display text-[26px] md:text-[36px]";
 export async function generateMetadata({ params }: PageProps<"/comedians/[slug]">): Promise<Metadata> {
   const c = await getComedian((await params).slug);
   if (!c) return { title: "Comedian not found" };
-  const title = `${nameWithArabic(c.name, c.name_ar)}: stand-up shows, tours and podcasts`;
-  const description = c.bio?.slice(0, 160) ?? `${nameWithArabic(c.name, c.name_ar)}: upcoming stand-up comedy shows, tours and podcasts on Comedy Radar.`;
+  // Titles of about 60 characters with " | Comedy Radar"; the Arabic name stays when it fits (2026-12-24).
+  const full = nameWithArabic(c.name, c.name_ar);
+  const title = fitTitle(
+    `${full}: stand-up shows and tours`,
+    `${full}: stand-up comedy`,
+    `${c.name}: stand-up shows and tours`,
+    `${c.name}: stand-up comedy`,
+    c.name,
+  );
+  const description = metaDescription(
+    c.bio,
+    `${full}: upcoming stand-up comedy shows, tours and podcasts, with dates, venues and ticket links, all on Comedy Radar.`,
+  );
   return {
     title,
     description,

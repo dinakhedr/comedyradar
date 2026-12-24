@@ -14,7 +14,7 @@ import { TourDates } from "@/components/tour/tour-dates";
 import { getMoreTours, getTour, type TourDetail } from "@/lib/data/tour";
 import { paragraphs } from "@/lib/show-page";
 import { SITE_URL } from "@/lib/site";
-import { detailOpenGraph, langOf, posterOrBackup } from "@/lib/seo";
+import { detailOpenGraph, langOf, posterOrBackup, fitTitle, metaDescription } from "@/lib/seo";
 import { shortDate, splitDates, tourStats, tourZoneLabel } from "@/lib/tour-page";
 import { TrackView } from "@/components/page-tracker";
 import { GROUP_LABEL, GROUP_TAG, GROUP_TONE, groupKind } from "@/lib/group-kind";
@@ -26,10 +26,18 @@ const h2 = "font-display text-[24px] md:text-[40px]";
 export async function generateMetadata({ params }: PageProps<"/tours/[slug]">): Promise<Metadata> {
   const tour = await getTour((await params).slug);
   if (!tour) return { title: "Tour not found" };
-  // Spec 12: "[Tour name] — all dates"
-  const title = `${tour.name} — all dates`;
-  const description =
-    tour.description?.slice(0, 160) ?? `${tour.owner.name} on tour: every date, city and ticket link for ${tour.name}.`;
+  // Spec 12: "[Tour name] — all dates", kept to about 60 characters (2026-12-24).
+  const name = tour.name.trim();
+  const title = fitTitle(
+    `${name} by ${tour.owner.name}: tour dates`,
+    `${name}: tour dates and tickets`,
+    `${name}: all dates`,
+    name,
+  );
+  const description = metaDescription(
+    tour.description,
+    `${tour.owner.name} on tour with ${name}: every date, city, venue and ticket link in one place on Comedy Radar.`,
+  );
   return {
     title,
     description,

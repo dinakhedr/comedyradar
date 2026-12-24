@@ -6,7 +6,7 @@ import { SiteHeader } from "@/components/site-header";
 import { FAQ } from "@/lib/faq";
 import { pageOpenGraph } from "@/lib/seo";
 
-const title = "FAQ";
+const title = "FAQ: comedy shows, tickets and listings";
 const description =
   "Answers about finding comedy shows in Egypt, tickets, listing your shows, claiming your profile and asking for corrections.";
 

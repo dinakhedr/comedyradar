@@ -7,9 +7,9 @@ import { SiteHeader } from "@/components/site-header";
 import { ToursListing, ToursListingSkeleton } from "@/components/tours/tours-listing";
 import { pageOpenGraph } from "@/lib/seo";
 
-const title = "Comedy tours: Egyptian comedians on tour and visiting acts";
+const title = "Comedy tours: Egyptian and visiting comedians";
 const description =
-  "Every comedy tour on the radar: Egyptian comedians and groups on tour abroad, and visiting comedians touring Egypt. Dates, cities and tickets.";
+  "Every comedy tour on the radar: Egyptian comedians and groups on tour around the world, and visiting comedians touring Egypt. Dates, cities and tickets.";
 
 export const metadata: Metadata = {
   title,

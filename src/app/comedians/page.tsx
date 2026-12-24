@@ -7,9 +7,9 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { pageOpenGraph } from "@/lib/seo";
 
-const title = "Stand-up comedians in Egypt";
+const title = "Stand-up comedians in Egypt: shows and tours";
 const description =
-  "Every comedian on Comedy Radar: upcoming shows, tours, podcasts and the groups they perform with.";
+  "Every comedian on Comedy Radar: upcoming shows, tours, podcasts and the groups they perform with. Find your favourites and never miss their next show.";
 
 export const metadata: Metadata = {
   title,

@@ -7,9 +7,9 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { pageOpenGraph } from "@/lib/seo";
 
-const title = "Stand-up comedy shows in Egypt: dates and tickets";
+const title = "Stand-up comedy shows and tickets in Egypt";
 const description =
-  "Every upcoming stand-up comedy show in Egypt, the Middle East, Europe and the USA. Filter by date, city and comedian.";
+  "Every upcoming stand-up comedy show in Egypt, the Middle East, Europe and the USA. Filter by date, city and comedian, and find ticket links.";
 
 export const metadata: Metadata = {
   title,
