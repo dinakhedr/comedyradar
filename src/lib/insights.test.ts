@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calendarRange, addDays, cairoToday, chartStart, SITE_START, change, clickRate, DATA_START, dayLabel, fillDays, parsePeriod, periodHref, periodLabel, periodRange, sumDays, weekStart } from "./insights";
+import { addDays, cairoToday, chartStart, SITE_START, change, clickRate, DATA_START, dayLabel, fillDays, parsePeriod, periodHref, periodLabel, periodRange, sumDays, weekStart } from "./insights";
 
 describe("periods", () => {
   const today = "2026-12-09"; // a Wednesday
@@ -139,18 +139,5 @@ describe("chartStart", () => {
   it("never starts a chart before the site went public", () => {
     expect(chartStart("2026-11-08")).toBe(SITE_START);
     expect(chartStart("2026-12-01")).toBe("2026-12-01");
-  });
-});
-
-describe("calendarRange", () => {
-  it("covers the whole week, month and year, not only up to today", () => {
-    expect(calendarRange({ key: "week" }, "2026-12-24")).toEqual({ from: "2026-12-19", to: "2026-12-25" });
-    expect(calendarRange({ key: "month" }, "2026-12-24")).toEqual({ from: "2026-12-01", to: "2026-12-31" });
-    expect(calendarRange({ key: "month" }, "2027-02-10")).toEqual({ from: "2027-02-01", to: "2027-02-28" });
-    expect(calendarRange({ key: "year" }, "2026-12-24")).toEqual({ from: "2026-01-01", to: "2026-12-31" });
-  });
-  it("keeps picked dates and has no limits for All time", () => {
-    expect(calendarRange({ key: "custom", from: "2026-12-02", to: "2026-12-05" }, "2026-12-24")).toEqual({ from: "2026-12-02", to: "2026-12-05" });
-    expect(calendarRange({ key: "all" }, "2026-12-24")).toBeNull();
   });
 });

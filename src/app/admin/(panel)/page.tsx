@@ -8,7 +8,7 @@ import { CalendarIcon, EyeIcon, GlobeIcon, InstagramIcon, MicLineIcon, PeopleIco
 import { emptySlides, followerGain, instagramProblem, plural, problemCount } from "@/lib/admin-overview";
 import { formatShowDate } from "@/lib/dates";
 import { getAttention, getOverviewListings, getOverviewNumbers, type Attention, type OverviewListings, type OverviewNumbers, type QueueItem } from "@/lib/data/admin";
-import { cairoToday, calendarRange, dayLabel, parsePeriod, PEOPLE_SINCE, periodHref, periodLabel, periodRange, type Period } from "@/lib/insights";
+import { cairoToday, dayLabel, parsePeriod, PEOPLE_SINCE, periodHref, periodLabel, periodRange, type Period } from "@/lib/insights";
 import { instagramConnected } from "@/lib/instagram-server";
 
 export const metadata: Metadata = { title: "Overview" };
@@ -49,12 +49,10 @@ function NumbersRow({ id, title, dates, className, children }: { id: string; tit
  * "Listings": shows and tours taking place in the chosen dates, and comedians, groups and
  * venues added in them. All time shows the whole site.
  */
-function Listings({ l, range }: { l: OverviewListings; range: { from: string; to: string } | null }) {
-  const all = range === null;
-  const dates = !range ? "All time" : range.from === range.to ? dayLabel(range.from) : `${dayLabel(range.from)} – ${dayLabel(range.to)}`;
+function Listings({ l, all, dates }: { l: OverviewListings; all: boolean; dates: string }) {
   return (
     <NumbersRow id="listings" title="Listings" dates={dates} className="xl:grid-cols-5">
-      <TopNumberCard short label="Shows" icon={<CalendarIcon size={22} />} tile="bg-spotlight-yellow" value={n(l.shows)} note={`${n(l.shows_upcoming)} still to come`} />
+      <TopNumberCard short label="Shows" icon={<CalendarIcon size={22} />} tile="bg-spotlight-yellow" value={n(l.shows)} note={all ? `${n(l.shows_upcoming)} still to come` : "taking place in these dates"} />
       <TopNumberCard short label="Tours" icon={<GlobeIcon size={22} />} tile="bg-[#E6DAF7]" value={n(l.tours)} note={all ? `${n(l.tours_active)} with dates still to come` : "with a show in these dates"} />
       <TopNumberCard
         short
@@ -85,7 +83,7 @@ function Listings({ l, range }: { l: OverviewListings; range: { from: string; to
 }
 
 /** "Audience": visits, clicks, followers and accounts for the chosen dates, each with a link to its details. */
-function Audience({ o, period, r }: { o: OverviewNumbers; period: Period; r: ReturnType<typeof periodRange> }) {
+function Audience({ o, period, r, dates }: { o: OverviewNumbers; period: Period; r: ReturnType<typeof periodRange>; dates: string }) {
   const insights = (hash = "") => periodHref("/admin/insights", period, {}, hash);
   const all = period.key === "all";
   const gain = followerGain(o.followers_start, o.followers_end);
@@ -107,7 +105,7 @@ function Audience({ o, period, r }: { o: OverviewNumbers; period: Period; r: Ret
     </Link>
   );
   return (
-    <NumbersRow id="audience" title="Audience" dates={periodLabel(period, r)} className="xl:grid-cols-6">
+    <NumbersRow id="audience" title="Audience" dates={dates} className="xl:grid-cols-6">
       <TopNumberCard
         short
         label="People"
@@ -166,22 +164,27 @@ function Audience({ o, period, r }: { o: OverviewNumbers; period: Period; r: Ret
   );
 }
 
-/** One Needs attention card: pink top when something needs fixing, green with a tick when all is well. */
+/**
+ * One Needs attention card: the title on its own coloured strip (Dina picked A, 24 Dec 2026), pink
+ * when something needs fixing, green with a tick below when all is well.
+ */
 function AttentionCard({ title, count, ok, children }: { title: string; count: number | string; ok: string | false; children?: ReactNode }) {
   return (
-    <section className={`${card} flex flex-col gap-2 border-t-[5px] ${ok ? "border-[#157A3F]" : "border-laugh-pink"}`}>
-      <div className="flex items-center gap-2">
-        <h3 className="flex-1 text-lg font-extrabold">{title}</h3>
-        <span className={`min-w-8 rounded-full px-2 text-center text-sm font-extrabold ${ok ? "bg-lavender" : "bg-laugh-pink text-white"}`}>{count}</span>
+    <section className="flex flex-col overflow-hidden rounded-card bg-white">
+      <div className={`flex items-center gap-2 px-4 py-3 md:px-6 ${ok ? "bg-[#DDF5E5]" : "bg-[#FFD3E2]"}`}>
+        <h3 className="min-w-0 flex-1 text-lg leading-snug font-extrabold">{title}</h3>
+        <span className={`min-w-8 shrink-0 rounded-full px-2 text-center text-sm font-extrabold ${ok ? "bg-white" : "bg-laugh-pink"}`}>{count}</span>
       </div>
-      {ok ? (
-        <p className="flex items-center gap-1.5 text-sm font-bold text-[#157A3F]">
-          <SaveIcon size={16} />
-          {ok}
-        </p>
-      ) : (
-        children
-      )}
+      <div className="flex flex-col gap-2 px-4 pt-3 pb-4 md:px-6 md:pb-5">
+        {ok ? (
+          <p className="flex items-center gap-1.5 text-sm font-bold text-[#157A3F]">
+            <SaveIcon size={16} />
+            {ok}
+          </p>
+        ) : (
+          children
+        )}
+      </div>
     </section>
   );
 }
@@ -213,7 +216,7 @@ function NeedsAttention({ a, igProblem }: { a: Attention; igProblem: string | nu
         <h2 id="attention" className="font-display text-[26px] leading-none md:text-[30px]">
           NEEDS ATTENTION
         </h2>
-        <span className={`rounded-full px-3 py-0.5 text-sm font-extrabold ${problems ? "bg-laugh-pink text-white" : "bg-[#157A3F] text-white"}`}>
+        <span className={`rounded-full px-3 py-0.5 text-sm font-extrabold ${problems ? "bg-laugh-pink" : "bg-[#157A3F] text-white"}`}>
           {problems ? plural(problems, "thing") : "All good"}
         </span>
       </div>
@@ -227,7 +230,7 @@ function NeedsAttention({ a, igProblem }: { a: Attention; igProblem: string | nu
                   key={q.type}
                   name={QUEUE_LABELS[q.type]}
                   note={q.oldest ? `oldest ${ago(q.oldest)}` : undefined}
-                  action={<span className="rounded-full bg-laugh-pink px-2 text-xs font-extrabold text-white">{q.count}</span>}
+                  action={<span className="rounded-full bg-laugh-pink px-2 text-xs font-extrabold">{q.count}</span>}
                 />
               ))}
           </Rows>
@@ -335,16 +338,17 @@ async function Content({ searchParams }: { searchParams: PageProps<"/admin">["se
   const today = cairoToday();
   const period = parsePeriod(sp, today);
   const r = periodRange(period, today);
-  const range = calendarRange(period, today);
-  const [l, o, a] = await Promise.all([getOverviewListings(range), getOverviewNumbers(r.from, r.to), getAttention()]);
+  const all = period.key === "all";
+  const dates = periodLabel(period, r);
+  const [l, o, a] = await Promise.all([getOverviewListings(all ? null : r), getOverviewNumbers(r.from, r.to), getAttention()]);
   if (!l || !o || !a) return <p className={card}>The overview could not be loaded. Please reload the page.</p>;
   const igProblem = instagramProblem(a.instagram, instagramConnected(), new Date(), today);
 
   return (
     <>
       <PeriodPicker period={period} range={r} base="/admin" today={today} />
-      <Listings l={l} range={range} />
-      <Audience o={o} period={period} r={r} />
+      <Listings l={l} all={all} dates={dates} />
+      <Audience o={o} period={period} r={r} dates={dates} />
       <NeedsAttention a={a} igProblem={igProblem} />
     </>
   );

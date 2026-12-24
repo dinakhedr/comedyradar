@@ -101,19 +101,6 @@ export function periodRange(period: Period, today: string) {
   return { from, to, prevFrom: addDays(from, -length), prevTo: addDays(from, -1), length, compare: period.key !== "all" };
 }
 
-/**
- * The whole week, month or year, days still to come included, for counting shows by
- * the day they take place. Null for All time (every show, no limits).
- */
-export function calendarRange(period: Period, today: string): { from: string; to: string } | null {
-  if (period.key === "all") return null;
-  const { from, to } = periodRange(period, today);
-  if (period.key === "week") return { from, to: addDays(from, 6) };
-  if (period.key === "month") return { from, to: addDays(`${addDays(from, 31).slice(0, 7)}-01`, -1) };
-  if (period.key === "year") return { from, to: `${from.slice(0, 4)}-12-31` };
-  return { from, to };
-}
-
 /** The query string for a period ("" for All time), e.g. "period=custom&from=2026-12-01&to=2026-12-07". */
 export function periodQuery(period: Period): string {
   if (period.key === "all") return "";
