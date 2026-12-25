@@ -122,7 +122,7 @@ describe("checkShows", () => {
       signal: "strong",
       good_to_know: ["Seats first come", "No photos"],
       source_url: "https://www.instagram.com/p/abc",
-      slug_base: "friday-night-2026-12-11",
+      slug_base: "comedian-one-cairo-2026-12-11",
     });
     expect(r.values!.performers.map((p) => p.kind)).toEqual(["comedian", "group"]);
   });

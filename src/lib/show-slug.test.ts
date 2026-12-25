@@ -2,19 +2,25 @@ import { describe, expect, it } from "vitest";
 import { checkShowSlug, cleanShowSlug, suggestShowSlug } from "./show-slug";
 
 describe("suggestShowSlug", () => {
-  it("uses the title and date", () => {
-    expect(suggestShowSlug("Taher Live in Cairo", "Taher El Moataz Bellah", "2026-12-26")).toBe("taher-live-in-cairo-2026-12-26");
+  it("uses the comedian, city and date", () => {
+    expect(suggestShowSlug("Taher El Moataz Bellah", "Cairo", "2026-12-26", "Taher Live")).toBe("taher-el-moataz-bellah-cairo-2026-12-26");
   });
-  it("uses the performer when the title is only Arabic", () => {
-    expect(suggestShowSlug("ليلة كوميدية - الحرب العالمية التالتة", "Taher El Moataz Bellah", "2026-12-26")).toBe("taher-el-moataz-bellah-2026-12-26");
+  it("uses a group's name the same way", () => {
+    expect(suggestShowSlug("Wit Squad", "Alexandria", "2026-12-26", "Wit Night")).toBe("wit-squad-alexandria-2026-12-26");
+  });
+  it("uses the title when the performer's name is only Arabic", () => {
+    expect(suggestShowSlug("طاهر", "Cairo", "2026-12-26", "Taher Live")).toBe("taher-live-cairo-2026-12-26");
   });
   it("falls back to show when nothing is in English", () => {
-    expect(suggestShowSlug("ليلة كوميدية", "طاهر", "2026-12-26")).toBe("show-2026-12-26");
-    expect(suggestShowSlug("", null, "2026-12-26")).toBe("show-2026-12-26");
+    expect(suggestShowSlug("طاهر", "Cairo", "2026-12-26", "ليلة كوميدية")).toBe("show-cairo-2026-12-26");
+    expect(suggestShowSlug(null, null, "2026-12-26")).toBe("show-2026-12-26");
   });
-  it("leaves the date out until there is one", () => {
-    expect(suggestShowSlug("Wit Night", null, "")).toBe("wit-night");
-    expect(suggestShowSlug("Wit Night", null, "soon")).toBe("wit-night");
+  it("doesn't repeat the city when the name ends with it", () => {
+    expect(suggestShowSlug("Comedy Club Cairo", "Cairo", "2026-12-26")).toBe("comedy-club-cairo-2026-12-26");
+  });
+  it("leaves out the city and date until they are known", () => {
+    expect(suggestShowSlug("Badr Nour", "", "")).toBe("badr-nour");
+    expect(suggestShowSlug("Badr Nour", "Giza", "soon")).toBe("badr-nour-giza");
   });
 });
 

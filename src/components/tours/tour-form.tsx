@@ -280,7 +280,7 @@ export function TourForm({
                 errors={state.dateErrors?.[i]}
                 byCountry={byCountry}
                 title={titleOf(r)}
-                suggested={suggestShowSlug(titleOf(r), picked?.name, r.date)}
+                suggested={suggestShowSlug(picked?.name, cityOf(r.city_id)?.name, r.date, titleOf(r))}
                 venues={venues.filter((v) => v.city_id === r.city_id)}
                 onChange={(patch) => update(r.key, patch)}
                 onRemove={() => removeRow(r.key)}

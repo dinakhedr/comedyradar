@@ -185,7 +185,7 @@ async function storeShow(form: FormData, accountId: string, admin: boolean): Pro
     slug = (data as { slug: string }).slug;
   } else {
     const newRow = myVenue ? { ...row, added_by_venue_id: myVenue.id } : row;
-    const made = link.slug ? await insertShowAt(supabase, accountId, newRow, link.slug) : await insertShow(supabase, accountId, newRow, performer.name);
+    const made = link.slug ? await insertShowAt(supabase, accountId, newRow, link.slug) : await insertShow(supabase, accountId, newRow, performer.name, place.cityName);
     if (made === "taken") return { errors: { slug: SLUG_TAKEN }, message: "Please check the highlighted fields.", attempt: Date.now(), input };
     if (!made) return { message: "We couldn't save the show. Please try again.", attempt: Date.now(), input };
     ({ id, slug } = made);

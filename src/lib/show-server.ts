@@ -33,9 +33,9 @@ export async function placeShow(
   db: Db,
   cityId: string,
   home: { inMarket: boolean | null; countryId: string | null },
-): Promise<{ cityId: string; zone: "local" | "inbound" | "outbound"; market: string } | null> {
-  const { data } = await db.from("cities").select("id, country_id, countries(is_market)").eq("id", cityId).maybeSingle();
-  const city = data as unknown as { id: string; country_id: string; countries: { is_market: boolean } | null } | null;
+): Promise<{ cityId: string; cityName: string; zone: "local" | "inbound" | "outbound"; market: string } | null> {
+  const { data } = await db.from("cities").select("id, name, country_id, countries(is_market)").eq("id", cityId).maybeSingle();
+  const city = data as unknown as { id: string; name: string; country_id: string; countries: { is_market: boolean } | null } | null;
   if (!city) return null;
   const cityInMarket = !!city.countries?.is_market;
   let market = cityInMarket ? city.country_id : home.inMarket ? home.countryId : null;
@@ -43,20 +43,21 @@ export async function placeShow(
     const { data: m } = await db.from("countries").select("id").eq("is_market", true).order("code").limit(1).maybeSingle();
     market = (m as { id: string } | null)?.id ?? city.country_id;
   }
-  return { cityId: city.id, zone: showZone(cityInMarket, home.inMarket), market };
+  return { cityId: city.id, cityName: city.name, zone: showZone(cityInMarket, home.inMarket), market };
 }
 
 /**
- * Inserts a show as a draft with a free slug: the suggested link ("title-2026-12-04", or the
- * performer's name when the title is Arabic only), then "-2", "-3" … when it is taken.
+ * Inserts a show as a draft with a free slug: the suggested link ("performer-city-2026-12-04",
+ * see suggestShowSlug), then "-2", "-3" … when it is taken.
  */
 export async function insertShow(
   db: Db,
   accountId: string,
   row: Record<string, unknown> & { title: string; starts_at: string },
   performerName?: string | null,
+  cityName?: string | null,
 ): Promise<{ id: string; slug: string } | null> {
-  const base = suggestShowSlug(row.title, performerName, row.starts_at.slice(0, 10));
+  const base = suggestShowSlug(performerName, cityName, row.starts_at.slice(0, 10), row.title);
   for (let attempt = 1; attempt <= 6; attempt++) {
     const slug = attempt === 1 ? base : attempt < 6 ? `${base}-${attempt}` : `${base}-${Math.random().toString(36).slice(2, 6)}`;
     const made = await insertShowAt(db, accountId, row, slug);

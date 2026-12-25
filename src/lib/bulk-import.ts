@@ -476,7 +476,7 @@ export function checkShows(text: string, ref: ShowRef, opts: { now: Date; create
       status: "ready",
       values: {
         title,
-        slug_base: suggestShowSlug(title, head.name, date),
+        slug_base: suggestShowSlug(head.name, city.name, date, title),
         description: description || null,
         starts_at: starts,
         doors_at: doors,

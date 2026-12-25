@@ -8,15 +8,23 @@ export const SHOW_SLUG_MAX = 80;
 const RESERVED = new Set(["calendar", "city", "new", "preview"]);
 
 /**
- * The suggested link: the title, or the main comedian or group when the title has no
- * English letters (an Arabic-only title), then the date.
- * "Taher live" + 2026-12-26 → "taher-live-2026-12-26";
- * "ليلة كوميدية" by Taher El Moataz Bellah → "taher-el-moataz-bellah-2026-12-26".
+ * The suggested link (Dina, 2026-12-25): the main comedian or group, the city, then the date.
+ * Taher El Moataz Bellah in Cairo on 2026-12-26 → "taher-el-moataz-bellah-cairo-2026-12-26";
+ * a group works the same way: "wit-squad-cairo-2026-12-26".
+ * A performer name with no English letters (Arabic only) uses the show title instead, and "show" when neither has any.
+ * The city is left out when the name already ends with it, and each part is left out until it is known.
  */
-export function suggestShowSlug(title: string, performerName: string | null | undefined, date: string | null | undefined): string {
-  const name = slugify(title, "") || slugify(performerName ?? "", "") || "show";
+export function suggestShowSlug(
+  performerName: string | null | undefined,
+  cityName: string | null | undefined,
+  date: string | null | undefined,
+  title?: string | null,
+): string {
+  const name = slugify(performerName ?? "", "") || slugify(title ?? "", "") || "show";
+  const city = slugify(cityName ?? "", "", 30);
   const day = /^\d{4}-\d{2}-\d{2}$/.test(date ?? "") ? date : "";
-  return day ? `${name}-${day}` : name;
+  const withCity = city && name !== city && !name.endsWith(`-${city}`) ? `${name}-${city}` : name;
+  return day ? `${withCity}-${day}` : withCity;
 }
 
 /** What someone typed in the link box, cleaned the same way: "Taher Live!" → "taher-live". */

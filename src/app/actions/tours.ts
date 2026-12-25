@@ -211,7 +211,7 @@ async function storeTour(form: FormData, accountId: string, admin: boolean): Pro
     };
     // A typed link; if it was taken in the meantime, the suggested one instead.
     const typedShow = v.slug ? await insertShowAt(supabase, accountId, row, v.slug) : null;
-    const show = typedShow && typedShow !== "taken" ? typedShow : await insertShow(supabase, accountId, row, owner.name);
+    const show = typedShow && typedShow !== "taken" ? typedShow : await insertShow(supabase, accountId, row, owner.name, place.cityName);
     if (!show) {
       failed.push(v.title);
       continue;
