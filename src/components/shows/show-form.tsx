@@ -166,9 +166,9 @@ export function ShowForm({
   const posterCheck = usePosterCheck({ wide: src?.poster_url ?? null, tall: src?.poster_tall_url ?? null }, { admin: !!admin, onTour });
   const city = cities.find((c) => c.id === (venueShow ? venueShow.city_id : cityId));
 
-  // Page link (Dina, 2026-12-15): follows the title (or the performer when the title is Arabic only)
-  // and the date until it is typed in. Editing a show keeps its link unless it is changed here.
-  const suggestedSlug = suggestShowSlug(title, picked?.name, date);
+  // Page link (Dina, 2026-12-15; format 2026-12-25): follows the performer, city and date (the title when
+  // the performer's name is Arabic only) until it is typed in. Editing a show keeps its link unless it is changed here.
+  const suggestedSlug = suggestShowSlug(picked?.name, city?.name, date, title);
   const linkShown = linkEdited ? linkTyped : (show?.slug ?? suggestedSlug);
   const linkClean = cleanShowSlug(linkShown);
   const linkChanged = linkEdited && (!show || linkClean !== show.slug);
