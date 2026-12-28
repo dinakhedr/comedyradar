@@ -5,7 +5,7 @@
  */
 import { SiteFooter } from "./site-tag";
 import { arabicGlyphs, hasArabic, isRtl, wordsLeftToRight, wrapLines } from "./arabic";
-import { coverPlacement, DEFAULT_POSTER_FRAME, fitNames, INFO_WIDTH, showDateParts, showNameLayout, type PosterFrame } from "./show-post";
+import { coverPlacement, DEFAULT_POSTER_FRAME, fitLineup, INFO_WIDTH, NAMES_LINE, showDateParts, showNameLayout, type PosterFrame } from "./show-post";
 
 export const SHOW_POST_SIZE = { width: 1080, height: 1350 } as const;
 
@@ -15,9 +15,10 @@ const PINK = "#FF4D8D";
 const PLUM = "#4A1470";
 const LAVENDER = "#F1EAFB";
 
-/** The poster box inside the 6px yellow border. */
-const POSTER_W = 936 - 12;
-const POSTER_H = 522 - 12;
+/** Height of the lower section: 1350 − padding 40 + 128 − logo 212 − gap 24 − poster 522 − gap 30. */
+const LOWER_H = 394;
+/** With a lineup: space kept over the text so a full column never touches the country badge. */
+const BADGE_CLEAR = 16;
 /** Width of the venue name and the "Area, City" line: info column − pin 46 − gap 16. */
 const VENUE_WIDTH = INFO_WIDTH - 46 - 16;
 
@@ -33,7 +34,7 @@ const BADGE_H = 77;
 export type ShowPostInput = {
   name: string;
   title: string;
-  /** Club show (Dina, 2026-12-23): the comedians, a third line in the smallest text. */
+  /** All the comedians, in the smallest text: under the club or show name, or right under the big name when `title` is empty. */
   people?: string[];
   /** Club show with the show name big: `title` is the club, drawn in yellow. */
   clubLine?: boolean;
@@ -183,11 +184,20 @@ export function ShowPostImage({ name, title, people, clubLine = false, startsAt,
   const titleSize = people && !clubLine && [...title].length * 0.58 * 36 <= INFO_WIDTH ? 36 : 30;
   // An Arabic title is wrapped first (in reading order), then each line is laid out word by word.
   const arabicTitle = hasArabic(title) ? wrapLines(title, INFO_WIDTH, titleSize, 0.5, 2) : null;
-  // The comedians' line: one line when the space is tight (a two-line name, or Free Entry), else up to two.
-  const tight = freeEntry || (arabicName ? arabicName.lines.length > 1 : n.twoLines);
-  const peopleText = people?.length ? fitNames(people, tight ? 40 : 74) : "";
   const clubSize = clubNameSize(title);
-  const pl = coverPlacement(POSTER_W, POSTER_H, poster?.size ?? null, frame);
+  // All the names are listed (Dina, 2026-12-28): what the other rows leave free decides their size.
+  const nameH = arabicName ? arabicName.lines.length * arabicName.size * 1.15 : n.size * (n.twoLines ? 2 : 1);
+  const titleLines = title ? (arabicTitle ?? wrapLines(title, INFO_WIDTH, titleSize, 0.54, 2)).length : 0;
+  const titleH = !title ? 0 : clubLine ? 8 + clubSize : 10 + titleLines * titleSize * 1.2;
+  const venueH = Math.max(46, bigSize * 1.1) + (small ? 4 + 36 : 0);
+  // Info column: padding 12, divider 38, gap over the names 8; Free Entry row 14 + 46.
+  const lineup = fitLineup(people ?? [], title ? 26 : 30, LOWER_H - BADGE_CLEAR - 12 - 38 - 8 - nameH - titleH - venueH - (freeEntry ? 60 : 0));
+  const namesRtl = isRtl((people ?? []).join(" "));
+  // A very long lineup: the whole poster gets smaller, same crop, centred.
+  const scale = (522 - lineup.shrink) / 522;
+  const posterW = Math.round(936 * scale);
+  const posterH = 522 - lineup.shrink;
+  const pl = coverPlacement(posterW - 12, posterH - 12, poster?.size ?? null, frame);
   const notch = (side: "left" | "right") => (
     <div style={{ position: "absolute", [side]: -22, top: "50%", marginTop: -22, width: 44, height: 44, borderRadius: 22, background: PURPLE, display: "flex" }} />
   );
@@ -208,7 +218,7 @@ export function ShowPostImage({ name, title, people, clubLine = false, startsAt,
       <Radar />
 
       {/* 1. Logo */}
-      <div style={{ display: "flex" }}>
+      <div style={{ display: "flex", height: 212 - lineup.lift, flexShrink: 0 }}>
         {/* eslint-disable-next-line @next/next/no-img-element -- drawn by next/og, not a web page */}
         <img src={logo} alt="" width={440} height={212} style={{ width: 440, height: 212, objectFit: "contain", marginLeft: -41 }} />
       </div>
@@ -217,13 +227,13 @@ export function ShowPostImage({ name, title, people, clubLine = false, startsAt,
       <div style={{ display: "flex", height: 24, flexShrink: 0 }} />
 
       {/* 3. Poster with country badge */}
-      <div style={{ display: "flex", position: "relative", width: 936, height: 522, flexShrink: 0 }}>
+      <div style={{ display: "flex", position: "relative", width: posterW, height: posterH, flexShrink: 0, alignSelf: "center" }}>
         <div
           style={{
             display: "flex",
             position: "relative",
-            width: 936,
-            height: 522,
+            width: posterW,
+            height: posterH,
             borderRadius: 28,
             border: `6px solid ${YELLOW}`,
             overflow: "hidden",
@@ -302,7 +312,7 @@ export function ShowPostImage({ name, title, people, clubLine = false, startsAt,
       <div style={{ display: "flex", height: 30, flexShrink: 0 }} />
 
       {/* 5. Lower section: fills the rest, content centred */}
-      <div style={{ display: "flex", flex: 1, flexDirection: "column", justifyContent: "center" }}>
+      <div style={{ display: "flex", flex: 1, flexDirection: "column", justifyContent: "center", paddingTop: lineup.lines.length ? BADGE_CLEAR : 0 }}>
         <div style={{ display: "flex", flexDirection: "row", alignItems: "stretch" }}>
           {/* a. Ticket stub */}
           <div
@@ -407,10 +417,10 @@ export function ShowPostImage({ name, title, people, clubLine = false, startsAt,
                   </div>
                 )
               )}
-              {peopleText && (
-                <div style={{ display: "flex", flexDirection: "column", marginTop: 8, fontFamily: "Nunito", fontWeight: 700, fontSize: 26, color: LAVENDER, lineHeight: 1.2 }}>
-                  {wrapLines(peopleText, INFO_WIDTH, 26, 0.52, 2).map((line, i) => (
-                    <Line key={i} text={line} family="Nunito" weight={700} size={26} maxWidth={INFO_WIDTH} rtl={isRtl(peopleText)} />
+              {lineup.lines.length > 0 && (
+                <div style={{ display: "flex", flexDirection: "column", marginTop: 8, fontFamily: "Nunito", fontWeight: title ? 700 : 800, fontSize: lineup.size, color: LAVENDER, lineHeight: NAMES_LINE }}>
+                  {lineup.lines.map((line, i) => (
+                    <Line key={i} text={line} family="Nunito" weight={title ? 700 : 800} size={lineup.size} maxWidth={INFO_WIDTH} rtl={namesRtl} />
                   ))}
                 </div>
               )}

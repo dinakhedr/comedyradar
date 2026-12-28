@@ -6,7 +6,7 @@
 import { bookingWays, formatBookingPhone } from "@/lib/booking-phone";
 import { pickPosters } from "@/lib/posters";
 import { CHAR_WIDTH, instagramHandle, nameTag, splitName } from "./text";
-import { hasArabic } from "./arabic";
+import { hasArabic, wrapLines } from "./arabic";
 
 /** For comparing names: lower case, single spaces. */
 const norm = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
@@ -173,10 +173,10 @@ export function defaultLead(show: Pick<ShowPost, "performer" | "lineup" | "title
 
 /**
  * The two text lines under the date. "act": the main act big and the show title small.
- * "show": the show title big and the lineup small ("Badr Nour, Fekry Tarek, Reem Nabil");
+ * "show": the show title big and the whole lineup small in `people`, with no `title`;
  * a show organiser is left out of that lineup (it organises, it does not perform).
  * A club show has three lines (Dina, 2026-12-23): show, club, comedians ("show") or
- * club, show, comedians ("act"); `people` are the comedians, in the smallest text.
+ * club, show, comedians ("act"); `people` are all the comedians, in the smallest text.
  */
 export function showPostHeadings(
   show: Pick<ShowPost, "performer" | "lineup" | "title" | "equalLineup">,
@@ -189,25 +189,51 @@ export function showPostHeadings(
   }
   if (lead === "act" || !show.title) return { name: show.performer.name, title: show.title };
   const acts = isOrganiserShow(show) ? show.lineup : [show.performer, ...show.lineup];
-  const names = fitNames(acts.map((p) => p.name.replace(/\s+/g, " ").trim()));
-  return { name: show.title, title: names || show.performer.name };
+  const people = acts.map((p) => p.name.replace(/\s+/g, " ").trim());
+  return people.length ? { name: show.title, title: "", people } : { name: show.title, title: show.performer.name };
 }
 
-/** About two lines of the small 30px line on the image. */
-const NAMES_MAX_CHARS = 70;
+/** Nunito Bold / ExtraBold: about 0.54 × the font size per character. */
+const NAME_CHAR = 0.54;
+/** Smallest text for the comedians' names: still readable on a phone. */
+const NAMES_MIN_SIZE = 20;
+/** Line height of the names. */
+export const NAMES_LINE = 1.2;
+/** The space over the poster that can be given to a long lineup (the poster moves up). */
+export const MAX_LIFT = 40;
+
+/** Names on lines of `width`, a name kept whole on one line ("Denar Ehab" is never split). */
+function wrapNames(names: string[], width: number, size: number): string[] {
+  const perLine = Math.floor(width / (size * NAME_CHAR));
+  const lines: string[] = [];
+  names.forEach((name, i) => {
+    const item = i < names.length - 1 ? `${name},` : name;
+    const last = lines[lines.length - 1];
+    if (last !== undefined && [...last].length + 1 + [...item].length <= perLine) lines[lines.length - 1] = `${last} ${item}`;
+    else lines.push(...wrapLines(item, width, size, NAME_CHAR, 99));
+  });
+  return lines;
+}
 
 /**
- * As many names as fit in about two lines, then "+N more" (Dina, 2026-12-08):
- * "Ahmed Khairy, Pola Samwel, Abdelrahman Mohamed +2 more".
+ * Every comedian's name, never "+N more" (Dina, 2026-12-28). `room` is the height left for the
+ * names. The text goes from `base` px down to 20px to fit; then the poster moves up (`lift`, at
+ * most 40px); then, for a very long lineup, the poster gets smaller by `shrink` px of height.
  */
-export function fitNames(names: string[], max = NAMES_MAX_CHARS): string {
-  const all = names.join(", ");
-  if ([...all].length <= max) return all;
-  for (let n = names.length - 1; n >= 1; n--) {
-    const text = `${names.slice(0, n).join(", ")} +${names.length - n} more`;
-    if ([...text].length <= max) return text;
+export function fitLineup(names: string[], base: number, room: number): { lines: string[]; size: number; lift: number; shrink: number } {
+  if (names.length === 0) return { lines: [], size: base, lift: 0, shrink: 0 };
+  const at = (size: number) => {
+    const lines = wrapNames(names, INFO_WIDTH, size);
+    return { lines, size, over: Math.max(0, Math.ceil(lines.length * size * NAMES_LINE - room)) };
+  };
+  for (const spare of [0, MAX_LIFT]) {
+    for (let size = base; size >= NAMES_MIN_SIZE; size--) {
+      const { lines, over } = at(size);
+      if (over <= spare) return { lines, size, lift: over, shrink: 0 };
+    }
   }
-  return `${names[0]} +${names.length - 1} more`;
+  const { lines, size, over } = at(NAMES_MIN_SIZE);
+  return { lines, size, lift: MAX_LIFT, shrink: over - MAX_LIFT };
 }
 
 /** The main act is a show organiser: the show name leads, the organiser is credited, not billed. */

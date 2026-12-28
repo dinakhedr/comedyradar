@@ -6,7 +6,7 @@ import {
   posterFrameOf,
   showDateParts,
   sizedFlagSvg,
-  fitNames,
+  fitLineup,
   showPostCaption, showPostHeadings,
   showPostFileName,
   showNameLayout,
@@ -130,7 +130,7 @@ describe("toShowPost", () => {
     // Tick off: as before.
     expect(showPostCaption(toShowPost(raw({ show_performers: rows }))!)).toContain("📸 Follow @tahadesouky\n🎤 Lineup: @fekrytarekfekry, @reem.naabil\n");
     // The image: show title big, lineup small; without the tick, the main act big.
-    expect(showPostHeadings(equal)).toEqual({ name: "Ana Zay Elfol Maly", title: "Taha Desouky, Fekry Tarek, Reem Nabil" });
+    expect(showPostHeadings(equal)).toEqual({ name: "Ana Zay Elfol Maly", title: "", people: ["Taha Desouky", "Fekry Tarek", "Reem Nabil"] });
     expect(showPostHeadings(toShowPost(raw({ show_performers: rows }))!)).toEqual({ name: "Taha Desouky", title: "Ana Zay Elfol Maly" });
     // A club show: show name, club, comedians (Dina, 2026-12-23).
     const club = { ...comedian, id: "g1", name: "Cairo Comedy Club", instagram_url: null };
@@ -302,7 +302,7 @@ describe("show organiser shows and the Big name toggle (Dina, 2026-12-08)", () =
     }),
   )!;
   it("starts with the show name big and the comedians small, organiser left out", () => {
-    expect(showPostHeadings(show)).toEqual({ name: "Masr Betedhak", title: "Ahmed Khairy" });
+    expect(showPostHeadings(show)).toEqual({ name: "Masr Betedhak", title: "", people: ["Ahmed Khairy"] });
     expect(showPostHeadings(show, "act")).toEqual({ name: "Fekr Production", title: "Masr Betedhak" });
   });
   it("credits the organiser on its own line, not in the lineup", () => {
@@ -313,7 +313,7 @@ describe("show organiser shows and the Big name toggle (Dina, 2026-12-08)", () =
   });
   it("lets any show lead with the show name", () => {
     const solo = toShowPost(raw())!;
-    expect(showPostHeadings(solo, "show")).toEqual({ name: "Ana Zay Elfol Maly", title: "Taha Desouky" });
+    expect(showPostHeadings(solo, "show")).toEqual({ name: "Ana Zay Elfol Maly", title: "", people: ["Taha Desouky"] });
     expect(showPostCaption(solo, "new", "show").startsWith("Ana Zay Elfol Maly is on the radar 📡")).toBe(true);
   });
 });
@@ -332,12 +332,24 @@ describe("Arabic show names and long lineups (Dina, 2026-12-08)", () => {
       ],
     }),
   )!;
-  it("cuts a long name list with +N more", () => {
-    expect(fitNames(["A", "B"])).toBe("A, B");
-    expect(fitNames(["Ahmed Khairy", "Pola Samwel", "Abdelrahman Mohamed", "Sherihan Abdelaziz Saeed", "Walid Omar"])).toBe(
-      "Ahmed Khairy, Pola Samwel, Abdelrahman Mohamed +2 more",
-    );
-    expect(fitNames(["A very long comedian name indeed", "Another very long comedian name"], 20)).toBe("A very long comedian name indeed +1 more");
+  it("lists every name, never +N more (Dina, 2026-12-28)", () => {
+    const six = ["Mariam El-syed", "Kawther Ezzat", "Maha Ahmed", "Denar Ehab", "Sara Mohamed", "Nour Ali"];
+    const all = (f: { lines: string[] }) => f.lines.join(" ");
+    expect(fitLineup(six, 26, 120)).toMatchObject({ size: 26, lift: 0, shrink: 0 });
+    // Less room: smaller text, then the poster moves up, then it gets smaller. All names stay.
+    expect(fitLineup(six, 26, 50)).toMatchObject({ lift: 0, shrink: 0 });
+    expect(fitLineup(six, 26, 30).lift).toBeGreaterThan(0);
+    const many = [...six, ...six, ...six];
+    const tight = fitLineup(many, 26, 30);
+    expect(tight).toMatchObject({ size: 20, lift: 40 });
+    expect(tight.shrink).toBeGreaterThan(0);
+    for (const room of [120, 50, 30, 0]) {
+      expect(all(fitLineup(six, 26, room))).toBe(six.join(", "));
+      expect(all(fitLineup(many, 26, room))).toBe(many.join(", "));
+    }
+    // A name stays whole on its line.
+    expect(fitLineup(six, 26, 120).lines.every((l) => !/(^|, )(El-syed|Ezzat|Ahmed|Ehab)/.test(l))).toBe(true);
+    expect(fitLineup([], 26, 120).lines).toEqual([]);
   });
   it("puts an Arabic show name on its own caption line", () => {
     expect(showPostCaption(show, "new").startsWith("📡 New on the radar:\nمصر بتضحك - المحطة الأولى\n")).toBe(true);
