@@ -190,8 +190,10 @@ Each row: date, comedian or group, show title, venue, city + flag, and a **Tour*
 **Club shows** (Dina, 2026-12-23): the main act is a group ticked as a comedy club, or a group with comedians
 in its lineup (not a show organiser). The info column has three lines. "Show name" picked (the start):
 show name big as above, then the **club** in Luckiest Guy 40px #FFD60A uppercase, one line (shrinks to 26px), then the
-**comedians** in Nunito 700 26px #F1EAFB. Club picked: club big, show title 36px (30px on two lines when long), comedians 26px. The comedians take
-up to two lines, one when the big name has two lines or the show is Free Entry, then "+N more".
+**comedians** in Nunito 700 26px #F1EAFB. Club picked: club big, show title 36px (30px on two lines when long), comedians 26px. 
+**All the comedians are listed**, never "+N more" (Dina, 2026-12-28; also when the show name is big on any other show,
+where the names start at 800 30px). `fitLineup`: a name stays whole on its line; the text shrinks to 20px to fit;
+then the poster moves up by at most 40px; then, for a very long lineup, the whole poster gets smaller (same crop, centred).
 Caption: the club is only in the Follow line (its name when it has no Instagram). It is not in the lineup or the
 hashtags, and the caption starts with the show name whichever name is big on the image.
 

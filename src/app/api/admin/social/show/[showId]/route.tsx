@@ -56,7 +56,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/admin/social
         name={headings.name}
         title={headings.title}
         people={headings.people}
-        clubLine={headings.people && headings.name === show.title}
+        clubLine={!!headings.people && !!headings.title && headings.name === show.title}
         startsAt={show.startsAt}
         timeZone={show.timeZone}
         venue={show.venue}
