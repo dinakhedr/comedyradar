@@ -273,6 +273,17 @@ export function MicLineIcon({ className, size = 20, filled = false }: IconProps 
   );
 }
 
+/** Megaphone: the host of the show, on the lineup chips (Dina, 2026-12-30). */
+export function MegaphoneIcon({ className, size = 20, filled = false }: IconProps & { filled?: boolean }) {
+  return (
+    <svg {...base(size)} strokeWidth={2} className={className}>
+      <path d="M4 9.5 V14.5 H7.5 L17 19 V5 L7.5 9.5 Z" fill={filled ? "currentColor" : "none"} />
+      <path d="M8 14.5 L9.3 20 H12 L11 16.2" />
+      <path d="M20 9.5 A4 4 0 0 1 20 14.5" />
+    </svg>
+  );
+}
+
 /** Two people, for Groups and Team. */
 export function PeopleIcon({ className, size = 20 }: IconProps) {
   return (

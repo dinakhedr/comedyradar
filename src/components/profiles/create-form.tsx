@@ -13,7 +13,7 @@ import { SOCIAL_FIELDS, type ProfileKind } from "@/lib/profile-forms";
 import { SubmitButton } from "@/components/submit-button";
 import { AdminSaveRow } from "@/components/admin/admin-save-row";
 import type { GroupKind } from "@/lib/group-kind";
-import { MicLineIcon, StarIcon } from "@/components/icons";
+import { MegaphoneIcon, MicLineIcon, StarIcon } from "@/components/icons";
 
 type Country = { id: string; name: string };
 
@@ -84,6 +84,7 @@ export function MemberPicker({
   onChange,
   special,
   opening,
+  hosting,
 }: {
   initial: { id: string; name: string }[];
   label?: string;
@@ -98,6 +99,8 @@ export function MemberPicker({
   special?: { ids: Set<string>; toggle: (id: string) => void };
   /** Opening act mic on each chip, same as `special` (Dina, 2026-12-17). */
   opening?: { ids: Set<string>; toggle: (id: string) => void };
+  /** Host megaphone on each chip, same as `special` (Dina, 2026-12-30). */
+  hosting?: { ids: Set<string>; toggle: (id: string) => void };
 }) {
   const id = useId();
   const [members, setMembers] = useState(initial);
@@ -175,16 +178,17 @@ export function MemberPicker({
           {members.map((m) => {
             const star = special?.ids.has(m.id) ?? false;
             const mic = !star && (opening?.ids.has(m.id) ?? false);
-            const marked = star || mic;
+            const host = !star && !mic && (hosting?.ids.has(m.id) ?? false);
+            const marked = star || mic || host;
             return (
               <li
                 key={m.id}
-                className={`flex items-center gap-1 rounded-full py-1 pr-1 pl-3 text-sm font-bold ${star ? "bg-spotlight-yellow text-radar-purple" : mic ? "bg-club-teal text-radar-purple" : "bg-radar-purple text-white"}`}
+                className={`flex items-center gap-1 rounded-full py-1 pr-1 pl-3 text-sm font-bold ${star ? "bg-spotlight-yellow text-radar-purple" : mic ? "bg-club-teal text-radar-purple" : host ? "bg-laugh-pink text-radar-purple" : "bg-radar-purple text-white"}`}
               >
                 {m.name}
                 {marked && (
                   <span className="ml-1 rounded-md bg-radar-purple px-1.5 py-[2px] text-[10px] font-extrabold tracking-wider text-white uppercase">
-                    {star ? "Special guest" : "Opening act"}
+                    {star ? "Special guest" : mic ? "Opening act" : "Host"}
                   </span>
                 )}
                 <input type="hidden" name="member_ids" value={m.id} />
@@ -216,6 +220,21 @@ export function MemberPicker({
                     >
                       <MicLineIcon size={18} filled={mic} />
                       <span className="sr-only">{mic ? `Remove ${m.name} as opening act` : `Mark ${m.name} as opening act`}</span>
+                    </button>
+                  </>
+                )}
+                {hosting && (
+                  <>
+                    {host && <input type="hidden" name="host" value={m.id} />}
+                    <button
+                      type="button"
+                      aria-pressed={host}
+                      title={host ? "Remove host" : "Mark as host"}
+                      onClick={() => hosting.toggle(m.id)}
+                      className={`flex h-8 w-8 items-center justify-center rounded-full ${marked ? "text-radar-purple hover:bg-white" : "text-white/70 hover:bg-radar-plum"}`}
+                    >
+                      <MegaphoneIcon size={18} filled={host} />
+                      <span className="sr-only">{host ? `Remove ${m.name} as host` : `Mark ${m.name} as host`}</span>
                     </button>
                   </>
                 )}

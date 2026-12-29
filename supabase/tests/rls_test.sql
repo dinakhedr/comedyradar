@@ -213,6 +213,30 @@ end $$;
 update public.show_performers set is_opening_act = false, is_special_guest = true where id = '50000000-0000-0000-0000-000000000001';
 set local request.jwt.claim.aal = '';
 
+-- Host flag: only the super admin sets it, and never together with another role.
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+update public.show_performers set is_special_guest = false, is_host = true where id = '50000000-0000-0000-0000-000000000001';
+reset role;
+select pg_temp.check((select is_special_guest and not is_host from public.show_performers where id = '50000000-0000-0000-0000-000000000001'),
+                     'the show manager cannot mark a host');
+set local role authenticated;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
+set local request.jwt.claim.aal = 'aal2';
+update public.show_performers set is_special_guest = false, is_host = true where id = '50000000-0000-0000-0000-000000000001';
+reset role;
+select pg_temp.check((select is_host and not is_special_guest from public.show_performers where id = '50000000-0000-0000-0000-000000000001'),
+                     'the super admin marks a host');
+do $$
+begin
+  update public.show_performers set is_special_guest = true where id = '50000000-0000-0000-0000-000000000001';
+  raise exception 'FAIL: a host cannot also be a special guest';
+exception when check_violation then
+  raise notice 'ok - a host cannot also be a special guest';
+end $$;
+update public.show_performers set is_host = false, is_special_guest = true where id = '50000000-0000-0000-0000-000000000001';
+set local request.jwt.claim.aal = '';
+
 -- "Show all comedians equally": only the super admin ticks it.
 set local role authenticated;
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';

@@ -191,10 +191,11 @@ async function storeShow(form: FormData, accountId: string, admin: boolean): Pro
     ({ id, slug } = made);
   }
 
-  // Only the super admin marks special guests and opening acts (a trigger also guards the columns).
+  // Only the super admin marks special guests, opening acts and hosts (a trigger also guards the columns).
   const special = admin ? new Set(form.getAll("special_guest").map(String)) : undefined;
   const opening = admin ? new Set(form.getAll("opening_act").map(String)) : undefined;
-  await savePerformers(supabase, accountId, id, performer, form.getAll("member_ids").map(String), new Set(form.getAll("keep_lineup").map(String)), special, opening);
+  const hosts = admin ? new Set(form.getAll("host").map(String)) : undefined;
+  await savePerformers(supabase, accountId, id, performer, form.getAll("member_ids").map(String), new Set(form.getAll("keep_lineup").map(String)), special, opening, hosts);
 
   // A venue Manager's posters live in the venue's folder (they can't write in the performer's).
   await savePosters(supabase, form, "shows", id, myVenue ? { kind: "venue", id: myVenue.id } : performer, `show-${id}`, file, tallFile, copied);

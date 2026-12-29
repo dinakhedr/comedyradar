@@ -84,10 +84,12 @@ export async function insertShowAt(db: Db, accountId: string, row: Record<string
  * removed; tagged comedians who are managed by others get a request.
  * `special` (super admin only) lists the kept lineup comedians billed as special guests and
  * `opening` those billed as the opening act (Dina, 2026-12-17; special guest wins if both);
+ * `hosts` those hosting the show (Dina, 2026-12-30; the other two win if marked twice);
  * left out, the flags stay as they are.
  */
-export async function savePerformers(db: Db, accountId: string, showId: string, main: Performer, lineupIds: string[], keep: Set<string>, special?: Set<string>, opening?: Set<string>) {
+export async function savePerformers(db: Db, accountId: string, showId: string, main: Performer, lineupIds: string[], keep: Set<string>, special?: Set<string>, opening?: Set<string>, hosts?: Set<string>) {
   const opener = (cid: string) => !!opening?.has(cid) && !special?.has(cid);
+  const isHost = (cid: string) => !!hosts?.has(cid) && !special?.has(cid) && !opener(cid);
   const lineup = [...new Set(lineupIds)].filter((v) => UUID.test(v) && !(main.kind === "comedian" && v === main.id)).slice(0, 15);
   const { data: existing } = await db.from("show_performers").select("id, comedian_id, group_id, billing_order").eq("show_id", showId);
   const rows = (existing ?? []) as { id: string; comedian_id: string | null; group_id: string | null; billing_order: number }[];
@@ -126,10 +128,18 @@ export async function savePerformers(db: Db, accountId: string, showId: string, 
       const openOff = lineupRows.filter((r) => !opener(r.comedian_id!)).map((r) => r.id);
       if (openOff.length) await db.from("show_performers").update({ is_opening_act: false }).in("id", openOff);
     }
+    if (hosts) {
+      const hostOff = lineupRows.filter((r) => !isHost(r.comedian_id!)).map((r) => r.id);
+      if (hostOff.length) await db.from("show_performers").update({ is_host: false }).in("id", hostOff);
+    }
     if (on.length) await db.from("show_performers").update({ is_special_guest: true }).in("id", on);
     if (opening) {
       const openOn = lineupRows.filter((r) => opener(r.comedian_id!)).map((r) => r.id);
       if (openOn.length) await db.from("show_performers").update({ is_opening_act: true }).in("id", openOn);
+    }
+    if (hosts) {
+      const hostOn = lineupRows.filter((r) => isHost(r.comedian_id!)).map((r) => r.id);
+      if (hostOn.length) await db.from("show_performers").update({ is_host: true }).in("id", hostOn);
     }
   }
 
@@ -139,7 +149,7 @@ export async function savePerformers(db: Db, accountId: string, showId: string, 
   const start = Math.max(1, ...rows.filter((r) => !remove.includes(r)).map((r) => r.billing_order)) + 1;
   const { data: inserted, error } = await db
     .from("show_performers")
-    .insert(add.map((comedian_id, i) => ({ show_id: showId, comedian_id, billing_order: start + i, ...(special ? { is_special_guest: special.has(comedian_id) } : {}), ...(opening ? { is_opening_act: opener(comedian_id) } : {}) })))
+    .insert(add.map((comedian_id, i) => ({ show_id: showId, comedian_id, billing_order: start + i, ...(special ? { is_special_guest: special.has(comedian_id) } : {}), ...(opening ? { is_opening_act: opener(comedian_id) } : {}), ...(hosts ? { is_host: isHost(comedian_id) } : {}) })))
     .select("comedian_id, link_status");
   if (error) {
     console.error("lineup", error.message);
