@@ -108,6 +108,15 @@ describe("toShowPost", () => {
     expect(showPostCaption(s, "save")).toContain(expected);
     expect(showPostCaption(toShowPost(raw({ show_performers: rows.slice(0, 1) }))!)).not.toContain("Opening act");
   });
+  it("puts the host on its own line before the special guests, out of the Lineup line", () => {
+    const act = (id: string, name: string, order: number, flags = {}) => ({ comedian_id: id, group_id: null, link_status: "accepted", billing_order: order, comedians: { ...comedian, id, name, instagram_url: null }, ...flags });
+    const rows = raw().show_performers!.concat(act("c2", "Aya Gamal", 2, { is_special_guest: true }), act("c3", "Hamza Bahaa", 3, { is_host: true }), act("c4", "Karim Wahba", 4));
+    const s = toShowPost(raw({ show_performers: rows }))!;
+    const expected = "\n📣 Host: Hamza Bahaa\n🌟 Special guest: Aya Gamal\n🎤 Lineup: Karim Wahba\n";
+    expect(showPostCaption(s)).toContain(expected);
+    expect(showPostCaption(s, "save")).toContain(expected);
+    expect(showPostCaption(toShowPost(raw({ show_performers: rows.slice(0, 1) }))!)).not.toContain("Host");
+  });
   it("lists everyone in the lineup, with no Follow line, when the show lists all comedians equally", () => {
     const fekry = { ...comedian, id: "c2", name: "Fekry Tarek", instagram_url: "https://instagram.com/fekrytarekfekry" };
     const reem = { ...comedian, id: "c3", name: "Reem Nabil", instagram_url: "https://instagram.com/reem.naabil" };

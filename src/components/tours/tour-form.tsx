@@ -90,20 +90,22 @@ export function TourForm({
   const copyLineup = admin && copy ? copy.lineup.map((m) => ({ id: m.id, name: m.name })) : [];
   const [guestIds, setGuestIds] = useState<Set<string>>(() => new Set(admin && copy ? copy.lineup.filter((m) => m.special_guest).map((m) => m.id) : []));
   const [openerIds, setOpenerIds] = useState<Set<string>>(() => new Set(admin && copy ? copy.lineup.filter((m) => m.opening_act && !m.special_guest).map((m) => m.id) : []));
-  // Star (special guest) and mic (opening act) on the guest chips: one or the other.
-  const flip = (set: typeof setGuestIds, other: typeof setGuestIds) => (cid: string) => {
+  const [hostIds, setHostIds] = useState<Set<string>>(() => new Set(admin && copy ? copy.lineup.filter((m) => m.host).map((m) => m.id) : []));
+  // Star (special guest), mic (opening act) and megaphone (host) on the guest chips: one role only.
+  const flip = (set: typeof setGuestIds, ...others: (typeof setGuestIds)[]) => (cid: string) => {
     set((s) => {
       const n = new Set(s);
       if (n.has(cid)) n.delete(cid);
       else n.add(cid);
       return n;
     });
-    other((s) => {
-      if (!s.has(cid)) return s;
-      const n = new Set(s);
-      n.delete(cid);
-      return n;
-    });
+    for (const other of others)
+      other((s) => {
+        if (!s.has(cid)) return s;
+        const n = new Set(s);
+        n.delete(cid);
+        return n;
+      });
   };
   const [paste, setPaste] = useState("");
   const [pasteNote, setPasteNote] = useState<string | null>(null);
@@ -397,8 +399,9 @@ export function TourForm({
           </div>
           <MemberPicker
             initial={copyLineup}
-            special={admin ? { ids: guestIds, toggle: flip(setGuestIds, setOpenerIds) } : undefined}
-            opening={admin ? { ids: openerIds, toggle: flip(setOpenerIds, setGuestIds) } : undefined}
+            special={admin ? { ids: guestIds, toggle: flip(setGuestIds, setOpenerIds, setHostIds) } : undefined}
+            opening={admin ? { ids: openerIds, toggle: flip(setOpenerIds, setGuestIds, setHostIds) } : undefined}
+            hosting={admin ? { ids: hostIds, toggle: flip(setHostIds, setGuestIds, setOpenerIds) } : undefined}
             label="Guests on every date" hint="Tag comedians who join the whole tour. Those who manage their own page are asked first." listLabel="Guests to tag" />
           <p className="text-sm text-radar-purple/75">Prices show only on the show pages, never on cards. You can change any single date later.</p>
         </section>

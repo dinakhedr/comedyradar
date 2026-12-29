@@ -181,6 +181,7 @@ async function storeTour(form: FormData, accountId: string, admin: boolean): Pro
   const guests = form.getAll("member_ids").map(String);
   const special = admin ? new Set(form.getAll("special_guest").map(String)) : undefined;
   const opening = admin ? new Set(form.getAll("opening_act").map(String)) : undefined;
+  const hosts = admin ? new Set(form.getAll("host").map(String)) : undefined;
   const failed: string[] = [];
   const made: { id: string; soldOut: boolean }[] = [];
   for (const v of checked.values) {
@@ -228,7 +229,7 @@ async function storeTour(form: FormData, accountId: string, admin: boolean): Pro
         if (error) console.error("copy show details", error.message);
       }
     }
-    await savePerformers(supabase, accountId, show.id, performer, guests, new Set(), special, opening);
+    await savePerformers(supabase, accountId, show.id, performer, guests, new Set(), special, opening, hosts);
     made.push({ id: show.id, soldOut: v.sold_out });
   }
 

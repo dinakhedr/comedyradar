@@ -20,7 +20,7 @@ export const SHOW_POST_SELECT =
   "tours(name, poster_url, poster_tall_url), " +
   "venues!shows_venue_id_fkey(name, area, cities(name, countries(code, name))), " +
   "cities(name, countries(code, name)), " +
-  "show_performers(comedian_id, group_id, link_status, billing_order, is_special_guest, is_opening_act, comedians(id, name, name_ar, slug, photo_url, instagram_url), " +
+  "show_performers(comedian_id, group_id, link_status, billing_order, is_special_guest, is_opening_act, is_host, comedians(id, name, name_ar, slug, photo_url, instagram_url), " +
   "comedy_groups(id, name, name_ar, slug, photo_url, instagram_url, is_organiser, is_club))";
 
 /** Shows that people can see on the site (the default list, with or without past dates). */
@@ -36,6 +36,8 @@ export type ShowPerformer = RawPerson & {
   special_guest?: boolean;
   /** Marked with the mic in the lineup by the super admin (Dina, 2026-12-17). */
   opening_act?: boolean;
+  /** Marked with the megaphone in the lineup by the super admin (Dina, 2026-12-30). */
+  host?: boolean;
   /** A group set as a show organiser (production house or venue, Dina 2026-12-08). */
   is_organiser?: boolean | null;
   /** A group ticked as a comedy club. */
@@ -70,6 +72,7 @@ export type RawShowPost = {
         billing_order?: number | null;
         is_special_guest?: boolean | null;
         is_opening_act?: boolean | null;
+        is_host?: boolean | null;
         comedians: RawPerson | null;
         comedy_groups?: (RawPerson & { is_organiser?: boolean | null; is_club?: boolean | null }) | null;
       }[]
@@ -121,7 +124,7 @@ export function toShowPost(s: RawShowPost): ShowPost | null {
       i,
       act:
         p.comedian_id && p.comedians
-          ? ({ ...p.comedians, kind: "comedian", special_guest: p.is_special_guest === true, opening_act: p.is_opening_act === true && p.is_special_guest !== true } as ShowPerformer)
+          ? ({ ...p.comedians, kind: "comedian", special_guest: p.is_special_guest === true, opening_act: p.is_opening_act === true && p.is_special_guest !== true, host: p.is_host === true && p.is_special_guest !== true && p.is_opening_act !== true } as ShowPerformer)
           : p.group_id && p.comedy_groups
             ? ({ ...p.comedy_groups, kind: "group" } as ShowPerformer)
             : null,
@@ -338,7 +341,9 @@ export function showPostCaption(show: ShowPost, template: ShowPostTemplate = "ne
   // A club is only in the Follow line: not in the lineup, the first line or the hashtags (Dina, 2026-12-23).
   const club = isClubShow(show);
   const handleLine = organiser ? `🎬 Organised by ${handle ?? fullName}` : club ? `📸 Follow ${handle ?? fullName}` : handle && !show.equalLineup ? `📸 Follow ${handle}` : null;
-  const lineupLine = lineupText([...(show.equalLineup && !organiser && !club ? [show.performer] : []), ...show.lineup.filter((c) => !c.special_guest && !c.opening_act)]);
+  const lineupLine = lineupText([...(show.equalLineup && !organiser && !club ? [show.performer] : []), ...show.lineup.filter((c) => !c.special_guest && !c.opening_act && !c.host)]);
+  // Host (Dina, 2026-12-30): its own line before the special guests.
+  const hostLine = hostText(show.lineup);
   const guestLine = specialGuestText(show.lineup);
   // Opening act (Dina, 2026-12-17): its own line after the special guests.
   const openerLine = openingActText(show.lineup);
@@ -377,6 +382,7 @@ export function showPostCaption(show: ShowPost, template: ShowPostTemplate = "ne
           "",
           ...ticketLines,
           ...opt(handleLine),
+          ...opt(hostLine),
           ...opt(guestLine),
           ...opt(openerLine),
           ...opt(lineupLine),
@@ -395,6 +401,7 @@ export function showPostCaption(show: ShowPost, template: ShowPostTemplate = "ne
           "",
           ...ticketLines,
           ...opt(handleLine),
+          ...opt(hostLine),
           ...opt(guestLine),
           ...opt(openerLine),
           ...opt(lineupLine),
@@ -411,6 +418,17 @@ export function showPostCaption(show: ShowPost, template: ShowPostTemplate = "ne
 export function lineupText(lineup: ShowPerformer[]): string | null {
   if (lineup.length === 0) return null;
   return `🎤 Lineup: ${lineup.map((c) => instagramHandle(c.instagram_url) ?? c.name.replace(/\s+/g, " ").trim()).join(", ")}`;
+}
+
+/**
+ * {HostLine}: "📣 Host: @a" (or "Hosts: @a, @b") for the lineup comedians
+ * marked with the megaphone; null when there are none.
+ */
+export function hostText(lineup: ShowPerformer[]): string | null {
+  const hosts = lineup.filter((c) => c.host);
+  if (hosts.length === 0) return null;
+  const names = hosts.map((c) => instagramHandle(c.instagram_url) ?? c.name.replace(/\s+/g, " ").trim()).join(", ");
+  return `📣 Host${hosts.length > 1 ? "s" : ""}: ${names}`;
 }
 
 /**
