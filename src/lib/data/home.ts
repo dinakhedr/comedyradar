@@ -276,8 +276,9 @@ export async function getTrackItems(limit: number): Promise<TrackItem[]> {
 /**
  * Featured on What's on (Dina, 2026-12-20): upcoming published shows switched on with
  * the sparkle icon in Admin > Shows and tours, soonest first. None switched on: none.
+ * Every picked show is listed (Dina, 2026-12-30); the limit is only a safety net.
  */
-export async function getWhatsOnFeatured(limit = 12): Promise<ShowRow[]> {
+export async function getWhatsOnFeatured(limit = 100): Promise<ShowRow[]> {
   "use cache";
   cacheLife(LISTING_CACHE);
   cacheTag("shows");
@@ -289,6 +290,7 @@ export async function getWhatsOnFeatured(limit = 12): Promise<ShowRow[]> {
     .eq("on_whats_on", true)
     .in("status", ["published", "sold_out"])
     .gte("starts_at", new Date().toISOString())
+    .order("starts_at")
     .limit(limit);
   if (picked.error) {
     console.error("getWhatsOnFeatured", picked.error.message);

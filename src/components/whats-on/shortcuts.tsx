@@ -40,13 +40,14 @@ function AppIcon({ href, name, tone, count, children }: { href: string; name: st
   );
 }
 
+/** DEC, JAN… The display font sits high in its line, so it is nudged down to look centred. */
 function MonthMark({ text }: { text: string }) {
-  return <span className="font-display text-[18px] leading-none uppercase">{text}</span>;
+  return <span className="translate-y-[0.14em] font-display text-[24px] leading-none tracking-normal uppercase">{text}</span>;
 }
 
-function Section({ title, tone, note, children }: { title: string; tone: Tone; note?: ReactNode; children: ReactNode }) {
+function Section({ title, tone, note, separator, children }: { title: string; tone: Tone; note?: ReactNode; separator?: boolean; children: ReactNode }) {
   return (
-    <section>
+    <section className={separator ? "border-t border-white/20 pt-5" : undefined}>
       <h2 className={`${note ? "mb-1" : "mb-3"} text-xs font-extrabold tracking-[0.12em] uppercase ${LABEL[tone]}`}>{title}</h2>
       {note && <p className="mb-3 text-xs leading-snug text-lavender">{note}</p>}
       <div className="grid grid-cols-4 gap-x-3 gap-y-3.5">{children}</div>
@@ -103,7 +104,7 @@ export async function WhatsOnShortcuts() {
           <MonthMark text={MONTH_NAMES[next].slice(0, 3)} />
         </AppIcon>
       </Section>
-      <Section title="Explore" tone="pink">
+      <Section title="Explore" tone="pink" separator>
         <AppIcon href="/comedians" name="Comedians" tone="pink">
           <MicLineIcon size={28} />
         </AppIcon>
@@ -120,6 +121,7 @@ export async function WhatsOnShortcuts() {
       <Section
         title="For comedians"
         tone="lilac"
+        separator
         note={
           <>
             Comedians, groups and organisers can add their shows and run their own page. Start by{" "}
