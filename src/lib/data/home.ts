@@ -276,9 +276,9 @@ export async function getTrackItems(limit: number): Promise<TrackItem[]> {
 /**
  * Featured on What's on (Dina, 2026-12-20): upcoming published shows switched on with
  * the sparkle icon in Admin > Shows and tours, soonest first. None switched on: none.
- * Every picked show is listed (Dina, 2026-12-30); the limit is only a safety net.
+ * Every picked show is listed, with no limit (Dina, 2026-12-31).
  */
-export async function getWhatsOnFeatured(limit = 100): Promise<ShowRow[]> {
+export async function getWhatsOnFeatured(): Promise<ShowRow[]> {
   "use cache";
   cacheLife(LISTING_CACHE);
   cacheTag("shows");
@@ -290,15 +290,20 @@ export async function getWhatsOnFeatured(limit = 100): Promise<ShowRow[]> {
     .eq("on_whats_on", true)
     .in("status", ["published", "sold_out"])
     .gte("starts_at", new Date().toISOString())
-    .order("starts_at")
-    .limit(limit);
+    .order("starts_at");
   if (picked.error) {
     console.error("getWhatsOnFeatured", picked.error.message);
     return [];
   }
   const ids = ((picked.data ?? []) as { id: string }[]).map((r) => r.id);
-  if (ids.length === 0) return [];
-  const { data, error } = await db.from("v_upcoming_shows").select(SHOW_COLUMNS).in("id", ids).order("starts_at").limit(limit);
-  if (error) console.error("getWhatsOnFeatured shows", error.message);
-  return await comediansOnly((data ?? []) as unknown as ShowRow[]);
+  // The ids travel in the web address, so a long list is read 100 at a time (already in date order).
+  const groups = Array.from({ length: Math.ceil(ids.length / 100) }, (_, i) => ids.slice(i * 100, (i + 1) * 100));
+  const parts = await Promise.all(
+    groups.map(async (group) => {
+      const { data, error } = await db.from("v_upcoming_shows").select(SHOW_COLUMNS).in("id", group).order("starts_at");
+      if (error) console.error("getWhatsOnFeatured shows", error.message);
+      return (data ?? []) as unknown as ShowRow[];
+    }),
+  );
+  return await comediansOnly(parts.flat());
 }
