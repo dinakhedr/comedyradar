@@ -154,6 +154,12 @@ async function rebuildPastMonth(db: Db, token: string, id: string, current: numb
   }
 }
 
+/** Notes that the schedule itself worked, so Overview can warn when it stops (opening Insights saves too, which hid it before). */
+export async function markInstagramAutoSave(now = new Date()) {
+  const { error } = (await serverDb()?.from("instagram_status").update({ auto_at: now.toISOString() }).eq("id", 1)) ?? {};
+  if (error) console.error("instagram_status auto_at", error.message);
+}
+
 /** True when today already has a count (so opening Insights doesn't ask Instagram again). */
 export async function hasInstagramToday(now = new Date()) {
   const db = serverDb();

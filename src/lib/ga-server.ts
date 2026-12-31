@@ -5,16 +5,17 @@ import { gaError, gaReportsBody, parseGaKey, parseGaReports, parsePropertyId, ty
 const SCOPE = "https://www.googleapis.com/auth/analytics.readonly";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 
-let cached: { email: string; token: string; until: number } | null = null;
+const cached = new Map<string, { email: string; token: string; until: number }>();
 
 const b64url = (s: string | Buffer) => Buffer.from(s).toString("base64url");
 
-/** A short-lived Google access token for the service account (signed JWT, no extra package). */
-async function accessToken(key: GaKey): Promise<{ token: string } | { error: string }> {
+/** A short-lived Google access token for the service account and one permission (signed JWT, no extra package). */
+export async function googleAccessToken(key: GaKey, scope = SCOPE): Promise<{ token: string } | { error: string }> {
   const now = Math.floor(Date.now() / 1000);
-  if (cached && cached.email === key.client_email && cached.until > now + 60) return { token: cached.token };
+  const known = cached.get(scope);
+  if (known && known.email === key.client_email && known.until > now + 60) return { token: known.token };
   const head = b64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
-  const claims = b64url(JSON.stringify({ iss: key.client_email, scope: SCOPE, aud: TOKEN_URL, iat: now, exp: now + 3600 }));
+  const claims = b64url(JSON.stringify({ iss: key.client_email, scope, aud: TOKEN_URL, iat: now, exp: now + 3600 }));
   let signature: string;
   try {
     signature = createSign("RSA-SHA256").update(`${head}.${claims}`).sign(key.private_key, "base64url");
@@ -30,7 +31,7 @@ async function accessToken(key: GaKey): Promise<{ token: string } | { error: str
   });
   const body = (await res.json().catch(() => null)) as { access_token?: string; expires_in?: number } | null;
   if (!res.ok || !body?.access_token) return { error: gaError(res.status, body) };
-  cached = { email: key.client_email, token: body.access_token, until: now + (body.expires_in ?? 3600) };
+  cached.set(scope, { email: key.client_email, token: body.access_token, until: now + (body.expires_in ?? 3600) });
   return { token: body.access_token };
 }
 
@@ -42,7 +43,7 @@ export async function getGaReport(from: string, to: string, includeAdmin = false
   if (!property) return { ok: false, message: "GA_PROPERTY_ID in Vercel should be the number from Property details (not the G- id)." };
   if (!key) return { ok: false, message: "GA_SERVICE_ACCOUNT_KEY in Vercel should be the whole downloaded JSON key file." };
   try {
-    const t = await accessToken(key);
+    const t = await googleAccessToken(key);
     if ("error" in t) return { ok: false, message: t.error };
     const res = await fetch(`https://analyticsdata.googleapis.com/v1beta/properties/${property}:batchRunReports`, {
       method: "POST",

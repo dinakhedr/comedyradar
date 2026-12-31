@@ -1391,6 +1391,18 @@ select pg_temp.check((select jsonb_array_length(i->'days') = 2 and (i->>'before'
                              and not (i->'status' ? 'token_tag')
                       from (select public.admin_instagram(current_date - 7, current_date) as i) x),
   'the super admin sees followers per day, the count before and the status (no token fingerprint)');
+select pg_temp.check((select (h->>'db_bytes')::bigint > 0 and (h->>'file_bytes')::bigint >= 0 and h ? 'instagram_auto_at' and h ? 'google'
+                      from (select public.admin_site_health() as h) x),
+  'the super admin sees the site health facts');
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select pg_temp.check(public.admin_site_health() is null, 'a creator cannot read the site health facts');
+do $$ begin
+  perform 1 from public.google_status;
+  raise exception 'FAILED: a creator read google_status';
+exception when insufficient_privilege then
+  raise notice 'ok - signed-in accounts cannot read the google check directly';
+end $$;
+set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
 set local request.jwt.claim.aal = '';
 reset role;
 
