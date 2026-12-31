@@ -1,4 +1,5 @@
 import "server-only";
+import type { GoogleStatus } from "@/lib/google-search";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
@@ -174,6 +175,17 @@ export type Attention = {
   tours_done: AttentionList<{ id: string; name: string; last: string | null }>;
   instagram: { ok: boolean; checked_at: string; message: string | null; token_ends: string | null } | null;
 };
+
+/** The Instagram schedule, Google and storage facts behind the last Needs attention cards. */
+export type SiteHealth = { instagram_auto_at: string | null; google: GoogleStatus | null; db_bytes: number; file_bytes: number };
+
+export async function getSiteHealth(): Promise<SiteHealth | null> {
+  await requireSuperAdmin();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_site_health");
+  if (error) console.error("admin_site_health", error.message);
+  return (data ?? null) as SiteHealth | null;
+}
 
 export async function getAttention(): Promise<Attention | null> {
   await requireSuperAdmin();

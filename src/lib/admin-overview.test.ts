@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { emptySlides, followerGain, gainText, instagramProblem, plural, problemCount } from "./admin-overview";
+import { emptySlides, followerGain, gainText, instagramProblem, pagesProblem, plural, problemCount, sitemapProblem, usedPercent } from "./admin-overview";
 import type { Attention } from "./data/admin";
 
 const none = { count: 0, items: [] };
@@ -34,7 +34,7 @@ describe("overview numbers", () => {
 
 describe("needs attention", () => {
   it("counts only the cards with something to fix", () => {
-    expect(problemCount(calm, null)).toBe(0);
+    expect(problemCount(calm)).toBe(0);
     const busy: Attention = {
       ...calm,
       queue: [{ type: "claims", count: 2, oldest: null }, { type: "shows", count: 1, oldest: null }],
@@ -42,7 +42,7 @@ describe("needs attention", () => {
       spotlight_live: 3,
     };
     expect(emptySlides(busy)).toBe(1);
-    expect(problemCount(busy, "No token")).toBe(4);
+    expect(problemCount(busy)).toBe(3);
   });
   it("spots Instagram problems", () => {
     expect(instagramProblem(calm.instagram, true, now, "2026-12-09")).toBeNull();
@@ -52,5 +52,30 @@ describe("needs attention", () => {
     expect(instagramProblem({ ...calm.instagram!, token_ends: "2026-12-19" }, true, now, "2026-12-09")).toBe(
       "The Instagram token runs out in 10 days. Make a new one in Meta.",
     );
+  });
+  it("warns the same day when the automatic Instagram save is missed", () => {
+    // Opening Insights keeps checked_at fresh, so only the schedule's own time counts.
+    expect(instagramProblem(calm.instagram, true, now, "2026-12-09", "2026-12-09T00:05:00Z")).toBeNull();
+    expect(instagramProblem(calm.instagram, true, now, "2026-12-09", "2026-12-08T22:06:00Z")).toMatch(/since Wed 9 Dec,? 00:06/);
+  });
+  it("lists what is wrong on Google", () => {
+    const good = {
+      ok: true,
+      checked_at: "2026-12-09T10:00:00Z",
+      message: null,
+      report: { sitemap: { read_at: "2026-12-08T10:00:00Z", errors: 0 }, main: { checked: 13, missing: [] as string[] }, others: { checked: 20, found: 4 } },
+    };
+    expect(pagesProblem(good)).toBeNull();
+    expect(sitemapProblem(good, now)).toBeNull();
+    expect(pagesProblem(null)).toBe("Not checked yet.");
+    expect(sitemapProblem({ ...good, ok: false, message: "Refused" }, now)).toBe("Refused");
+    expect(pagesProblem({ ...good, report: { ...good.report, main: { checked: 13, missing: ["/", "/faq"] } } })).toBe("2 main pages not on Google.");
+    expect(sitemapProblem({ ...good, report: { ...good.report, sitemap: { read_at: "2026-11-01T10:00:00Z", errors: 0 } } }, now)).toMatch(/not read the sitemap since/);
+    expect(sitemapProblem({ ...good, report: { ...good.report, sitemap: null } }, now)).toMatch(/no sitemap/);
+  });
+  it("works out the share of the free Supabase space", () => {
+    const MB = 1024 ** 2;
+    expect(usedPercent(180 * MB, 1024 * MB)).toBe(18);
+    expect(usedPercent(100, 1024 * MB)).toBe(1);
   });
 });

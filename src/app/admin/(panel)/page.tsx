@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { connection } from "next/server";
+import { after as afterResponse, connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
 import { PeriodPicker } from "@/components/admin/period-picker";
 import { card, TopNumberCard } from "@/components/dashboard/ui";
 import { CalendarIcon, EyeIcon, GlobeIcon, InstagramIcon, MicLineIcon, PeopleIcon, PinIcon, SaveIcon, StarIcon, TicketIcon, UserIcon } from "@/components/icons";
-import { emptySlides, followerGain, instagramProblem, plural, problemCount } from "@/lib/admin-overview";
+import { cairoTime, emptySlides, followerGain, instagramProblem, pagesProblem, plural, problemCount, sitemapProblem, STORAGE_LIMITS, STORAGE_WARN, usedPercent } from "@/lib/admin-overview";
 import { formatShowDate } from "@/lib/dates";
-import { getAttention, getOverviewListings, getOverviewNumbers, type Attention, type OverviewListings, type OverviewNumbers, type QueueItem } from "@/lib/data/admin";
+import { getAttention, getOverviewListings, getOverviewNumbers, getSiteHealth, type Attention, type OverviewListings, type OverviewNumbers, type QueueItem, type SiteHealth } from "@/lib/data/admin";
+import { googleCheckDue } from "@/lib/google-search";
+import { checkGoogleSearch, googleSearchConfigured } from "@/lib/google-search-server";
 import { cairoToday, dayLabel, parsePeriod, PEOPLE_SINCE, periodHref, periodLabel, periodRange, type Period } from "@/lib/insights";
 import { instagramConnected } from "@/lib/instagram-server";
 
@@ -166,9 +168,9 @@ function Audience({ o, period, r, dates }: { o: OverviewNumbers; period: Period;
 
 /**
  * One Needs attention card: the title on its own coloured strip (Dina picked A, 24 Dec 2026), pink
- * when something needs fixing, green with a tick below when all is well.
+ * when something needs fixing, green with a tick below when all is well. `before` and `after` show either way.
  */
-function AttentionCard({ title, count, ok, children }: { title: string; count: number | string; ok: string | false; children?: ReactNode }) {
+function AttentionCard({ title, count, ok, children, before, after }: { title: string; count: number | string; ok: string | false; children?: ReactNode; before?: ReactNode; after?: ReactNode }) {
   return (
     <section className="flex flex-col overflow-hidden rounded-card bg-white">
       <div className={`flex items-center gap-2 px-4 py-3 md:px-6 ${ok ? "bg-[#DDF5E5]" : "bg-[#FFD3E2]"}`}>
@@ -176,6 +178,7 @@ function AttentionCard({ title, count, ok, children }: { title: string; count: n
         <span className={`min-w-8 shrink-0 rounded-full px-2 text-center text-sm font-extrabold ${ok ? "bg-white" : "bg-laugh-pink"}`}>{count}</span>
       </div>
       <div className="flex flex-col gap-2 px-4 pt-3 pb-4 md:px-6 md:pb-5">
+        {before}
         {ok ? (
           <p className="flex items-center gap-1.5 text-sm font-bold text-[#157A3F]">
             <SaveIcon size={16} />
@@ -184,6 +187,7 @@ function AttentionCard({ title, count, ok, children }: { title: string; count: n
         ) : (
           children
         )}
+        {after}
       </div>
     </section>
   );
@@ -204,12 +208,137 @@ function Row({ name, note, action }: { name: ReactNode; note?: ReactNode; action
 const More = ({ count, shown, href }: { count: number; shown: number; href: string }) =>
   count > shown ? <Row name={`+ ${n(count - shown)} more`} action={<Link href={href} className={link}>See all</Link>} /> : null;
 
+/** Site health card for one Supabase free plan limit: a bar, pink from half full. */
+function StorageCard({ title, bytes, limit, of }: { title: string; bytes: number; limit: number; of: string }) {
+  const percent = usedPercent(bytes, limit);
+  const high = percent >= STORAGE_WARN;
+  const used = `${n(Math.max(1, Math.round(bytes / 1024 ** 2)))} MB of ${of} used`;
+  return (
+    <AttentionCard
+      title={title}
+      count={`${percent}%`}
+      ok={!high && used}
+      before={
+        <div aria-hidden="true" className="h-2.5 overflow-hidden rounded-full bg-lavender">
+          <div className={`h-full rounded-full ${high ? "bg-laugh-pink" : "bg-[#157A3F]"}`} style={{ width: `${Math.min(100, percent)}%` }} />
+        </div>
+      }
+      after={!high && <p className="text-xs text-radar-purple/70">Supabase free plan. Turns pink at {STORAGE_WARN}%.</p>}
+    >
+      <p className="text-sm font-bold">{used}. Over half of the free Supabase space is gone.</p>
+    </AttentionCard>
+  );
+}
+
+const searchConsole = (
+  <a href="https://search.google.com/search-console" target="_blank" rel="noopener noreferrer" className={`${link} self-start text-sm`}>
+    Open Search Console
+  </a>
+);
+
+/**
+ * Site health (Dina, 31 Dec 2026): is anything broken behind the scenes? Follower saves were
+ * blocked for 9 days unnoticed, so this sits above Needs attention.
+ */
+function SiteHealthSection({ a, h, igProblem, now }: { a: Attention; h: SiteHealth | null; igProblem: string | null; now: Date }) {
+  const g = h?.google ?? null;
+  const report = g?.report ?? null;
+  const pages = pagesProblem(g);
+  const sitemap = sitemapProblem(g, now);
+  const problems = [
+    igProblem,
+    a.errors.count > 0,
+    h && pages,
+    h && sitemap,
+    h && usedPercent(h.db_bytes, STORAGE_LIMITS.db) >= STORAGE_WARN,
+    h && usedPercent(h.file_bytes, STORAGE_LIMITS.files) >= STORAGE_WARN,
+  ].filter(Boolean).length;
+  return (
+    <section aria-labelledby="site-health" className="flex flex-col gap-4 rounded-[24px] border-[3px] border-radar-plum bg-radar-plum/5 p-4 md:p-5">
+      <div className="flex flex-wrap items-center gap-3">
+        <h2 id="site-health" className="font-display text-[26px] leading-none md:text-[30px]">
+          SITE HEALTH
+        </h2>
+        <span className={`rounded-full px-3 py-0.5 text-sm font-extrabold ${problems ? "bg-laugh-pink" : "bg-[#157A3F] text-white"}`}>
+          {problems ? plural(problems, "thing") : "All good"}
+        </span>
+        {g && <span className="text-xs text-radar-purple/80">Google checked {cairoTime(g.checked_at)}</span>}
+      </div>
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <AttentionCard
+          title="Instagram save"
+          count={igProblem ? "!" : "OK"}
+          ok={!igProblem && (h?.instagram_auto_at ? `Saved by itself ${cairoTime(h.instagram_auto_at)}` : "Connected")}
+          after={!igProblem && a.instagram?.token_ends && <p className="text-xs text-radar-purple/70">Token good until {dayLabel(a.instagram.token_ends)}.</p>}
+        >
+          <p className="text-sm font-bold">{igProblem}</p>
+          <Link href="/admin/insights#instagram" className={`${link} self-start text-sm`}>
+            See the followers chart
+          </Link>
+        </AttentionCard>
+
+        {h && (
+          <AttentionCard
+            title="Pages on Google"
+            count={pages ? (g?.ok && report?.main.missing.length) || "!" : "OK"}
+            ok={!pages && report ? `All ${report.main.checked} main pages are on Google` : false}
+            after={
+              report &&
+              report.others.checked > 0 && (
+                <p className="text-xs text-radar-purple/70">
+                  {n(report.others.found)} of {n(report.others.checked)} city pages and upcoming shows are on Google too. New pages can take a few weeks.
+                </p>
+              )
+            }
+          >
+            {g?.ok && report?.main.missing.length ? (
+              <Rows>
+                {report.main.missing.slice(0, 5).map((p) => (
+                  <Row key={p} name={p === "/" ? "Homepage" : p} note="not on Google yet" />
+                ))}
+                {report.main.missing.length > 5 && <Row name={`+ ${n(report.main.missing.length - 5)} more`} />}
+              </Rows>
+            ) : (
+              <p className="text-sm font-bold">{pages}</p>
+            )}
+            {searchConsole}
+          </AttentionCard>
+        )}
+
+        {h && (
+          <AttentionCard
+            title="Sitemap"
+            count={sitemap ? "!" : "OK"}
+            ok={!sitemap && report?.sitemap?.read_at ? `Google read it ${cairoTime(report.sitemap.read_at)}, no errors` : false}
+            after={<p className="text-xs text-radar-purple/70">The list of your pages that Google uses to find new ones.</p>}
+          >
+            <p className="text-sm font-bold">{sitemap}</p>
+            {searchConsole}
+          </AttentionCard>
+        )}
+
+        <AttentionCard title="Site errors (last 7 days)" count={a.errors.count} ok={a.errors.count === 0 && "No errors"}>
+          <p className="text-sm">
+            {plural(a.errors.count, "error")}, seen {plural(a.errors.times, "time")}.
+          </p>
+          <Link href="/admin/activity?tab=errors" className={`${link} self-start text-sm`}>
+            See the errors
+          </Link>
+        </AttentionCard>
+
+        {h && <StorageCard title="Database size" bytes={h.db_bytes} limit={STORAGE_LIMITS.db} of="500 MB" />}
+        {h && <StorageCard title="Photos and posters" bytes={h.file_bytes} limit={STORAGE_LIMITS.files} of="1 GB" />}
+      </div>
+    </section>
+  );
+}
+
 /** Needs attention: one card per kind of problem, with a quick way to fix it. */
-function NeedsAttention({ a, igProblem }: { a: Attention; igProblem: string | null }) {
+function NeedsAttention({ a }: { a: Attention }) {
   const waiting = a.queue.reduce((t, q) => t + q.count, 0);
   const empty = emptySlides(a);
   const spotlightIssues = empty + a.spotlight_ending.length;
-  const problems = problemCount(a, igProblem);
+  const problems = problemCount(a);
   return (
     <section aria-labelledby="attention" className="flex flex-col gap-4 rounded-[24px] border-[3px] border-laugh-pink bg-laugh-pink/5 p-4 md:p-5">
       <div className="flex flex-wrap items-center gap-3">
@@ -297,15 +426,6 @@ function NeedsAttention({ a, igProblem }: { a: Attention; igProblem: string | nu
           <p className="text-xs text-radar-purple/70">Comedians you added who perform soon. Invite them to claim their page.</p>
         </AttentionCard>
 
-        <AttentionCard title="Site errors (last 7 days)" count={a.errors.count} ok={a.errors.count === 0 && "No errors"}>
-          <p className="text-sm">
-            {plural(a.errors.count, "error")}, seen {plural(a.errors.times, "time")}.
-          </p>
-          <Link href="/admin/activity?tab=errors" className={`${link} self-start text-sm`}>
-            See the errors
-          </Link>
-        </AttentionCard>
-
         <AttentionCard title="Finished tours" count={a.tours_done.count} ok={a.tours_done.count === 0 && "No finished tours still published"}>
           <Rows>
             {a.tours_done.items.map((t) => (
@@ -320,13 +440,6 @@ function NeedsAttention({ a, igProblem }: { a: Attention; igProblem: string | nu
           </Rows>
           <p className="text-xs text-radar-purple/70">Every date has passed but the tour is still published. Add a date or archive it.</p>
         </AttentionCard>
-
-        <AttentionCard title="Instagram connection" count={igProblem ? "!" : "OK"} ok={!igProblem && `Connected${a.instagram?.token_ends ? `, token good until ${dayLabel(a.instagram.token_ends)}` : ""}`}>
-          <p className="text-sm font-bold">{igProblem}</p>
-          <Link href="/admin/insights#instagram" className={`${link} self-start text-sm`}>
-            See Instagram on Insights
-          </Link>
-        </AttentionCard>
       </div>
     </section>
   );
@@ -340,21 +453,25 @@ async function Content({ searchParams }: { searchParams: PageProps<"/admin">["se
   const r = periodRange(period, today);
   const all = period.key === "all";
   const dates = periodLabel(period, r);
-  const [l, o, a] = await Promise.all([getOverviewListings(all ? null : r), getOverviewNumbers(r.from, r.to), getAttention()]);
+  const [l, o, a, h] = await Promise.all([getOverviewListings(all ? null : r), getOverviewNumbers(r.from, r.to), getAttention(), getSiteHealth()]);
   if (!l || !o || !a) return <p className={card}>The overview could not be loaded. Please reload the page.</p>;
-  const igProblem = instagramProblem(a.instagram, instagramConnected(), new Date(), today);
+  const now = new Date();
+  const igProblem = instagramProblem(a.instagram, instagramConnected(), now, today, h?.instagram_auto_at);
+  // Back-up for the daily check: ask Google after the page is sent when the last answer is old.
+  if (h && googleSearchConfigured() && googleCheckDue(h.google)) afterResponse(() => checkGoogleSearch());
 
   return (
     <>
       <PeriodPicker period={period} range={r} base="/admin" today={today} />
       <Listings l={l} all={all} dates={dates} />
       <Audience o={o} period={period} r={r} dates={dates} />
-      <NeedsAttention a={a} igProblem={igProblem} />
+      <SiteHealthSection a={a} h={h} igProblem={igProblem} now={now} />
+      <NeedsAttention a={a} />
     </>
   );
 }
 
-/** Admin overview (spec 11.5 item 1): numbers for any dates, then what needs fixing. */
+/** Admin overview (spec 11.5 item 1): numbers for any dates, then site health and what needs fixing. */
 export default function AdminOverviewPage({ searchParams }: PageProps<"/admin">) {
   return (
     <div className="flex flex-col gap-6">
