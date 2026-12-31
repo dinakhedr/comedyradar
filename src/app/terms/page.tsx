@@ -37,7 +37,7 @@ const link = "font-bold text-spotlight-yellow underline hover:text-white";
 
 /**
  * Terms of use (spec 7.5, item 4): "On this page" menu, numbered sections,
- * "Last updated" and a draft label. The text must be reviewed by a lawyer before launch.
+ * "Last updated". No draft label (Dina, 2026-12-31).
  */
 export default function TermsPage() {
   return (
@@ -55,9 +55,6 @@ export default function TermsPage() {
           <span className="font-bold text-white">Terms</span>
         </nav>
         <header className="flex flex-col gap-3 pb-8 md:pb-10">
-          <span className="w-fit rounded-md bg-laugh-pink px-2.5 py-1 text-label font-extrabold tracking-wider text-white uppercase">
-            Draft — review before launch
-          </span>
           <h1 className="font-display text-[40px] leading-none tracking-[1.5px] md:text-[56px] md:tracking-[2px]">
             Terms of use
           </h1>
