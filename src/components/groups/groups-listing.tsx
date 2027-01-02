@@ -17,7 +17,6 @@ import {
   groupsHref,
   GROUPS_SHOW_OPTIONS,
   GROUPS_SORT_OPTIONS,
-  GROUPS_STEP,
   parseGroupsFilters,
   type GroupsFilters,
 } from "@/lib/groups-filters";
@@ -146,7 +145,9 @@ export async function GroupsListing({ searchParams }: { searchParams: SP }) {
   const f = parseGroupsFilters(await searchParams);
   const { groups, comedianCount } = await getGroupsListing();
   const matches = filterGroups(groups, f);
-  const visible = matches.slice(0, f.count);
+  // Every group shows on first load, with no Load more button, so Google can follow
+  // the list to all group pages (Dina, 2027-01-02). Old ?more= addresses still work.
+  const visible = matches;
   const isFiltered = groupsHref(f) !== "/groups";
 
   return (
@@ -233,17 +234,6 @@ export async function GroupsListing({ searchParams }: { searchParams: SP }) {
             {visible.map((g) => (
               <GroupCard key={g.id} g={g} />
             ))}
-          </div>
-        )}
-        {matches.length > visible.length && (
-          <div className="flex justify-center pt-1">
-            <Link
-              href={groupsHref(f, { count: f.count + GROUPS_STEP })}
-              scroll={false}
-              className="flex min-h-12 w-full items-center justify-center rounded-button border-2 border-spotlight-yellow px-8 text-[15px] font-extrabold text-spotlight-yellow hover:bg-spotlight-yellow hover:text-radar-purple md:w-auto md:text-base"
-            >
-              Load more groups
-            </Link>
           </div>
         )}
       </section>
