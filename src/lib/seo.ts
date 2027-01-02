@@ -304,3 +304,23 @@ export function cityCanonicalLinkHeader(pathname: string, siteUrl: string): stri
   if (!match) return null;
   return `<${siteUrl.replace(/\/$/, "")}/shows/city/${match[1]}>; rel="canonical"`;
 }
+
+/**
+ * Main address for Google of the All comedians list (/comedians). The list shows 24
+ * comedians a page, so page 2 onward (/comedians?page=2) is a page of its own and
+ * names itself; Google then reads it and the profiles it links to (Dina, 2027-01-02:
+ * most of the 320 "Discovered - currently not indexed" pages were comedian profiles).
+ * Every other filtered address (search, show, country, letter, sort) names the plain
+ * /comedians page. Sent as an HTTP header like the city pages, because the page's
+ * metadata cannot see the address. Visitors see no change.
+ */
+export function comediansCanonicalLinkHeader(pathname: string, search: URLSearchParams, siteUrl: string): string | null {
+  if (!/^\/comedians\/?$/.test(pathname)) return null;
+  const base = `${siteUrl.replace(/\/$/, "")}/comedians`;
+  const keys = [...new Set(search.keys())];
+  const rawPage = search.get("page") ?? "";
+  const page = /^[1-9][0-9]{0,2}$/.test(rawPage) ? Number(rawPage) : 1;
+  const onlyPage = keys.length === 1 && keys[0] === "page" && search.getAll("page").length === 1;
+  const href = onlyPage && page > 1 && page <= 500 ? `${base}?page=${page}` : base;
+  return `<${href}>; rel="canonical"`;
+}

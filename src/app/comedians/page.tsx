@@ -14,7 +14,8 @@ const description =
 export const metadata: Metadata = {
   title,
   description,
-  alternates: { canonical: "/comedians" },
+  // No canonical here: it would name /comedians on every page of the list. The proxy
+  // sends it as a header instead, so page 2 onward names itself (comediansCanonicalLinkHeader).
   openGraph: pageOpenGraph("comedians", title, description, "/comedians"),
 };
 
