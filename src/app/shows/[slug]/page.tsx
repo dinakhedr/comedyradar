@@ -5,7 +5,7 @@ import { contactHref } from "@/lib/contact";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
 import { CardPill } from "@/components/badge";
-import { Avatar, LineupCard, actRing } from "@/components/lineup-card";
+import { Avatar, LineupCard, RoleTag, actRing, lineupRole } from "@/components/lineup-card";
 import { NewsletterBand } from "@/components/newsletter-band";
 import { CoverImage } from "@/components/placeholder-image";
 import { ShowCard } from "@/components/show-card";
@@ -227,16 +227,23 @@ function performerPageHref(p: ShowDetail["performers"][number]) {
 function LineupRow({ performers }: { performers: ShowDetail["performers"] }) {
   return (
     <ul aria-label="Lineup" className="flex flex-wrap gap-x-6 gap-y-3">
-      {performers.map((p) => (
-        <li key={`${p.kind}:${p.id}`} className="flex items-center gap-3">
-          <Avatar person={p} ring={actRing(p)} size="h-11 w-11 md:h-12 md:w-12" />
-          <Link href={performerPageHref(p)} className="text-[17px] font-extrabold text-spotlight-yellow hover:text-white md:text-[19px]">
-            <KeepWithLastWord text={p.name}>
-              <VerifiedMark kind={p.kind} slug={p.slug} size={18} className="ml-1.5" />
-            </KeepWithLastWord>
-          </Link>
-        </li>
-      ))}
+      {performers.map((p) => {
+        // Same label and ring as "On stage" (Dina, 2027-01-02), under the name: the photo is too small to hold it.
+        const role = p.kind === "comedian" ? lineupRole(p) : null;
+        return (
+          <li key={`${p.kind}:${p.id}`} className="flex items-center gap-3">
+            <Avatar person={p} ring={role?.ring ?? actRing(p)} size="h-11 w-11 md:h-12 md:w-12" />
+            <div className="flex min-w-0 flex-col items-start gap-0.5">
+              <Link href={performerPageHref(p)} className="text-[17px] leading-tight font-extrabold text-spotlight-yellow hover:text-white md:text-[19px]">
+                <KeepWithLastWord text={p.name}>
+                  <VerifiedMark kind={p.kind} slug={p.slug} size={18} className="ml-1.5" />
+                </KeepWithLastWord>
+              </Link>
+              {role && <RoleTag role={role} />}
+            </div>
+          </li>
+        );
+      })}
     </ul>
   );
 }
