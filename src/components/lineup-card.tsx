@@ -25,6 +25,30 @@ export function Avatar({ person, ring, size }: { person: Person; ring: keyof typ
   );
 }
 
+type LineupRoles = { special_guest?: boolean; opening_act?: boolean; host?: boolean };
+
+/**
+ * A lineup comedian's label and its colour, used for the photo ring too, or null without one.
+ * Special guest (Dina, 2026-12-01): yellow. Opening act (2026-12-17): teal. Host (2026-12-30): pink.
+ */
+export function lineupRole(p: LineupRoles): { label: string; ring: keyof typeof RING; bg: string } | null {
+  if (p.special_guest) return { label: "Special guest", ring: "yellow", bg: "bg-spotlight-yellow" };
+  if (p.opening_act) return { label: "Opening act", ring: "teal", bg: "bg-club-teal" };
+  if (p.host) return { label: "Host", ring: "pink", bg: "bg-laugh-pink" };
+  return null;
+}
+
+/** The small coloured label (SPECIAL GUEST, OPENING ACT, HOST). */
+export function RoleTag({ role, className = "" }: { role: NonNullable<ReturnType<typeof lineupRole>>; className?: string }) {
+  return (
+    <span
+      className={`rounded-md px-1.5 py-[2px] text-[9px] font-extrabold tracking-wider whitespace-nowrap text-radar-purple uppercase md:px-2 md:text-[10px] ${role.bg} ${className}`}
+    >
+      {role.label}
+    </span>
+  );
+}
+
 /**
  * "On stage" / "On this tour": the group card ("View group page") and a
  * circle for each comedian, each linking to their page.
@@ -34,7 +58,7 @@ export function LineupCard({
   comedians,
 }: {
   group: (Person & { is_club?: boolean; is_organiser?: boolean }) | null;
-  comedians: (Person & { special_guest?: boolean; opening_act?: boolean; host?: boolean })[];
+  comedians: (Person & LineupRoles)[];
 }) {
   return (
     <div
@@ -66,33 +90,27 @@ export function LineupCard({
       )}
       {comedians.length > 0 && (
         <ul className="grid grid-cols-3 gap-x-2 gap-y-3.5 sm:grid-cols-4 md:grid-cols-5 md:gap-5">
-          {comedians.map((c, i) => (
-            <li key={c.id}>
-              <Link href={`/comedians/${c.slug}`} className="group flex flex-col items-center gap-1.5 text-center">
-                {c.special_guest || c.opening_act || c.host ? (
-                  // Special guest (Dina, 2026-12-01): yellow ring and a yellow label on the bottom of the photo.
-                  // Opening act (Dina, 2026-12-17): the same, in teal.
-                  // Host (Dina, 2026-12-30): the same, in pink.
-                  <span className="relative mb-1.5 block">
-                    <Avatar person={c} ring={c.special_guest ? "yellow" : c.opening_act ? "teal" : "pink"} size="h-[72px] w-[72px] md:h-[88px] md:w-[88px]" />
-                    <span
-                      className={`absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 rounded-md px-1.5 py-[2px] text-[9px] font-extrabold tracking-wider whitespace-nowrap text-radar-purple uppercase md:px-2 md:text-[10px] ${
-                        c.special_guest ? "bg-spotlight-yellow" : c.opening_act ? "bg-club-teal" : "bg-laugh-pink"
-                      }`}
-                    >
-                      {c.special_guest ? "Special guest" : c.opening_act ? "Opening act" : "Host"}
+          {comedians.map((c, i) => {
+            const role = lineupRole(c);
+            return (
+              <li key={c.id}>
+                <Link href={`/comedians/${c.slug}`} className="group flex flex-col items-center gap-1.5 text-center">
+                  {role ? (
+                    <span className="relative mb-1.5 block">
+                      <Avatar person={c} ring={role.ring} size="h-[72px] w-[72px] md:h-[88px] md:w-[88px]" />
+                      <RoleTag role={role} className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2" />
                     </span>
+                  ) : (
+                    <Avatar person={c} ring={i % 2 === 0 ? "pink" : "yellow"} size="h-[72px] w-[72px] md:h-[88px] md:w-[88px]" />
+                  )}
+                  <span className="text-[13px] font-extrabold group-hover:text-spotlight-yellow md:text-[15px]">
+                    {c.name}
+                    <VerifiedMark kind="comedian" slug={c.slug} size={14} className="ml-1" />
                   </span>
-                ) : (
-                  <Avatar person={c} ring={i % 2 === 0 ? "pink" : "yellow"} size="h-[72px] w-[72px] md:h-[88px] md:w-[88px]" />
-                )}
-                <span className="text-[13px] font-extrabold group-hover:text-spotlight-yellow md:text-[15px]">
-                  {c.name}
-                  <VerifiedMark kind="comedian" slug={c.slug} size={14} className="ml-1" />
-                </span>
-              </Link>
-            </li>
-          ))}
+                </Link>
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>
