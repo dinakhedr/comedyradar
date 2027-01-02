@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   breadcrumbJsonLd,
   cityCanonicalLinkHeader,
+  comediansCanonicalLinkHeader,
   itemListJsonLd,
   nameWithArabic,
   showPageTitle,
@@ -188,5 +189,29 @@ describe("title and description lengths (2026-12-24)", () => {
     expect(metaDescription("Funny guy!", "Short.")).toBe("Funny guy! Short.");
     const bio = "b ".repeat(80).trim();
     expect(metaDescription(bio, standard)).toBe(clipText(bio));
+  });
+});
+
+describe("comediansCanonicalLinkHeader", () => {
+  const site = "https://www.comedyradar.net";
+  const h = (path: string, qs = "") => comediansCanonicalLinkHeader(path, new URLSearchParams(qs), site);
+  const to = (href: string) => `<https://www.comedyradar.net${href}>; rel="canonical"`;
+  it("lets page 2 onward of the plain list name itself", () => {
+    expect(h("/comedians", "page=2")).toBe(to("/comedians?page=2"));
+    expect(h("/comedians/", "page=14")).toBe(to("/comedians?page=14"));
+  });
+  it("names /comedians for page 1, filters and odd page values", () => {
+    expect(h("/comedians")).toBe(to("/comedians"));
+    expect(h("/comedians", "page=1")).toBe(to("/comedians"));
+    expect(h("/comedians", "letter=A&page=2")).toBe(to("/comedians"));
+    expect(h("/comedians", "sort=az")).toBe(to("/comedians"));
+    expect(h("/comedians", "page=02")).toBe(to("/comedians"));
+    expect(h("/comedians", "page=abc")).toBe(to("/comedians"));
+    expect(h("/comedians", "page=2&page=3")).toBe(to("/comedians"));
+    expect(h("/comedians", "page=9999")).toBe(to("/comedians"));
+  });
+  it("leaves other paths alone", () => {
+    expect(h("/comedians/john-achkar", "page=2")).toBeNull();
+    expect(h("/groups", "page=2")).toBeNull();
   });
 });
